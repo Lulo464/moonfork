@@ -1,0 +1,98 @@
+#include "assertions.h"
+#include "../../app/streaming/video/performancestats.h"
+#include "../../app/streaming/video/ffmpeg-renderers/pacer/vrr/cadencedetection.h"
+#include "../../app/streaming/video/ffmpeg-renderers/pacer/vrr/inputbuffer.h"
+#include <iostream>
+
+using namespace PerformanceStats;
+
+int main(int argc, char** argv)
+{
+    const auto buffer = formatVrr(5700, 1250, 98.25, 999500);
+    assert(buffer == "VRR buffer: 6.95 ms\nPacing score: 98.25% | Goal: 99.95%\n");
+    assert(formatVrr(5700, 0, 0.0, 995000) ==
+           "VRR buffer: 5.70 ms\nPacing score: 0.00% | Goal: 99.50%\n");
+    assert(formatVrr(3000, 0, std::nullopt, 999500) ==
+           "VRR buffer: 3.00 ms\nPacing score: collecting | Goal: 99.95%\n");
+    assert(formatVrr(0, 0, std::nullopt, 0) ==
+           "VRR buffer: 0.00 ms\nPacing score: collecting | Goal: N/A\n");
+
+    const auto fallback = estimateLatencyToPresent(1.8, 3, 7.04, 2.78, 4.55);
+    assert(!estimateLatencyToPresent(1.8, 0, 7.04, 2.78, 4.55));
+    assert(!estimateLatencyToPresent(0, 3, 7.04, 2.78, 4.55));
+
+    CaptureLatencyStats capture;
+    using Vrr13::PresentationTimeKind;
+    assert(formatGlassToGlass(capture) == "Glass to Glass Latency (estimate): N/A\n");
+    assert(formatGlassToGlass(capture, fallback) ==
+           "Glass to Glass Latency (estimate): 17.67 ms (to Present)\n");
+    capture.valid = true;
+    capture.medianUs = 11300;
+    capture.p95Us = 14200;
+    capture.uncertaintyUs = 401;
+    assert(formatGlassToGlass(capture, fallback) ==
+           "Glass to Glass Latency (estimate): 17.67 ms (to Present)\n");
+    capture.displayKind = PresentationTimeKind::DisplayEvent;
+    const auto glassToGlass = formatGlassToGlass(capture, fallback);
+    assert(glassToGlass == "Glass to Glass Latency (estimate): 11.3 / 14.2 / \xC2\xB1" "0.5 ms\n");
+    capture.displayKind = PresentationTimeKind::DisplayEstimate;
+    assert(formatGlassToGlass(capture, fallback) == glassToGlass);
+    if (argc > 1 && std::string(argv[1]) == "--fixture") {
+        std::cout << buffer << glassToGlass;
+        return 0;
+    }
+
+    // Host timestamp jitter is not a display error. Frames submitted and shown
+    // exactly on plan while source timestamps alternate by 0.8 ms: the old
+    // source-relative display line flagged every interval.
+    for (const bool displayAdded : {false, true}) {
+        Vrr13::CadenceDetection sourceRelative;
+        Vrr13::PresentTiming present;
+        const Vrr13::PresentTiming::Limits limits{500, 8333, 9091, 0};
+        for (uint64_t i = 1; i <= 200; ++i) {
+            const uint64_t plan = 1000000 + i * 9091;
+            const uint64_t source = plan + (i % 2 ? 800 : 0);
+            const uint64_t shown = plan + 4800 + (displayAdded && i == 100 ? 600 : 0);
+            sourceRelative.observe({i, source, shown, shown + 1000, 0, true}, 500);
+            present.observe({i, plan - 200, shown, plan, 0, shown + 1000}, limits);
+        }
+        assert(sourceRelative.stats().deviations == sourceRelative.stats().intervals);
+        assert(present.stats().intervals == 199);
+        // Display-added error beyond tolerance still counts, on both sides.
+        assert(present.stats().misses == (displayAdded ? 2u : 0u));
+    }
+
+    // Exact 500 us is accepted; only strictly larger certain residuals count.
+    for (uint64_t error : {499, 500, 501}) {
+        Vrr13::CadenceDetection cadence;
+        cadence.observe({1, 10000, 1000000, 1100000, 0, true}, 500);
+        cadence.observe({2, 20000, 1010000 + error, 1200000, 0, true}, 500);
+        assert(cadence.stats().intervals == 1);
+        assert(cadence.stats().deviations == (error > 500 ? 1 : 0));
+        assert(cadence.stats().uncertain == 0);
+    }
+    // A qualified input hitch crosses B+T strictly; recovery credit does not
+    // erase an interval hitch that was actually observed.
+    for (uint64_t room : {0, 760}) for (uint64_t error : {499, 500, 501}) {
+        Vrr13::InputGoalBuffer input;
+        input.reset(5000);
+        input.setGoalSolver(120000000, 700);
+        input.observe(1, 1000000, 1000000, int64_t(5000 + error), true,
+            0, 20000, 999500, 300000000, 4000, 1000, 0, 500, room, 0, error > 500);
+        assert(input.stats().targetUs == 5000); // One observation is not a qualified pair.
+        assert(input.stats().recentMissed == (error > 500 ? 1 : 0));
+    }
+    Vrr13::CadenceDetection cadence;
+    cadence.observe({1, 10000, 1000000, 1100000, 1, true}, 500);
+    cadence.observe({2, 20000, 1010501, 1200000, 1, true}, 500);
+    assert(cadence.stats().deviations == 0 && cadence.stats().uncertain == 1);
+    // Missing identity breaks adjacency and contributes no fake clean pair.
+    cadence.observe({4, 40000, 1030000, 1300000, 0, true}, 500);
+    assert(cadence.stats().intervals == 1);
+    cadence.observe({5, 50000, 1040000, 1400000, 0, true}, 500);
+    assert(cadence.stats().intervals == 2);
+    // Rolling 2 s buckets expire old errors and their denominator together.
+    cadence.observe({6, 60000, 1050000, 3500000, 0, true}, 500);
+    assert(cadence.stats().intervals == 1 && cadence.stats().deviations == 0);
+    std::cout << "Latency overlay, plan-referenced present timing, strict tolerance and matched-window denominator passed\n";
+}

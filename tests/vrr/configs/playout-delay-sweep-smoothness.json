@@ -1,0 +1,76 @@
+{
+  "config_schema": 2,
+  "scenarios": [
+    {
+      "name": "session-policy",
+      "base": "session",
+      "mode": "fixed"
+    },
+    {
+      "name": "buffer-cap-0.5-frames",
+      "base": "session",
+      "mode": "fixed",
+      "parameters": {
+        "controller": {
+          "playout_delay_cap_source_period_per_mille": 500,
+          "playout_delay_maximum_period_per_mille": 500
+        }
+      }
+    },
+    {
+      "name": "buffer-cap-1-frames",
+      "base": "session",
+      "mode": "fixed",
+      "parameters": {
+        "controller": {
+          "playout_delay_cap_source_period_per_mille": 1000,
+          "playout_delay_maximum_period_per_mille": 1000
+        }
+      }
+    },
+    {
+      "name": "buffer-cap-1.5-frames",
+      "base": "session",
+      "mode": "fixed",
+      "parameters": {
+        "controller": {
+          "playout_delay_cap_source_period_per_mille": 1500,
+          "playout_delay_maximum_period_per_mille": 1500
+        }
+      }
+    },
+    {
+      "name": "buffer-cap-2-frames",
+      "base": "session",
+      "mode": "fixed",
+      "parameters": {
+        "controller": {
+          "playout_delay_cap_source_period_per_mille": 2000,
+          "playout_delay_maximum_period_per_mille": 2000
+        }
+      }
+    },
+    {
+      "name": "buffer-cap-3-frames",
+      "base": "session",
+      "mode": "fixed",
+      "parameters": {
+        "controller": {
+          "playout_delay_cap_source_period_per_mille": 3000,
+          "playout_delay_maximum_period_per_mille": 3000
+        }
+      }
+    },
+    {
+      "name": "buffer-cap-4-frames",
+      "base": "session",
+      "mode": "fixed",
+      "parameters": {
+        "controller": {
+          "playout_delay_cap_source_period_per_mille": 4000,
+          "playout_delay_maximum_period_per_mille": 4000
+        }
+      }
+    }
+  ]
+}

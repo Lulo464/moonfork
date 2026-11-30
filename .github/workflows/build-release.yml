@@ -1,0 +1,80 @@
+name: Build release artifacts
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - 'release/**'
+  workflow_dispatch:
+    inputs:
+      ci_version:
+        description: Release version without the leading v
+        required: true
+        type: string
+      build_macos:
+        description: Include the macOS build
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  setup:
+    runs-on: ubuntu-22.04
+    outputs:
+      ci_version: ${{ steps.version.outputs.ci_version }}
+    steps:
+      - name: Resolve release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.ci_version }}
+        run: |
+          version="${INPUT_VERSION:-${GITHUB_REF_NAME#release/}}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-vrr[0-9]+(\.[0-9]+)?$ ]]
+          echo "ci_version=$version" >> "$GITHUB_OUTPUT"
+
+  windows-macos:
+    needs: setup
+    uses: ./.github/workflows/build-win-mac.yml
+    with:
+      ci_version: ${{ needs.setup.outputs.ci_version }}
+      build_macos: ${{ github.event_name != 'workflow_dispatch' || inputs.build_macos }}
+
+  appimage:
+    needs: setup
+    uses: ./.github/workflows/build-appimage.yml
+    with:
+      ci_version: ${{ needs.setup.outputs.ci_version }}
+
+  flatpak:
+    needs: setup
+    uses: ./.github/workflows/build-flatpak.yml
+    with:
+      ci_version: ${{ needs.setup.outputs.ci_version }}
+      source_ref: ${{ github.sha }}
+
+  verify-linux-pair:
+    needs: [setup, appimage, flatpak]
+    runs-on: ubuntu-22.04
+    env:
+      CI_VERSION: ${{ needs.setup.outputs.ci_version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+      - uses: actions/download-artifact@v6
+        with:
+          name: Moonlight-LinuxAppImage-${{ needs.setup.outputs.ci_version }}
+          path: release-assets
+      - uses: actions/download-artifact@v6
+        with:
+          name: Moonlight-Flatpak-${{ needs.setup.outputs.ci_version }}
+          path: release-assets
+      - name: Verify exported Linux pair
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak ostree
+          python3 scripts/verify-linux-release-pair.py "$GITHUB_SHA" "$CI_VERSION" \
+            "release-assets/Moonlight-$CI_VERSION-x86_64.AppImage" \
+            "release-assets/Moonlight-VRR-$CI_VERSION-linux-x86_64.flatpak" | tee -a "$GITHUB_STEP_SUMMARY"
