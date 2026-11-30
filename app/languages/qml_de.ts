@@ -468,6 +468,11 @@
 <context>
     <name>Session</name>
     <message>
+        <location filename="../streaming/session.cpp" line="0"/>
+        <source>This client may not start this app on the host. In the Vibepollo web interface, open Devices, select this client and allow Launch as well as mouse and keyboard input.</source>
+        <translation>Dieser Client darf diese App auf dem Host nicht starten. Öffne in der Vibepollo-Weboberfläche Devices, wähle diesen Client und erlaube Launch sowie Maus- und Tastatureingaben.</translation>
+    </message>
+    <message>
         <location filename="../streaming/session.cpp" line="104"/>
         <source>No video received from host.</source>
         <translation>Kein Video vom Host empfangen.</translation>
@@ -1360,6 +1365,11 @@
 </context>
 <context>
     <name>MultiScreenDialog</name>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Vibepollo lets newly paired devices only watch. After pairing, open Devices in the Vibepollo web interface and give every &quot;%1&quot; device the Launch permission and mouse and keyboard input, or the extra screens fail with error 409.</source>
+        <translation>Vibepollo erlaubt neu gekoppelten Geräten nur das Zuschauen. Öffne nach dem Koppeln Devices in der Vibepollo-Weboberfläche und gib jedem Gerät „%1“ das Recht Launch sowie Maus- und Tastatureingaben, sonst scheitern die weiteren Bildschirme mit Fehler 409.</translation>
+    </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
         <source>Wait before each further screen</source>

@@ -274,6 +274,16 @@ NavigableDialog {
                 }
             }
 
+            ConsoleText {
+                Layout.fillWidth: true
+                role: "caption"
+                color: Style.warning
+                wrapMode: Text.Wrap
+                visible: dialog.selected.length > 1
+                text: qsTr("Vibepollo lets newly paired devices only watch. After pairing, open Devices in the Vibepollo web interface and give every \"%1\" device the Launch permission and mouse and keyboard input, or the extra screens fail with error 409.")
+                      .arg(MultiScreen.deviceName(1).replace(/\d+$/, "…"))
+            }
+
             // One card per selected screen, in stream order.
             Repeater {
                 model: dialog.selected

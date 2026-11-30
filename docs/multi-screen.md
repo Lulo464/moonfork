@@ -77,6 +77,12 @@ in the order you want, the first one shows the main app.
 
 Recommended host settings:
 
+- **Permissions:** Vibepollo gives every client paired after the first one
+  only *view* and *list* rights. Give each `<computer> screen <n>` device the
+  **Launch** permission and mouse and keyboard input under **Devices**, or its
+  stream fails with error 409 ("Remote session action conflicts with this
+  client's current session state") and input does not reach the host.
+
 - `remote_monitor_mute_audio = true`, so only the main stream plays audio.
 - On Windows, arrange the client displays under
   **Devices → Arrange client displays** to match the physical layout.
