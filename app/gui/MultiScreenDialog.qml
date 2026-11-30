@@ -19,25 +19,30 @@ NavigableDialog {
 
     // Selected screen indexes in stream order; the first is the main screen.
     property var selected: []
+    // Per slot: "native" or "<w>x<h>" / a frame rate.
+    property var resolutions: []
+    property var fps: []
     property string mainApp: "Desktop"
     property string monitorApp: "Remote Monitor"
     property bool keepMonitors: false
-    // Bumped to re-read pairing state after a pairing attempt.
-    property int pairRevision: 0
     property string errorText
 
     readonly property var screens: MultiScreen.screens
-    readonly property int unpairedCount: {
-        pairRevision
+    readonly property var slotStates: MultiScreen.slotStates
+    readonly property bool checking: slotStates.indexOf("checking") >= 0
+    readonly property int readyCount: {
         var count = 0
         for (var i = 0; i < selected.length; i++) {
-            if (!MultiScreen.isSlotPaired(hostUuid, i)) count++
+            if (slotStates[i] === "paired") count++
         }
         return count
     }
 
+    readonly property var resolutionChoices: ["native", "1280x720", "1920x1080", "2560x1440", "3440x1440", "3840x2160"]
+    readonly property var fpsChoices: ["native", "30", "60", "90", "120", "144", "165", "240"]
+
     title: qsTr("Stream on multiple screens")
-    width: Math.min(Style.px(900, hostWindow), hostWindow ? hostWindow.width - Style.px(48, hostWindow) : 900)
+    width: Math.min(Style.px(980, hostWindow), hostWindow ? hostWindow.width - Style.px(48, hostWindow) : 980)
 
     function openFor(uuid, name, address) {
         hostUuid = uuid
@@ -45,33 +50,57 @@ NavigableDialog {
         hostAddress = address
         var selection = MultiScreen.loadSelection(uuid)
         selected = selection.screens
+        resolutions = selection.resolutions
+        fps = selection.fps
         mainApp = selection.mainApp
         monitorApp = selection.monitorApp
         keepMonitors = selection.keepMonitors
         errorText = ""
-        pairRevision++
         open()
+        refresh()
+    }
+
+    function refresh() {
+        MultiScreen.checkSlots(hostAddress, selected.length)
     }
 
     function currentSelection() {
-        return { "screens": selected, "mainApp": mainApp, "monitorApp": monitorApp, "keepMonitors": keepMonitors }
+        return { "screens": selected, "resolutions": resolutions, "fps": fps,
+                 "mainApp": mainApp, "monitorApp": monitorApp, "keepMonitors": keepMonitors }
+    }
+
+    function save() {
+        MultiScreen.saveSelection(hostUuid, currentSelection())
     }
 
     function toggleScreen(index) {
-        var copy = selected.slice()
+        var copy = selected.slice(), res = resolutions.slice(), rates = fps.slice()
         var position = copy.indexOf(index)
-        if (position >= 0) copy.splice(position, 1)
-        else copy.push(index)
-        selected = copy
-        MultiScreen.saveSelection(hostUuid, currentSelection())
+        if (position >= 0) {
+            copy.splice(position, 1); res.splice(position, 1); rates.splice(position, 1)
+        } else {
+            copy.push(index); res.push("native"); rates.push("native")
+        }
+        selected = copy; resolutions = res; fps = rates
+        save()
+        refresh()
     }
 
     function makeMain(index) {
-        var copy = selected.slice()
-        copy.splice(copy.indexOf(index), 1)
-        copy.unshift(index)
-        selected = copy
-        MultiScreen.saveSelection(hostUuid, currentSelection())
+        var position = selected.indexOf(index)
+        var copy = selected.slice(), res = resolutions.slice(), rates = fps.slice()
+        copy.unshift(copy.splice(position, 1)[0])
+        res.unshift(res.splice(position, 1)[0])
+        rates.unshift(rates.splice(position, 1)[0])
+        selected = copy; resolutions = res; fps = rates
+        save()
+    }
+
+    function setSlotValue(listName, slot, value) {
+        var copy = dialog[listName].slice()
+        copy[slot] = value
+        dialog[listName] = copy
+        save()
     }
 
     function screenAt(index) {
@@ -87,22 +116,55 @@ NavigableDialog {
         return qsTr("%1 · %2×%3 · %4 Hz").arg(label).arg(screen.pixelWidth).arg(screen.pixelHeight).arg(screen.refreshRate)
     }
 
+    function resolutionLabel(value, screen) {
+        if (value === "native") {
+            return screen ? qsTr("Like this screen (%1×%2)").arg(screen.pixelWidth).arg(screen.pixelHeight) : qsTr("Like this screen")
+        }
+        return value.replace("x", "×")
+    }
+
+    function fpsLabel(value, screen) {
+        if (value === "native") {
+            return screen ? qsTr("Like this screen (%1 Hz)").arg(screen.refreshRate) : qsTr("Like this screen")
+        }
+        return qsTr("%1 FPS").arg(value)
+    }
+
+    function stateText(state) {
+        switch (state) {
+        case "checking": return qsTr("Checking…")
+        case "pairing": return qsTr("Pairing…")
+        case "paired": return qsTr("Paired")
+        case "unpaired": return qsTr("Not paired")
+        case "offline": return qsTr("Host not reachable")
+        case "error": return qsTr("Check failed")
+        default: return ""
+        }
+    }
+
+    function stateColor(state) {
+        return state === "paired" ? Style.ok : state === "checking" || state === "pairing" ? Style.muted
+             : state === "offline" || state === "error" ? Style.error : Style.warning
+    }
+
     function startStreams() {
-        MultiScreen.saveSelection(hostUuid, currentSelection())
+        save()
         if (MultiScreen.start(hostAddress, currentSelection())) close()
     }
 
     Connections {
         target: MultiScreen
-        function onPairingFinished(slot) { dialog.pairRevision++ }
+        function onPairingFinished(slot) { dialog.refresh() }
         function onStartFailed(message) { dialog.errorText = message }
         function onScreensChanged() {
             // Drop screens that went away.
-            var copy = []
+            var copy = [], res = [], rates = []
             for (var i = 0; i < dialog.selected.length; i++) {
-                if (dialog.screenAt(dialog.selected[i])) copy.push(dialog.selected[i])
+                if (dialog.screenAt(dialog.selected[i])) {
+                    copy.push(dialog.selected[i]); res.push(dialog.resolutions[i]); rates.push(dialog.fps[i])
+                }
             }
-            dialog.selected = copy
+            dialog.selected = copy; dialog.resolutions = res; dialog.fps = rates
         }
     }
 
@@ -130,7 +192,7 @@ NavigableDialog {
             Item {
                 id: layoutArea
                 Layout.fillWidth: true
-                Layout.preferredHeight: Style.px(220, dialog.hostWindow)
+                Layout.preferredHeight: Style.px(200, dialog.hostWindow)
 
                 readonly property var bounds: {
                     var minX = 0, minY = 0, maxX = 1, maxY = 1
@@ -150,6 +212,7 @@ NavigableDialog {
                 Repeater {
                     model: dialog.screens
                     delegate: Rectangle {
+                        id: screenRect
                         readonly property int order: dialog.selected.indexOf(modelData.index)
                         readonly property bool chosen: order >= 0
                         readonly property real gap: Style.px(3, dialog.hostWindow)
@@ -168,14 +231,14 @@ NavigableDialog {
                             ConsoleText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 role: "title"
-                                text: parent.parent.chosen ? String(parent.parent.order + 1) : "–"
-                                color: parent.parent.chosen ? Style.text : Style.disabled
+                                text: screenRect.chosen ? String(screenRect.order + 1) : "–"
+                                color: screenRect.chosen ? Style.text : Style.disabled
                             }
                             ConsoleText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 role: "caption"
-                                text: parent.parent.chosen ? (parent.parent.order === 0 ? dialog.mainApp : qsTr("Remote Monitor"))
-                                                           : qsTr("Screen %1").arg(modelData.index)
+                                text: screenRect.chosen ? (screenRect.order === 0 ? dialog.mainApp : qsTr("Remote Monitor"))
+                                                        : qsTr("Screen %1").arg(modelData.index)
                             }
                         }
 
@@ -192,66 +255,127 @@ NavigableDialog {
                 }
             }
 
-            ConsoleText {
+            RowLayout {
                 Layout.fillWidth: true
-                visible: dialog.selected.length === 0
-                role: "secondary"
-                color: Style.warning
-                text: qsTr("Select at least one screen.")
+                ConsoleText {
+                    Layout.fillWidth: true
+                    role: "secondary"
+                    color: dialog.selected.length === 0 ? Style.warning : Style.muted
+                    text: dialog.selected.length === 0 ? qsTr("Select at least one screen.")
+                          : qsTr("%1 of %2 screens paired with the host").arg(dialog.readyCount).arg(dialog.selected.length)
+                }
+                ConsoleButton {
+                    text: qsTr("Check again")
+                    enabled: !dialog.checking && MultiScreen.pairingSlot < 0
+                    onClicked: dialog.refresh()
+                }
             }
 
-            // One row per selected screen, in stream order.
+            // One card per selected screen, in stream order.
             Repeater {
                 model: dialog.selected
                 delegate: Rectangle {
-                    readonly property bool paired: { dialog.pairRevision; return MultiScreen.isSlotPaired(dialog.hostUuid, index) }
-                    readonly property bool pairing: MultiScreen.pairingSlot === index
+                    id: slotCard
+                    readonly property int slot: index
+                    readonly property var screen: dialog.screenAt(modelData)
+                    readonly property string slotState: dialog.slotStates[index] || ""
+                    property bool confirmRepair: false
                     Layout.fillWidth: true
-                    implicitHeight: row.implicitHeight + 2 * Style.px(12, dialog.hostWindow)
+                    implicitHeight: slotColumn.implicitHeight + 2 * Style.px(12, dialog.hostWindow)
                     radius: Style.px(8, dialog.hostWindow)
                     color: Style.surface
 
-                    RowLayout {
-                        id: row
+                    Timer { id: confirmTimer; interval: 4000; onTriggered: slotCard.confirmRepair = false }
+
+                    ColumnLayout {
+                        id: slotColumn
                         anchors.fill: parent
                         anchors.margins: Style.px(12, dialog.hostWindow)
-                        spacing: Style.px(12, dialog.hostWindow)
+                        spacing: Style.px(8, dialog.hostWindow)
 
-                        ConsoleText { role: "heading"; text: String(index + 1) }
-                        ColumnLayout {
+                        RowLayout {
                             Layout.fillWidth: true
-                            spacing: 0
-                            ConsoleText {
+                            spacing: Style.px(12, dialog.hostWindow)
+
+                            ConsoleText { role: "heading"; text: String(slotCard.slot + 1) }
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                text: index === 0 ? dialog.mainApp : dialog.monitorApp
+                                spacing: 0
+                                ConsoleText {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    text: slotCard.slot === 0 ? dialog.mainApp : dialog.monitorApp
+                                }
+                                ConsoleText {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    role: "caption"
+                                    text: dialog.describe(slotCard.screen) + " · " + MultiScreen.deviceName(slotCard.slot)
+                                }
                             }
                             ConsoleText {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                role: "caption"
-                                text: dialog.describe(dialog.screenAt(modelData))
+                                role: "secondary"
+                                color: dialog.stateColor(slotCard.slotState)
+                                text: dialog.stateText(slotCard.slotState)
+                            }
+                            ConsoleButton {
+                                // Unpaired: pair. Otherwise: throw the identity away and
+                                // pair a fresh one (asks for a second click first).
+                                visible: ["paired", "unpaired", "error"].indexOf(slotCard.slotState) >= 0
+                                enabled: MultiScreen.pairingSlot < 0
+                                text: slotCard.slotState === "unpaired" ? qsTr("Pair")
+                                      : slotCard.confirmRepair ? qsTr("Really pair again?") : qsTr("Pair again")
+                                onClicked: {
+                                    dialog.errorText = ""
+                                    if (slotCard.slotState === "unpaired") {
+                                        MultiScreen.pairSlot(dialog.hostAddress, slotCard.slot)
+                                    } else if (!slotCard.confirmRepair) {
+                                        slotCard.confirmRepair = true
+                                        confirmTimer.restart()
+                                    } else {
+                                        slotCard.confirmRepair = false
+                                        MultiScreen.repairSlot(dialog.hostAddress, slotCard.slot)
+                                    }
+                                }
+                            }
+                            ConsoleButton {
+                                visible: slotCard.slot > 0
+                                text: qsTr("Make main")
+                                onClicked: dialog.makeMain(modelData)
                             }
                         }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Style.px(12, dialog.hostWindow)
+                            ConsoleText { role: "secondary"; text: qsTr("Resolution") }
+                            AutoResizingComboBox {
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                // Plain labels: the shared delegate reads modelData without a textRole.
+                                model: dialog.resolutionChoices.map(function(value) { return dialog.resolutionLabel(value, slotCard.screen) })
+                                currentIndex: Math.max(0, dialog.resolutionChoices.indexOf(dialog.resolutions[slotCard.slot] || "native"))
+                                onActivated: function(i) { dialog.setSlotValue("resolutions", slotCard.slot, dialog.resolutionChoices[i]) }
+                            }
+                            ConsoleText { role: "secondary"; text: qsTr("Frame rate") }
+                            AutoResizingComboBox {
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                // Plain labels: the shared delegate reads modelData without a textRole.
+                                model: dialog.fpsChoices.map(function(value) { return dialog.fpsLabel(value, slotCard.screen) })
+                                currentIndex: Math.max(0, dialog.fpsChoices.indexOf(dialog.fps[slotCard.slot] || "native"))
+                                onActivated: function(i) { dialog.setSlotValue("fps", slotCard.slot, dialog.fpsChoices[i]) }
+                            }
+                        }
+
                         ConsoleText {
-                            role: "secondary"
-                            color: parent.parent.paired ? Style.ok : Style.warning
-                            text: parent.parent.pairing ? qsTr("Pairing…")
-                                  : parent.parent.paired ? qsTr("Paired") : qsTr("Not paired")
-                        }
-                        ConsoleButton {
-                            visible: !parent.parent.paired
-                            enabled: MultiScreen.pairingSlot < 0
-                            text: qsTr("Pair")
-                            onClicked: {
-                                dialog.errorText = ""
-                                MultiScreen.pairSlot(dialog.hostAddress, index)
-                            }
-                        }
-                        ConsoleButton {
-                            visible: index > 0
-                            text: qsTr("Make main")
-                            onClicked: dialog.makeMain(modelData)
+                            Layout.fillWidth: true
+                            visible: slotCard.confirmRepair
+                            role: "caption"
+                            color: Style.warning
+                            wrapMode: Text.Wrap
+                            text: qsTr("This screen gets a new client identity and pairs again. Remove the old \"%1\" entry in Vibepollo under Devices afterwards.")
+                                  .arg(MultiScreen.deviceName(slotCard.slot))
                         }
                     }
                 }
@@ -276,7 +400,7 @@ NavigableDialog {
                     placeholderText: "Desktop"
                     onEditingFinished: {
                         dialog.mainApp = text.length ? text : "Desktop"
-                        MultiScreen.saveSelection(dialog.hostUuid, dialog.currentSelection())
+                        dialog.save()
                     }
                 }
             }
@@ -287,8 +411,15 @@ NavigableDialog {
                 checked: dialog.keepMonitors
                 onToggled: {
                     dialog.keepMonitors = checked
-                    MultiScreen.saveSelection(dialog.hostUuid, dialog.currentSelection())
+                    dialog.save()
                 }
+            }
+
+            ConsoleText {
+                Layout.fillWidth: true
+                role: "caption"
+                wrapMode: Text.Wrap
+                text: qsTr("Scaling: each screen is its own device in Vibepollo (named as shown above). Set its scale under Devices with the dd_virtual_display_scale override, or in Windows display settings while it streams; Vibepollo keeps the choice.")
             }
 
             ConsoleText {
@@ -297,7 +428,6 @@ NavigableDialog {
                 wrapMode: Text.Wrap
                 text: qsTr("Tip: turn on remote_monitor_mute_audio on the host so only screen 1 plays sound, and arrange the displays under Devices → Arrange client displays. The mouse moves freely between screens; games that capture the mouse only work on one screen.")
             }
-
         }
     }
 
@@ -324,11 +454,11 @@ NavigableDialog {
                 onClicked: dialog.close()
             }
             ConsoleButton {
-                id: startButton
                 primary: true
-                enabled: dialog.selected.length > 0 && dialog.unpairedCount === 0 && MultiScreen.pairingSlot < 0
-                text: dialog.unpairedCount > 0 ? qsTr("Pair every screen first")
-                                               : qsTr("Start %n stream(s)", "", dialog.selected.length)
+                enabled: dialog.selected.length > 0 && dialog.readyCount === dialog.selected.length && MultiScreen.pairingSlot < 0
+                text: dialog.checking ? qsTr("Checking…")
+                      : dialog.readyCount < dialog.selected.length ? qsTr("Pair every screen first")
+                      : qsTr("Start %n stream(s)", "", dialog.selected.length)
                 onClicked: dialog.startStreams()
             }
         }

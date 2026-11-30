@@ -9,8 +9,11 @@
 #include <QProcess>
 #include <QScreen>
 #include <QSettings>
+#include <QSysInfo>
 
 #define SER_MULTISCREEN "multiscreen"
+
+using CliMultiStream::Launcher;
 
 MultiScreenController::MultiScreenController(QObject* parent)
     : QObject(parent)
@@ -79,60 +82,131 @@ QVariantMap MultiScreenController::loadSelection(const QString& hostUuid) const
         }
     }
 
+    QVariantList resolutions;
+    QVariantList fps;
+    const QStringList savedResolutions = settings.value("resolutions").toStringList();
+    const QStringList savedFps = settings.value("fps").toStringList();
+    for (int slot = 0; slot < screens.size(); slot++) {
+        resolutions.append(savedResolutions.value(slot, "native"));
+        fps.append(savedFps.value(slot, "native"));
+    }
+
     QVariantMap selection;
     selection["screens"] = screens;
+    selection["resolutions"] = resolutions;
+    selection["fps"] = fps;
     selection["mainApp"] = settings.value("mainApp", "Desktop").toString();
     selection["monitorApp"] = settings.value("monitorApp", "Remote Monitor").toString();
     selection["keepMonitors"] = settings.value("keepMonitors", false).toBool();
     return selection;
 }
 
+static QStringList toStringList(const QVariant& value)
+{
+    QStringList result;
+    for (const QVariant& entry : value.toList()) {
+        result.append(entry.toString());
+    }
+    return result;
+}
+
 void MultiScreenController::saveSelection(const QString& hostUuid, const QVariantMap& selection)
 {
-    QStringList screens;
-    for (const QVariant& value : selection.value("screens").toList()) {
-        screens.append(QString::number(value.toInt()));
-    }
-
     QSettings settings;
     settings.beginGroup(SER_MULTISCREEN);
     settings.beginGroup(hostUuid);
-    settings.setValue("screens", screens);
+    settings.setValue("screens", toStringList(selection.value("screens")));
+    settings.setValue("resolutions", toStringList(selection.value("resolutions")));
+    settings.setValue("fps", toStringList(selection.value("fps")));
     settings.setValue("mainApp", selection.value("mainApp", "Desktop").toString());
     settings.setValue("monitorApp", selection.value("monitorApp", "Remote Monitor").toString());
     settings.setValue("keepMonitors", selection.value("keepMonitors", false).toBool());
 }
 
-QString MultiScreenController::profileRoot() const
-{
-    return QDir::toNativeSeparators(CliMultiStream::Launcher::defaultProfileRoot());
-}
-
-bool MultiScreenController::isSlotPaired(const QString& hostUuid, int slot) const
+QString MultiScreenController::settingsFile(int slot) const
 {
     // A slot's Moonlight runs with --config-dir, which stores its settings
     // as <dir>/<organization>/<application>.ini.
-    const QString file = QDir(CliMultiStream::Launcher::profileDir(CliMultiStream::Launcher::defaultProfileRoot(), slot))
-                             .filePath(QCoreApplication::organizationName() + "/" +
-                                       QCoreApplication::applicationName() + ".ini");
-    if (!QFile::exists(file)) {
-        return false;
+    return QDir(Launcher::profileDir(Launcher::defaultProfileRoot(), slot))
+        .filePath(QCoreApplication::organizationName() + "/" + QCoreApplication::applicationName() + ".ini");
+}
+
+QString MultiScreenController::deviceName(int slot) const
+{
+    return tr("%1 screen %2").arg(QSysInfo::machineHostName()).arg(slot + 1);
+}
+
+void MultiScreenController::setSlotState(int slot, const QString& state)
+{
+    while (m_SlotStates.size() <= slot) {
+        m_SlotStates.append(QString());
+    }
+    if (m_SlotStates.at(slot).toString() != state) {
+        m_SlotStates[slot] = state;
+        emit slotStatesChanged();
+    }
+}
+
+void MultiScreenController::checkSlots(const QString& hostAddress, int slotCount)
+{
+    // Drop an older check that is still running.
+    m_CheckGeneration++;
+    for (QProcess* process : std::as_const(m_CheckProcesses)) {
+        process->disconnect(this);
+        process->kill();
+        process->deleteLater();
+    }
+    m_CheckProcesses.clear();
+
+    m_SlotStates.clear();
+    for (int slot = 0; slot < slotCount; slot++) {
+        // No settings yet means no client identity: nothing to ask.
+        m_SlotStates.append(QFile::exists(settingsFile(slot)) ? "checking" : "unpaired");
+    }
+    emit slotStatesChanged();
+
+    if (hostAddress.isEmpty()) {
+        return;
     }
 
-    QSettings settings(file, QSettings::IniFormat);
-    for (const char* group : {"hostsbackup", "hosts"}) {
-        const int count = settings.beginReadArray(group);
-        for (int i = 0; i < count; i++) {
-            settings.setArrayIndex(i);
-            if (settings.value("uuid").toString().compare(hostUuid, Qt::CaseInsensitive) == 0 &&
-                !settings.value("srvcert").toByteArray().isEmpty()) {
-                settings.endArray();
-                return true;
-            }
+    const int generation = m_CheckGeneration;
+    for (int slot = 0; slot < slotCount; slot++) {
+        if (m_SlotStates.at(slot).toString() != "checking" || slot == m_PairingSlot) {
+            continue;
         }
-        settings.endArray();
+
+        // `list` asks the host with this slot's identity, which is exactly
+        // what a stream does. Its exit code says paired (0), not paired (2)
+        // or unreachable (3).
+        auto process = new QProcess(this);
+        m_CheckProcesses.append(process);
+        connect(process, &QProcess::finished, this, [this, process, slot, generation](int exitCode, QProcess::ExitStatus status) {
+            m_CheckProcesses.removeAll(process);
+            process->deleteLater();
+            if (generation != m_CheckGeneration) {
+                return;
+            }
+            if (status != QProcess::NormalExit) setSlotState(slot, "error");
+            else if (exitCode == 0) setSlotState(slot, "paired");
+            else if (exitCode == 2) setSlotState(slot, "unpaired");
+            else if (exitCode == 3) setSlotState(slot, "offline");
+            else setSlotState(slot, "error");
+        });
+        connect(process, &QProcess::errorOccurred, this, [this, process, slot, generation](QProcess::ProcessError error) {
+            if (error != QProcess::FailedToStart) {
+                return;
+            }
+            m_CheckProcesses.removeAll(process);
+            process->deleteLater();
+            if (generation == m_CheckGeneration) {
+                setSlotState(slot, "error");
+            }
+        });
+        process->start(QCoreApplication::applicationFilePath(), {
+            "--config-dir", Launcher::profileDir(Launcher::defaultProfileRoot(), slot),
+            "list", hostAddress,
+        });
     }
-    return false;
 }
 
 bool MultiScreenController::pairSlot(const QString& hostAddress, int slot)
@@ -141,34 +215,50 @@ bool MultiScreenController::pairSlot(const QString& hostAddress, int slot)
         return false;
     }
 
+    // Name this identity for the host's device list before it pairs.
+    {
+        QSettings identity(settingsFile(slot), QSettings::IniFormat);
+        identity.setValue("multiscreen/deviceName", deviceName(slot));
+    }
+
     m_PairProcess = new QProcess(this);
     m_PairingSlot = slot;
     emit pairingSlotChanged();
+    setSlotState(slot, "pairing");
 
-    connect(m_PairProcess, &QProcess::finished, this, [this] {
+    auto finish = [this] {
+        if (m_PairProcess == nullptr) {
+            return;
+        }
         const int slot = m_PairingSlot;
         m_PairProcess->deleteLater();
         m_PairProcess = nullptr;
         m_PairingSlot = -1;
         emit pairingSlotChanged();
         emit pairingFinished(slot);
-    });
-    connect(m_PairProcess, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart && m_PairProcess != nullptr) {
-            const int slot = m_PairingSlot;
-            m_PairProcess->deleteLater();
-            m_PairProcess = nullptr;
-            m_PairingSlot = -1;
-            emit pairingSlotChanged();
-            emit pairingFinished(slot);
+    };
+    connect(m_PairProcess, &QProcess::finished, this, finish);
+    connect(m_PairProcess, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            finish();
         }
     });
 
     m_PairProcess->start(QCoreApplication::applicationFilePath(), {
-        "--config-dir", CliMultiStream::Launcher::profileDir(CliMultiStream::Launcher::defaultProfileRoot(), slot),
+        "--config-dir", Launcher::profileDir(Launcher::defaultProfileRoot(), slot),
         "pair", hostAddress,
     });
     return true;
+}
+
+bool MultiScreenController::repairSlot(const QString& hostAddress, int slot)
+{
+    if (m_PairProcess != nullptr || hostAddress.isEmpty() || slot < 0) {
+        return false;
+    }
+    // A new directory means a new certificate, so the host sees a new client.
+    QDir(Launcher::profileDir(Launcher::defaultProfileRoot(), slot)).removeRecursively();
+    return pairSlot(hostAddress, slot);
 }
 
 void MultiScreenController::cancelPairing()
@@ -180,18 +270,22 @@ void MultiScreenController::cancelPairing()
 
 bool MultiScreenController::start(const QString& hostAddress, const QVariantMap& selection)
 {
-    QStringList screens;
-    for (const QVariant& value : selection.value("screens").toList()) {
-        screens.append(QString::number(value.toInt()));
-    }
+    const QStringList screens = toStringList(selection.value("screens"));
     if (hostAddress.isEmpty() || screens.isEmpty()) {
         emit startFailed(tr("Select at least one screen."));
         return false;
     }
 
+    QStringList resolutions = toStringList(selection.value("resolutions"));
+    QStringList fps = toStringList(selection.value("fps"));
+    while (resolutions.size() < screens.size()) resolutions.append("native");
+    while (fps.size() < screens.size()) fps.append("native");
+
     QStringList args {
         "multi", hostAddress,
         "--screens", screens.join(','),
+        "--resolutions", resolutions.mid(0, screens.size()).join(','),
+        "--fps", fps.mid(0, screens.size()).join(','),
         "--app", selection.value("mainApp", "Desktop").toString(),
         "--monitor-app", selection.value("monitorApp", "Remote Monitor").toString(),
     };

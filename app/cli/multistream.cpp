@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QTimer>
@@ -29,7 +30,8 @@ static const char* const kDescription =
     "Options after -- are passed to every 'moonlight stream' process, for\n"
     "example: moonlight multi <host> --screens 0,1 -- --1440 --fps 120\n"
     "Defaults added unless given after --: --display-mode borderless,\n"
-    "--absolute-mouse.";
+    "--absolute-mouse, and per screen its own resolution and refresh rate\n"
+    "(change them with --resolutions and --fps).";
 
 [[noreturn]] static void fail(const QCommandLineParser& parser, const QString& message)
 {
@@ -56,6 +58,10 @@ Options MultiCommandLineParser::parse(const QStringList& args)
     parser.addOption({"delay", "Seconds between the main stream and the monitor streams. Default: 3.",
                       "seconds", "3"});
     parser.addOption({"keep-monitors", "Keep monitor streams running when the main stream ends."});
+    parser.addOption({"resolutions", "Comma-separated resolution per screen: native or <width>x<height>. "
+                                     "Default: native for every screen.", "list"});
+    parser.addOption({"fps", "Comma-separated frame rate per screen: native or a number. "
+                             "Default: native for every screen.", "list"});
     parser.addOption({"config-dir", "Ignored for multi; use --profile-dir.", "dir"});
 
     if (!parser.parse(args)) {
@@ -123,6 +129,21 @@ Options MultiCommandLineParser::parse(const QStringList& args)
         fail(parser, QString("Invalid delay: %1").arg(parser.value("delay")));
     }
     options.keepMonitors = parser.isSet("keep-monitors");
+
+    static const QRegularExpression resolutionPattern("^(native|\\d+x\\d+)$", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression fpsPattern("^(native|\\d+)$", QRegularExpression::CaseInsensitiveOption);
+    for (const QString& value : parser.value("resolutions").split(',', Qt::SkipEmptyParts)) {
+        if (!resolutionPattern.match(value.trimmed()).hasMatch()) {
+            fail(parser, QString("Invalid resolution: %1").arg(value));
+        }
+        options.resolutions.append(value.trimmed().toLower());
+    }
+    for (const QString& value : parser.value("fps").split(',', Qt::SkipEmptyParts)) {
+        if (!fpsPattern.match(value.trimmed()).hasMatch() || value.trimmed() == "0") {
+            fail(parser, QString("Invalid frame rate: %1").arg(value));
+        }
+        options.fps.append(value.trimmed().toLower());
+    }
     return options;
 }
 
@@ -254,6 +275,28 @@ QProcess* Launcher::startSlot(int slot)
     if (!hasOption(m_Options.streamArgs, {"display-mode"})) {
         // Borderless windows let the cursor move between screens.
         args << "--display-mode" << "borderless";
+    }
+    // Each stream asks for its own screen's mode unless told otherwise, so
+    // the host creates a matching virtual display.
+    QScreen* screen = QGuiApplication::screens().value(m_Options.screens.at(slot));
+    const QString resolution = m_Options.resolutions.value(slot, "native");
+    if (!hasOption(m_Options.streamArgs, {"resolution", "720", "1080", "1440", "4K"})) {
+        if (resolution != "native") {
+            args << "--resolution" << resolution;
+        }
+        else if (screen != nullptr) {
+            const QSize pixels = screen->geometry().size() * screen->devicePixelRatio();
+            args << "--resolution" << QString("%1x%2").arg(pixels.width() & ~1).arg(pixels.height() & ~1);
+        }
+    }
+    const QString fps = m_Options.fps.value(slot, "native");
+    if (!hasOption(m_Options.streamArgs, {"fps"})) {
+        if (fps != "native") {
+            args << "--fps" << fps;
+        }
+        else if (screen != nullptr && qRound(screen->refreshRate()) > 0) {
+            args << "--fps" << QString::number(qRound(screen->refreshRate()));
+        }
     }
     if (!hasOption(m_Options.streamArgs, {"absolute-mouse", "no-absolute-mouse"})) {
         // Relative mouse capture would trap the cursor on one screen.

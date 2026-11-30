@@ -74,7 +74,9 @@ public:
             if (m_State == StateSeekComputer) {
                 fprintf(stderr, "%s\n", qPrintable(QString("Failed to connect to %1").arg(m_ComputerName)));
 
-                QCoreApplication::exit(-1);
+                // Distinct exit codes let the multi-screen dialog tell an
+                // unreachable host (3) from a missing pairing (2).
+                QCoreApplication::exit(3);
             }
             break;
         // Occurs when searched computer is found
@@ -109,7 +111,7 @@ public:
                                             "Please open Moonlight to pair before retrieving games list.")
                                             .arg(event.computer->name)));
 
-                    QCoreApplication::exit(-1);
+                    QCoreApplication::exit(2);
                 }
             }
             break;
