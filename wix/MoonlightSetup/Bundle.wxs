@@ -4,10 +4,6 @@
 <?define VCREDIST_X64_SHA512 = "3DECE58F72DDCB2574C33BD4CC41FDE8B4304C5BC0A9E6A0CF9EB9E095A389F5659462475AB366A6D8A6820999FD5F03AB17F865C921C481632B236A05EE5B35" ?>
 <?define VCREDIST_X64_URL = "https://download.visualstudio.microsoft.com/download/pr/c1bd4f2c-3672-468e-8480-7ed419dbb641/90E48ADE404E4576D023ABFA374F323555F233982A8805EA9AC63DCA9491A16B/VC_redist.x64.exe" ?>
 <?define VCREDIST_X64_UPGRADE_CODE = "36F68A90-239C-34DF-B58C-64B30153CE35" ?>
-<?define VCREDIST_ARM64_SIZE = "11869640" ?>
-<?define VCREDIST_ARM64_SHA512 = "A24977481AF9481BF77FB746807C8B1166D5E091B097D135A51BE8A216872B5C78E6E8A37B131A6593BE93E561BD39DDC0580C57142D92B3FC95402D7760B1D3" ?>
-<?define VCREDIST_ARM64_URL = "https://download.visualstudio.microsoft.com/download/pr/0dd156af-82aa-4812-b524-49c2f894359a/E912E9E653A5295A382BF86521F9B852AEECA823F4A9BF10BB2FBA7DD9445288/VC_redist.arm64.exe" ?>
-<?define VCREDIST_ARM64_UPGRADE_CODE = "DC9BAE42-810B-423A-9E25-E4073F1C7B00" ?>
 
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
@@ -40,11 +36,6 @@
                         Result="version"
                         Variable="VCREDIST_14_x64" />
 
-    <util:ProductSearch Id="VCREDIST_14_ARM64"
-                        UpgradeCode="$(var.VCREDIST_ARM64_UPGRADE_CODE)"
-                        Result="version"
-                        Variable="VCREDIST_14_ARM64" />
-
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication ShowVersion="yes"
                                               LicenseFile="license.rtf"
@@ -60,7 +51,7 @@
                   PerMachine="yes"
                   Permanent="yes"
                   Vital="yes"
-                  InstallCondition="(VersionNT64 AND NOT NativeMachine) OR (NativeMachine = 34404)"
+                  InstallCondition="VersionNT64"
                   DetectCondition="VCREDIST_14_x64 &gt;= v$(var.VCREDIST_VER)"
                   InstallArguments="/install /quiet /norestart">
 
@@ -76,39 +67,10 @@
         <ExitCode Value="1638" Behavior="success" />
       </ExePackage>
 
-      <ExePackage Cache="remove"
-                  PerMachine="yes"
-                  Permanent="yes"
-                  Vital="yes"
-                  InstallCondition="NativeMachine = 43620"
-                  DetectCondition="VCREDIST_14_ARM64 &gt;= v$(var.VCREDIST_VER)"
-                  InstallArguments="/install /quiet /norestart">
-
-        <ExePackagePayload Description="Microsoft Visual C++ 2015-2022 Redistributable - ARM64"
-                           ProductName="Microsoft Visual C++ 2015-2022 Redistributable - ARM64"
-                           Size="$(var.VCREDIST_ARM64_SIZE)"
-                           Version="$(var.VCREDIST_VER)"
-                           Hash="$(var.VCREDIST_ARM64_SHA512)"
-                           Name="VC_redist.arm64.exe"
-                           DownloadUrl="$(var.VCREDIST_ARM64_URL)" />
-
-        <!-- Newer version installed is fine -->
-        <ExitCode Value="1638" Behavior="success" />
-      </ExePackage>
-
       <MsiPackage Id="Moonlight_x64"
                   SourceFile="$(env.BUILD_ROOT)\build-x64-$(env.BUILD_CONFIG)\Moonlight.msi"
                   Name="Moonlight_x64.msi"
-                  InstallCondition="(VersionNT64 AND NOT NativeMachine) OR (NativeMachine = 34404)"
-                  Vital="yes">
-        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
-        <MsiProperty Name="ADDDESKTOPSHORTCUT" Value="[AddDesktopShortcutCheckbox]" />
-      </MsiPackage>
-
-      <MsiPackage Id="Moonlight_arm64"
-                  SourceFile="$(env.BUILD_ROOT)\build-arm64-$(env.BUILD_CONFIG)\Moonlight.msi"
-                  Name="Moonlight_arm64.msi"
-                  InstallCondition="NativeMachine = 43620"
+                  InstallCondition="VersionNT64"
                   Vital="yes">
         <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
         <MsiProperty Name="ADDDESKTOPSHORTCUT" Value="[AddDesktopShortcutCheckbox]" />
