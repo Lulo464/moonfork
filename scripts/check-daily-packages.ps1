@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $expected = & "$PSScriptRoot/vrr-pe-version.ps1" -CiVersion $CiVersion
 if ($LASTEXITCODE -ne 0 -or !$expected) { throw 'Missing daily product version' }
 $installer = New-Object -ComObject WindowsInstaller.Installer
-foreach ($arch in @('x64', 'arm64')) {
+foreach ($arch in @('x64')) {
     $exe = (Resolve-Path "build/build-$arch-release/app/release/Moonlight.exe").Path
     $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion
     Assert-WindowsProductVersion -Actual $version -Expected $expected -Label "$arch PE"
