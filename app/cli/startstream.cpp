@@ -1,4 +1,6 @@
 #include "startstream.h"
+
+#include <initializer_list>
 #include "backend/computermanager.h"
 #include "backend/computerseeker.h"
 #include "streaming/session.h"
@@ -140,11 +142,41 @@ public:
         }
     }
 
-    int getAppIndex() const
+    int indexOfAppId(std::initializer_list<int> ids) const
     {
         for (int i = 0; i < m_Computer->appList.length(); i++) {
-            if (m_Computer->appList[i].name.toLower() == m_AppName.toLower()) {
+            for (int id : ids) {
+                if (m_Computer->appList[i].id == id) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    int getAppIndex() const
+    {
+        // Vibepollo prefixes the names of its control tiles with spaces to
+        // sort them first ("    Remote Monitor" while another client
+        // streams), so compare names without surrounding whitespace.
+        const QString wanted = m_AppName.trimmed();
+        for (int i = 0; i < m_Computer->appList.length(); i++) {
+            if (m_Computer->appList[i].name.trimmed().compare(wanted, Qt::CaseInsensitive) == 0) {
                 return i;
+            }
+        }
+
+        if (wanted.compare("Remote Monitor", Qt::CaseInsensitive) == 0) {
+            // Vibepollo's fixed Remote Monitor ids: primary, secondary, legacy.
+            int index = indexOfAppId({2147483505, 2147483515, 2147483605});
+            if (index >= 0) {
+                return index;
+            }
+            // While this client still holds a Remote Monitor (after a failed
+            // or interrupted start), Vibepollo offers only Resume and
+            // Disconnect Monitor. Resume continues that monitor.
+            if (indexOfAppId({2147483502, 2147483602}) >= 0) {
+                return indexOfAppId({2147483501, 2147483511, 2147483601});
             }
         }
         return -1;
