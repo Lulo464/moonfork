@@ -254,8 +254,14 @@ CenteredGridView {
                 }
                 NavigableMenuItem {
                     text: qsTr("Stream on Multiple Screens")
-                    onTriggered: multiScreenDialog.openFor(computerModel.uuidAt(index),
-                                                           model.name, computerModel.addressAt(index))
+                    onTriggered: {
+                        pcGrid.startupRestorePending = false
+                        var component = Qt.createComponent("MultiScreenView.qml")
+                        stackView.push(component.createObject(stackView, {
+                            "hostUuid": computerModel.uuidAt(index), "hostName": model.name,
+                            "hostAddress": computerModel.addressAt(index)
+                        }))
+                    }
                     visible: model.online && model.paired
                 }
                 NavigableMenuItem {
@@ -419,10 +425,6 @@ CenteredGridView {
             // Stop showing the spinner and show the image instead
             showSpinner = false
         }
-    }
-
-    MultiScreenDialog {
-        id: multiScreenDialog
     }
 
     NavigableDialog {

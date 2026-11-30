@@ -375,6 +375,7 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
     parser.addToggleOption("quit-after", "quit app after session");
     parser.addToggleOption("absolute-mouse", "remote desktop optimized mouse control");
     parser.addValueOption("screen", "the screen index (see 'moonlight screens') for the stream window");
+    parser.addValueOption("control-file", "a file the multi-screen panel writes live controls (muted=true) to");
     parser.addToggleOption("mouse-buttons-swap", "left and right mouse buttons swap");
     parser.addToggleOption("touchscreen-trackpad", "touchscreen in trackpad mode");
     parser.addToggleOption("game-optimization", "game optimizations");
@@ -484,6 +485,10 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
 
     // Resolve --quit-after and --no-quit-after options
     preferences->quitAppAfter = parser.getToggleOptionValue("quit-after", preferences->quitAppAfter);
+
+    if (parser.isSet("control-file")) {
+        preferences->controlFile = parser.value("control-file");
+    }
 
     // Resolve --screen option
     if (parser.isSet("screen")) {

@@ -326,6 +326,11 @@ private:
     SDL_mutex* m_DecoderLock;
     bool m_AudioDisabled;
     bool m_AudioMuted;
+    // Muted from the multi-screen panel through StreamingPreferences::controlFile.
+    bool m_RemoteMuted = false;
+    qint64 m_ControlFileStamp = -1;
+    Uint32 m_LastControlPoll = 0;
+    void pollControlFile(bool force);
     Uint32 m_FullScreenFlag;
     QQuickWindow* m_QtWindow;
     bool m_UnexpectedTermination;

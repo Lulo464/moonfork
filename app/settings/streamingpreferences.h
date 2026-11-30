@@ -264,6 +264,10 @@ public:
     // Qt UI window. Set only from the command line and never saved.
     int targetScreen = -1;
 
+    // File the multi-screen panel writes live stream controls to (for now
+    // "muted=true|false"). Empty for normal streams. Command line only, never saved.
+    QString controlFile;
+
     int width;
     int height;
     int fps;
