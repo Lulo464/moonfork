@@ -1,0 +1,72 @@
+---
+# Builds Moonlight for Windows and publishes the installer and the portable
+# ZIP as a GitHub release of this repository, tagged v<version>. Running it
+# again with the same version replaces that release's files.
+name: Windows Release
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, for example 6.2.1 (the release is tagged v<version>)
+        required: true
+        type: string
+      prerelease:
+        description: Mark as pre-release
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: windows-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-win-mac.yml
+    with:
+      ci_version: ${{ inputs.version }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      PRERELEASE: ${{ inputs.prerelease }}
+    steps:
+      - name: Download Windows packages
+        uses: actions/download-artifact@v6
+        with:
+          name: Moonlight-Windows-Release-${{ inputs.version }}
+          path: release-assets
+
+      - name: Publish GitHub release
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          ls -la release-assets
+          mapfile -t assets < <(find release-assets -type f \( -name '*.exe' -o -name '*.zip' \) | sort)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "No installer or ZIP found in the build artifacts" >&2
+            exit 1
+          fi
+          flags=()
+          if [ "${PRERELEASE}" = "true" ]; then flags+=(--prerelease); fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag exists; replacing its files."
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release create "$tag" "${assets[@]}" \
+              --target "${GITHUB_SHA}" \
+              --title "Moonlight Multi-Screen ${VERSION}" \
+              --generate-notes \
+              "${flags[@]}"
+          fi
+          echo "### Release ${tag}" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" >> "$GITHUB_STEP_SUMMARY"
