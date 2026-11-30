@@ -1369,17 +1369,30 @@
     </message>
 </context>
 <context>
+    <name>MultiScreenController</name>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>This Moonlight's pairing</source>
+        <translation>Kopplung dieses Moonlight</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Enter the app to stream.</source>
+        <translation>Gib die App ein, die gestreamt werden soll.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Moonlight could not start the stream.</source>
+        <translation>Moonlight konnte den Stream nicht starten.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>%1 screen %2</source>
+        <translation>%1 Bildschirm %2</translation>
+    </message>
+</context>
+<context>
     <name>MultiScreenView</name>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Other…</source>
-        <translation>Andere…</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>App name</source>
-        <translation>Name der App</translation>
-    </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Multi-screen</source>
@@ -1428,7 +1441,7 @@
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>System key combos</source>
-        <translation>Systemtastenkombinationen</translation>
+        <translation>Systemtasten</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1443,7 +1456,7 @@
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>From this stream's settings</source>
-        <translation>Wie in den Einstellungen dieses Streams</translation>
+        <translation>Wie in den Einstellungen</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1502,6 +1515,21 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>own settings</source>
+        <translation>eigene Einstellungen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Screen %1</source>
+        <translation>Bildschirm %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>No screen</source>
+        <translation>Kein Bildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Disconnected screen</source>
         <translation>Getrennter Bildschirm</translation>
     </message>
@@ -1548,7 +1576,7 @@
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Streaming</source>
-        <translation>Streamt</translation>
+        <translation>Läuft</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1587,43 +1615,8 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Multi-screen: %1</source>
-        <translation>Mehrere Bildschirme: %1</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>%1 of %2 streams ready · %3 running</source>
-        <translation>%1 von %2 Streams bereit · %3 laufen</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Check again</source>
-        <translation>Erneut prüfen</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Stop all</source>
-        <translation>Alle stoppen</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Start the streams one after another: start stream 1, wait until it shows the picture, then start the next one. Each stream opens its own window on the chosen screen and ends when you close it or this window.</source>
-        <translation>Starte die Streams nacheinander: zuerst Stream 1, warte bis er ein Bild zeigt, dann den nächsten. Jeder Stream öffnet ein eigenes Fenster auf dem gewählten Bildschirm und endet, wenn du es oder dieses Fenster schließt.</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Screen %1</source>
-        <translation>Bildschirm %1</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Sound off</source>
-        <translation>Ton aus</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Sound on</source>
-        <translation>Ton an</translation>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1637,8 +1630,103 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Back to the PCs</source>
+        <translation>Zurück zu den PCs</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Multiple screens</source>
+        <translation>Mehrere Bildschirme</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>%1 · %2 streams · %3 running</source>
+        <translation>%1 · %2 Streams · %3 laufen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Check again</source>
+        <translation>Erneut prüfen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Stop all</source>
+        <translation>Alle stoppen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>YOUR SCREENS</source>
+        <translation>DEINE BILDSCHIRME</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Sound on</source>
+        <translation>Ton an</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Sound off</source>
+        <translation>Ton aus</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>+ Add stream</source>
+        <translation>+ Stream hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Remove last</source>
+        <translation>Letzten entfernen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Tip: start the streams one after another – stream 1 first, the next once it shows a picture.</source>
+        <translation>Tipp: Streams nacheinander starten – erst Stream 1, dann den nächsten, sobald Bild kommt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>General</source>
+        <translation>Allgemein</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Sound &amp; input</source>
+        <translation>Ton &amp; Eingabe</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Pairing</source>
+        <translation>Kopplung</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>The stream is running – changes apply the next time it starts. Sound switches right away.</source>
+        <translation>Der Stream läuft – Änderungen gelten beim nächsten Start. Der Ton schaltet sofort um.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>App</source>
         <translation>App</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>What runs on this screen</source>
+        <translation>Was auf diesem Bildschirm läuft</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Other…</source>
+        <translation>Andere…</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>App name</source>
+        <translation>Name der App</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1647,8 +1735,33 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Where the stream window opens</source>
+        <translation>Wo das Stream-Fenster aufgeht</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Borderless lets the mouse move between screens</source>
+        <translation>Randlos lässt die Maus zwischen den Bildschirmen wandern</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Move the mouse freely</source>
+        <translation>Maus frei bewegen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Off for games that capture the mouse</source>
+        <translation>Aus für Spiele, die die Maus einfangen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Resolution</source>
         <translation>Auflösung</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>The host creates a matching screen</source>
+        <translation>Der Host legt einen passenden Bildschirm an</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1657,13 +1770,13 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Mouse moves freely between screens</source>
-        <translation>Maus wandert frei zwischen den Bildschirmen</translation>
+        <source>Bitrate</source>
+        <translation>Bitrate</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Bitrate</source>
-        <translation>Bitrate</translation>
+        <source>Automatic follows resolution and frame rate</source>
+        <translation>Automatisch nach Auflösung und Bildrate</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1672,33 +1785,23 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Changes apply the next time this stream starts; sound switches right away.</source>
-        <translation>Änderungen gelten beim nächsten Start dieses Streams; der Ton schaltet sofort um.</translation>
+        <source>Sharper text, more bandwidth</source>
+        <translation>Schärfere Schrift, mehr Bandbreite</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>This stream gets a new client identity and pairs again. Remove the old &quot;%1&quot; entry in Vibepollo under Devices afterwards.</source>
-        <translation>Dieser Stream bekommt eine neue Client-Identität und wird neu gekoppelt. Entferne danach den alten Eintrag „%1“ in Vibepollo unter Devices.</translation>
+        <source>Sound</source>
+        <translation>Ton</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>More settings: bitrate, codec, HDR and more for this stream. All settings: every other Moonlight setting.</source>
-        <translation>Weitere Einstellungen: Bitrate, Codec, HDR und mehr für diesen Stream. Alle Einstellungen: jede andere Moonlight-Einstellung.</translation>
+        <source>Switches right away, also while streaming</source>
+        <translation>Schaltet sofort um, auch im laufenden Stream</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Fewer settings</source>
-        <translation>Weniger Einstellungen</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>More settings</source>
-        <translation>Weitere Einstellungen</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>All settings…</source>
-        <translation>Alle Einstellungen…</translation>
+        <source>For example Alt+Tab to the host</source>
+        <translation>z. B. Alt+Tab an den Host senden</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1707,23 +1810,43 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Really pair again?</source>
-        <translation>Wirklich neu koppeln?</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Pair again</source>
         <translation>Neu koppeln</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Add stream</source>
-        <translation>Stream hinzufügen</translation>
+        <source>Stream 1 uses this Moonlight's pairing; change it in the PC list.</source>
+        <translation>Stream 1 nutzt die Kopplung dieses Moonlight; ändern kannst du sie in der PC-Liste.</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Remove last stream</source>
-        <translation>Letzten Stream entfernen</translation>
+        <source>This stream gets a new client identity and pairs again. Remove the old &quot;%1&quot; entry in Vibepollo under Devices afterwards.</source>
+        <translation>Dieser Stream bekommt eine neue Client-Identität und wird neu gekoppelt. Entferne danach den alten Eintrag „%1“ in Vibepollo unter Devices.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>New identity; enter the PIN in Vibepollo</source>
+        <translation>Neue Identität; PIN in Vibepollo eingeben</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Really pair again?</source>
+        <translation>Wirklich neu koppeln?</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>All Moonlight settings</source>
+        <translation>Alle Moonlight-Einstellungen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Every other setting for this stream</source>
+        <translation>Jede weitere Einstellung für diesen Stream</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Open…</source>
+        <translation>Öffnen…</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
@@ -1732,36 +1855,13 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Vibepollo lets newly paired devices only watch. After pairing, open Devices in the Vibepollo web interface and give every &quot;%1&quot; device the Launch permission and mouse and keyboard input, or the extra screens fail with error 409.</source>
-        <translation>Vibepollo erlaubt neu gekoppelten Geräten nur das Zuschauen. Öffne nach dem Koppeln Devices in der Vibepollo-Weboberfläche und gib jedem Gerät „%1“ das Recht Launch sowie Maus- und Tastatureingaben, sonst scheitern die weiteren Bildschirme mit Fehler 409.</translation>
+        <source>Permissions: newly paired devices may only watch in Vibepollo. Under Devices, allow Launch and mouse and keyboard input, or the stream fails with error 409.</source>
+        <translation>Rechte: Neu gekoppelte Geräte dürfen in Vibepollo nur zuschauen. Erlaube unter Devices „Launch“ sowie Maus- und Tastatureingaben, sonst scheitert der Stream mit Fehler 409.</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Scaling: each stream is its own device in Vibepollo (named as shown on its card). Set its scale under Devices with the dd_virtual_display_scale override, or in Windows display settings while it streams; Vibepollo keeps the choice. Arrange the displays under Devices → Arrange client displays.</source>
-        <translation>Skalierung: Jeder Stream ist in Vibepollo ein eigenes Gerät (Name wie auf seiner Karte). Stelle seine Skalierung unter Devices mit der Einstellung dd_virtual_display_scale ein oder während des Streams in den Windows-Anzeigeeinstellungen; Vibepollo merkt sich die Wahl. Die Anordnung legst du unter Devices → Arrange client displays fest.</translation>
-    </message>
-</context>
-<context>
-    <name>MultiScreenController</name>
-    <message>
-        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
-        <source>This Moonlight's pairing</source>
-        <translation>Kopplung dieses Moonlight</translation>
-    </message>
-    <message>
-        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
-        <source>Enter the app to stream.</source>
-        <translation>Gib die App ein, die gestreamt werden soll.</translation>
-    </message>
-    <message>
-        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
-        <source>Moonlight could not start the stream.</source>
-        <translation>Moonlight konnte den Stream nicht starten.</translation>
-    </message>
-    <message>
-        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
-        <source>%1 screen %2</source>
-        <translation>%1 Bildschirm %2</translation>
+        <source>Scaling: per device in Vibepollo under Devices (dd_virtual_display_scale), or in Windows display settings while it streams. Arrange the displays under Devices → Arrange client displays.</source>
+        <translation>Skalierung: pro Gerät in Vibepollo unter Devices (dd_virtual_display_scale) oder während des Streams in den Windows-Anzeigeeinstellungen. Die Anordnung legst du unter Devices → Arrange client displays fest.</translation>
     </message>
 </context>
 </TS>

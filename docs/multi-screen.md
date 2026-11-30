@@ -30,35 +30,52 @@ its menu) opens the multi-screen panel in the main window.
 
 Stream 1 uses this Moonlight's own pairing (and its normal Settings page);
 only every further stream pairs its own client identity. Two screens
-therefore need one extra pairing. Every card is one
-stream with its own client identity, started and stopped by hand:
+therefore need one extra pairing.
 
-- **Start / Stop** per stream. Start them one after another: stream 1 first,
-  the next once the previous one shows a picture. Each stream opens its own
-  window on its screen. Closing the main window ends all streams.
-- **Sound on / off** per stream, also while it runs (within about a second).
-  Streams after the first start muted.
-- **App** from a dropdown: Desktop, Remote Monitor and the host's apps as
-  Moonlight last fetched them; **Other…** to type any name.
-- **Screen, resolution, frame rate, window mode, free mouse** on the card.
-  *Like the screen* uses the screen's own size and refresh rate.
-- **More settings**: bitrate, video codec, decoder, HDR, YUV 4:4:4, V-Sync,
-  frame pacing, VRR, audio channels, system key combos, multiple controllers
-  and the performance overlay. *From this stream's settings* leaves a value
-  to the stream's own Moonlight settings.
-- **All settings…** opens Moonlight with that stream's identity, for every
-  other setting.
-- **Pair / Pair again**, a live pairing check (**Check again**), and **Add
-  stream / Remove last stream**.
-- Every stream pairs under its own name, `<computer> screen <n>`, so the
-  streams are separate devices in Vibepollo. **Scaling** (Windows DPI) of a
-  stream's virtual display is set there: per device with the
-  `dd_virtual_display_scale` override under Devices, or in Windows display
-  settings while it streams.
+**Left side**
 
-Under the hood each stream runs `moonlight --config-dir <identity> stream …`
+- **Your screens**: the client's screens to scale, numbered with the stream
+  on them; green while it runs. Clicking one selects its stream.
+- **One row per stream**: app, screen and mode, state, a loudspeaker button
+  (sound on/off, also while it runs) and **Start / Stop**. Start the streams
+  one after another: stream 1 first, the next once the previous one shows a
+  picture. Each stream opens its own window on its screen. Closing the main
+  window ends all streams. Streams after the first start muted.
+- **+ Add stream / Remove last**.
+
+**Right side**: the selected stream, with sound and Start/Stop in its header
+and its settings in four tabs. Changes apply the next time the stream starts.
+
+- **General**: app (Desktop, Remote Monitor, the host's apps, or *Other…* to
+  type a name), screen, window mode, moving the mouse freely.
+- **Picture**: resolution and frame rate (*Like the screen* by default),
+  bitrate (0 = automatic), video codec, decoder, HDR, YUV 4:4:4, V-Sync, frame
+  pacing, VRR.
+- **Sound & input**: sound, audio channels, system key combos, multiple
+  controllers, performance overlay.
+- **Pairing**: live pairing state and **Check again**, **Pair** / **Pair
+  again** (further streams only), **All Moonlight settings** for every other
+  setting, and notes on Vibepollo permissions and scaling.
+
+*Settings* / *From this stream's settings* leaves a value to the stream's own
+Moonlight settings. Every stream pairs under its own name,
+`<computer> screen <n>`, so the streams are separate devices in Vibepollo.
+**Scaling** (Windows DPI) of a stream's virtual display is set there: per
+device with the `dd_virtual_display_scale` override under Devices, or in
+Windows display settings while it streams.
+
+Under the hood each stream runs `moonlight [--config-dir <identity>] stream …`
 with `--control-file`, a small INI file (`muted=true|false`) the panel writes
 and the stream reads twice a second.
+
+## Building a release
+
+The **Windows Release** workflow (Actions → Windows Release → Run workflow)
+builds Windows x64 and publishes `MoonlightSetup-<version>.exe` and
+`MoonlightPortable-x64-<version>.zip` as a GitHub release tagged
+`v<version>`, with notes generated from the commits since the previous
+release. Running it again with the same version replaces the files of that
+release. **Build - Windows** still builds without publishing.
 
 ## Setup from the command line
 

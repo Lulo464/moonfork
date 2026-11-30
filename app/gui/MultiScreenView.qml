@@ -7,9 +7,9 @@ import MultiScreen 1.0
 import "ConsoleStyle.js" as Style
 
 // Control panel for streaming one Vibepollo host across several screens.
-// Every row is one stream with its own client identity; the user starts,
-// stops, mutes and configures each by hand. The streams run as separate
-// Moonlight windows and end when this window closes.
+// Left: the client's screens and one row per stream to start, stop and mute
+// it. Right: the selected stream's settings in tabs. The streams run as
+// separate Moonlight windows and end when this window closes.
 FocusScope {
     id: page
     objectName: qsTr("Multi-screen")
@@ -23,6 +23,11 @@ FocusScope {
     // One map per stream, see MultiScreenController::loadSlots().
     property var slots: []
     property string errorText
+    // The stream whose settings the right side shows, and its open tab.
+    property int selectedSlot: 0
+    property string tab: "general"
+    property bool confirmRepair: false
+    property bool customApp: false
 
     readonly property var screens: MultiScreen.screens
     readonly property var slotStates: MultiScreen.slotStates
@@ -118,8 +123,46 @@ FocusScope {
     function removeLastSlot() {
         if (slots.length <= 1 || isRunning(slots.length - 1)) return
         slots = slots.slice(0, slots.length - 1)
+        if (selectedSlot >= slots.length) selectedSlot = slots.length - 1
         save()
         refresh()
+    }
+
+    function selectSlot(slot) {
+        selectedSlot = slot
+        confirmRepair = false
+        customApp = false
+    }
+
+    function toggleRun(slot) {
+        errorText = ""
+        if (isRunning(slot)) MultiScreen.stopStream(slot)
+        else MultiScreen.startStream(hostAddress, slot, slots[slot])
+    }
+
+    function toggleMute(slot) {
+        var muted = !slots[slot].muted
+        setSlotValue(slot, "muted", muted)
+        MultiScreen.setMuted(slot, muted)
+    }
+
+    function canStart(slot) {
+        return isRunning(slot) || (slotStates[slot] === "paired" && MultiScreen.pairingSlot < 0)
+    }
+
+    function modeText(slot) {
+        var config = slots[slot] || {}
+        var screen = screenAt(config.screen)
+        var res = config.resolution === "native" ? (screen ? screen.pixelWidth + "×" + screen.pixelHeight : "")
+                : config.resolution === "settings" ? qsTr("own settings") : String(config.resolution).replace("x", "×")
+        var fps = config.fps === "native" ? (screen ? screen.refreshRate + " Hz" : "")
+                : config.fps === "settings" ? "" : config.fps + " FPS"
+        return [res, fps].filter(function(v) { return v.length > 0 }).join(" · ")
+    }
+
+    function screenShort(slot) {
+        var config = slots[slot] || {}
+        return config.screen >= 0 ? qsTr("Screen %1").arg(config.screen + 1) : qsTr("No screen")
     }
 
     // Apps to offer for a stream: Desktop and Remote Monitor first, then the
@@ -151,7 +194,7 @@ FocusScope {
     function screenLabel(screen) {
         if (!screen) return qsTr("Disconnected screen")
         var label = screen.model && screen.model.length ? screen.model : screen.name
-        return qsTr("Screen %1: %2 (%3×%4, %5 Hz)").arg(screen.index).arg(label)
+        return qsTr("Screen %1: %2 (%3×%4, %5 Hz)").arg(screen.index + 1).arg(label)
                    .arg(screen.pixelWidth).arg(screen.pixelHeight).arg(screen.refreshRate)
     }
 
@@ -202,417 +245,835 @@ FocusScope {
         function onStreamFailed(slot, message) { page.errorText = qsTr("Stream %1: %2").arg(slot + 1).arg(message) }
     }
 
+
+    // ---- Small building blocks -------------------------------------------
+
+    // Label and one-line explanation on the left of a settings row.
+    component RowLabel: ColumnLayout {
+        property string label
+        property string hint
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        spacing: Style.px(2, Window.window)
+        ConsoleText { Layout.fillWidth: true; text: parent.label; font.weight: Font.Medium; elide: Text.ElideRight }
+        ConsoleText { Layout.fillWidth: true; visible: parent.hint.length > 0; text: parent.hint; role: "caption"; wrapMode: Text.Wrap }
+    }
+
+    // A row of buttons of which one is chosen (Settings / On / Off).
+    component Segmented: Rectangle {
+        id: segmented
+        property var values: []
+        property var labels: []
+        property var current
+        signal picked(var value)
+        implicitHeight: Style.px(44, Window.window)
+        implicitWidth: Style.px(340, Window.window)
+        radius: Style.px(8, Window.window)
+        color: Style.raised
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: Style.px(4, Window.window)
+            spacing: Style.px(4, Window.window)
+            Repeater {
+                model: segmented.values.length
+                delegate: Button {
+                    id: segmentButton
+                    readonly property bool chosen: segmented.values[index] === segmented.current
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    hoverEnabled: true
+                    text: segmented.labels[index]
+                    onClicked: segmented.picked(segmented.values[index])
+                    background: Rectangle {
+                        radius: Style.px(6, Window.window)
+                        color: segmentButton.chosen ? Style.control : segmentButton.hovered ? "#22262E" : "transparent"
+                        ConsoleFocus { focused: segmentButton.activeFocus; radius: parent.radius }
+                    }
+                    contentItem: ConsoleText {
+                        text: segmentButton.text
+                        role: "secondary"
+                        color: segmentButton.chosen ? Style.text : Style.muted
+                        font.weight: Font.Medium
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
+    }
+
+    // Choice row: label plus a dropdown of values shown by their labels.
+    component ChoiceRow: RowLayout {
+        id: choiceRow
+        property string label
+        property string hint
+        property var values: []
+        property var labels: []
+        property var current
+        signal picked(var value)
+        Layout.fillWidth: true
+        Layout.minimumHeight: Style.px(64, Window.window)
+        spacing: Style.px(16, Window.window)
+        RowLabel { label: choiceRow.label; hint: choiceRow.hint }
+        AutoResizingComboBox {
+            Layout.preferredWidth: Style.px(340, Window.window)
+            Layout.minimumWidth: Style.px(340, Window.window)
+            Layout.maximumWidth: Style.px(340, Window.window)
+            model: choiceRow.labels
+            currentIndex: Math.max(0, choiceRow.values.indexOf(choiceRow.current))
+            onActivated: function(i) { choiceRow.picked(choiceRow.values[i]) }
+        }
+    }
+
+    // Row with a fixed set of choices (for example On/Off) shown side by
+    // side. Anchored rather than a RowLayout: in a RowLayout the control kept
+    // a stale vertical position from the first layout pass and vanished.
+    component ToggleRow: Item {
+        id: toggleRow
+        property string label
+        property string hint
+        property var values: []
+        property var labels: []
+        property var current
+        signal picked(var value)
+        Layout.fillWidth: true
+        implicitHeight: Math.max(Style.px(64, Window.window), toggleLabel.implicitHeight + Style.px(16, Window.window))
+        RowLabel {
+            id: toggleLabel
+            anchors.left: parent.left
+            anchors.right: toggleControl.left
+            anchors.rightMargin: Style.px(16, Window.window)
+            anchors.verticalCenter: parent.verticalCenter
+            label: toggleRow.label
+            hint: toggleRow.hint
+        }
+        Segmented {
+            id: toggleControl
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.px(340, Window.window)
+            height: Style.px(44, Window.window)
+            values: toggleRow.values
+            labels: toggleRow.labels
+            current: toggleRow.current
+            onPicked: function(value) { toggleRow.picked(value) }
+        }
+    }
+
+    // On/off row with "from this stream's settings" as a third choice.
+    component SwitchRow: ToggleRow {
+        property string key
+        // The panel; inline components cannot see its id.
+        property var owner
+        values: ["settings", "on", "off"]
+        labels: [qsTr("Settings"), qsTr("On"), qsTr("Off")]
+        current: owner ? (owner.selectedConfig[key] || "settings") : "settings"
+        onPicked: function(value) { owner.setSlotValue(owner.selectedSlot, key, value) }
+    }
+
+    component Divider: Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Style.raised }
+
+    // Loudspeaker, crossed out when muted.
+    component SpeakerIcon: Canvas {
+        property bool muted: false
+        implicitWidth: Style.px(22, Window.window)
+        implicitHeight: implicitWidth
+        onMutedChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onPaint: {
+            var c = getContext("2d"); c.reset()
+            var u = width / 24
+            c.lineWidth = 2 * u; c.lineJoin = "round"; c.lineCap = "round"
+            c.strokeStyle = muted ? Style.caption : Style.text
+            c.beginPath(); c.moveTo(11*u,5*u); c.lineTo(6*u,9*u); c.lineTo(2*u,9*u); c.lineTo(2*u,15*u)
+            c.lineTo(6*u,15*u); c.lineTo(11*u,19*u); c.closePath(); c.stroke()
+            c.beginPath()
+            if (muted) { c.moveTo(16*u,9*u); c.lineTo(22*u,15*u); c.moveTo(22*u,9*u); c.lineTo(16*u,15*u) }
+            else { c.arc(14*u,12*u,4*u,-Math.PI/3,Math.PI/3); c.moveTo(16*u,5.5*u); c.arc(14*u,12*u,8*u,-Math.PI/3,Math.PI/3) }
+            c.stroke()
+        }
+    }
+
+    component Badge: Rectangle {
+        property int slot: 0
+        implicitWidth: Style.px(40, Window.window)
+        implicitHeight: implicitWidth
+        radius: Style.px(8, Window.window)
+        color: slot === 0 ? "#2D4A3B" : "#24364A"
+        ConsoleText { anchors.centerIn: parent; text: String(parent.slot + 1); role: "heading"; font.weight: Font.Bold }
+    }
+
+    component StartButton: ConsoleButton {
+        property bool running: false
+        primary: !running
+        text: running ? qsTr("Stop") : qsTr("Start")
+    }
+
+    readonly property var selectedConfig: slots[selectedSlot] || ({})
+    readonly property var selectedScreen: screenAt(selectedConfig.screen)
+    readonly property string selectedPairState: slotStates[selectedSlot] || ""
+
     ConsoleBackdrop { anchors.fill: parent; z: -1 }
 
-    Flickable {
-        id: flick
+    ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: Style.px(72, page.Window.window)
-        contentHeight: column.implicitHeight + Style.px(48, page.Window.window)
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { }
+        anchors.topMargin: Style.px(72, Window.window)
+        anchors.leftMargin: Style.px(40, Window.window)
+        anchors.rightMargin: Style.px(40, Window.window)
+        anchors.bottomMargin: Style.px(16, Window.window)
+        spacing: Style.px(16, Window.window)
 
-        ColumnLayout {
-            id: column
-            x: Style.px(48, page.Window.window)
-            width: flick.width - 2 * x
-            spacing: Style.px(16, page.Window.window)
-
-            // Title and panel-wide actions.
-            RowLayout {
+        // ---- Page header ------------------------------------------------
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Style.px(16, Window.window)
+            ConsoleButton {
+                text: "‹"
+                Accessible.name: qsTr("Back to the PCs")
+                implicitWidth: Style.px(44, Window.window)
+                onClicked: if (typeof stackView !== "undefined") stackView.pop()
+            }
+            ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Style.px(12, page.Window.window)
+                spacing: Style.px(2, Window.window)
+                ConsoleText { role: "title"; text: qsTr("Multiple screens") }
+                ConsoleText {
+                    role: "secondary"
+                    text: qsTr("%1 · %2 streams · %3 running").arg(page.hostName).arg(page.slots.length).arg(page.runningCount)
+                }
+            }
+            Item { Layout.fillWidth: true }
+            ConsoleButton {
+                text: qsTr("Check again")
+                enabled: !page.checking && MultiScreen.pairingSlot < 0
+                onClicked: page.refresh()
+            }
+            ConsoleButton {
+                text: qsTr("Stop all")
+                enabled: page.runningCount > 0
+                onClicked: MultiScreen.stopAll()
+            }
+        }
+
+        ConsoleText {
+            Layout.fillWidth: true
+            visible: page.errorText.length > 0
+            role: "secondary"
+            color: Style.error
+            wrapMode: Text.Wrap
+            text: page.errorText
+        }
+
+        // ---- Body: streams left, settings right --------------------------
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: Style.px(24, Window.window)
+
+            // Left: screen map and stream rows.
+            Flickable {
+                Layout.preferredWidth: Style.px(420, Window.window)
+                Layout.fillHeight: true
+                contentHeight: leftColumn.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { }
+
                 ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.px(4, page.Window.window)
-                    ConsoleText { role: "title"; text: qsTr("Multi-screen: %1").arg(page.hostName) }
-                    ConsoleText {
-                        role: "secondary"
-                        text: qsTr("%1 of %2 streams ready · %3 running").arg(page.pairedCount).arg(page.slots.length).arg(page.runningCount)
-                    }
-                }
-                ConsoleButton {
-                    text: qsTr("Check again")
-                    enabled: !page.checking && MultiScreen.pairingSlot < 0
-                    onClicked: page.refresh()
-                }
-                ConsoleButton {
-                    text: qsTr("Stop all")
-                    enabled: page.runningCount > 0
-                    onClicked: MultiScreen.stopAll()
-                }
-            }
+                    id: leftColumn
+                    width: parent.width
+                    spacing: Style.px(12, Window.window)
 
-            ConsoleText {
-                Layout.fillWidth: true
-                role: "secondary"
-                wrapMode: Text.Wrap
-                text: qsTr("Start the streams one after another: start stream 1, wait until it shows the picture, then start the next one. Each stream opens its own window on the chosen screen and ends when you close it or this window.")
-            }
-
-            // The client's screens to scale, with the streams placed on them.
-            Item {
-                id: layoutArea
-                Layout.fillWidth: true
-                Layout.preferredHeight: Style.px(170, page.Window.window)
-
-                readonly property var bounds: {
-                    var minX = 0, minY = 0, maxX = 1, maxY = 1
-                    for (var i = 0; i < page.screens.length; i++) {
-                        var s = page.screens[i]
-                        if (i === 0 || s.x < minX) minX = s.x
-                        if (i === 0 || s.y < minY) minY = s.y
-                        if (i === 0 || s.x + s.width > maxX) maxX = s.x + s.width
-                        if (i === 0 || s.y + s.height > maxY) maxY = s.y + s.height
-                    }
-                    return { "x": minX, "y": minY, "w": Math.max(1, maxX - minX), "h": Math.max(1, maxY - minY) }
-                }
-                readonly property real factor: Math.min(width / bounds.w, height / bounds.h)
-                readonly property real offsetX: (width - bounds.w * factor) / 2
-                readonly property real offsetY: (height - bounds.h * factor) / 2
-
-                Repeater {
-                    model: page.screens
-                    delegate: Rectangle {
-                        id: screenRect
-                        readonly property var streamsHere: {
-                            var list = []
-                            for (var i = 0; i < page.slots.length; i++) {
-                                if (page.slots[i].screen === modelData.index) list.push(i + 1)
-                            }
-                            return list
-                        }
-                        readonly property bool anyRunning: {
-                            for (var i = 0; i < page.slots.length; i++) {
-                                if (page.slots[i].screen === modelData.index && page.isRunning(i)) return true
-                            }
-                            return false
-                        }
-                        readonly property real gap: Style.px(3, page.Window.window)
-                        x: layoutArea.offsetX + (modelData.x - layoutArea.bounds.x) * layoutArea.factor + gap
-                        y: layoutArea.offsetY + (modelData.y - layoutArea.bounds.y) * layoutArea.factor + gap
-                        width: modelData.width * layoutArea.factor - 2 * gap
-                        height: modelData.height * layoutArea.factor - 2 * gap
-                        radius: Style.px(6, page.Window.window)
-                        color: anyRunning ? "#2D4A3B" : streamsHere.length ? "#24364A" : Style.surface
-                        border.width: 1
-                        border.color: anyRunning ? Style.ok : streamsHere.length ? "#6FA8DC" : Style.outline
-                        Column {
-                            anchors.centerIn: parent
-                            ConsoleText {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                role: "heading"
-                                text: screenRect.streamsHere.length ? screenRect.streamsHere.join(", ") : "–"
-                                color: screenRect.streamsHere.length ? Style.text : Style.disabled
-                            }
-                            ConsoleText {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                role: "caption"
-                                text: qsTr("Screen %1").arg(modelData.index)
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: mapColumn.implicitHeight + 2 * Style.px(16, Window.window)
+                        radius: Style.px(12, Window.window)
+                        color: Style.surface
+                        ColumnLayout {
+                            id: mapColumn
+                            anchors.fill: parent
+                            anchors.margins: Style.px(16, Window.window)
+                            spacing: Style.px(10, Window.window)
+                            ConsoleText { text: qsTr("YOUR SCREENS"); role: "caption"; font.weight: Font.DemiBold; font.letterSpacing: 1 }
+                            Item {
+                                id: layoutArea
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Style.px(130, Window.window)
+                                readonly property var bounds: {
+                                    var minX = 0, minY = 0, maxX = 1, maxY = 1
+                                    for (var i = 0; i < page.screens.length; i++) {
+                                        var s = page.screens[i]
+                                        if (i === 0 || s.x < minX) minX = s.x
+                                        if (i === 0 || s.y < minY) minY = s.y
+                                        if (i === 0 || s.x + s.width > maxX) maxX = s.x + s.width
+                                        if (i === 0 || s.y + s.height > maxY) maxY = s.y + s.height
+                                    }
+                                    return { "x": minX, "y": minY, "w": Math.max(1, maxX - minX), "h": Math.max(1, maxY - minY) }
+                                }
+                                readonly property real factor: Math.min(width / bounds.w, height / bounds.h)
+                                readonly property real offsetX: (width - bounds.w * factor) / 2
+                                readonly property real offsetY: (height - bounds.h * factor) / 2
+                                Repeater {
+                                    model: page.screens
+                                    delegate: Button {
+                                        id: screenButton
+                                        readonly property int firstSlot: {
+                                            for (var i = 0; i < page.slots.length; i++) {
+                                                if (page.slots[i].screen === modelData.index) return i
+                                            }
+                                            return -1
+                                        }
+                                        readonly property bool live: firstSlot >= 0 && page.isRunning(firstSlot)
+                                        readonly property real gap: Style.px(3, Window.window)
+                                        x: layoutArea.offsetX + (modelData.x - layoutArea.bounds.x) * layoutArea.factor + gap
+                                        y: layoutArea.offsetY + (modelData.y - layoutArea.bounds.y) * layoutArea.factor + gap
+                                        width: modelData.width * layoutArea.factor - 2 * gap
+                                        height: modelData.height * layoutArea.factor - 2 * gap
+                                        hoverEnabled: true
+                                        Accessible.name: qsTr("Screen %1").arg(modelData.index + 1)
+                                        onClicked: if (firstSlot >= 0) page.selectSlot(firstSlot)
+                                        background: Rectangle {
+                                            radius: Style.px(6, Window.window)
+                                            color: screenButton.live ? "#2D4A3B" : screenButton.firstSlot >= 0 ? "#24364A" : Style.raised
+                                            border.width: screenButton.firstSlot === page.selectedSlot && screenButton.firstSlot >= 0 ? 2 : 1
+                                            border.color: screenButton.firstSlot === page.selectedSlot && screenButton.firstSlot >= 0 ? Style.text
+                                                        : screenButton.live ? Style.ok : screenButton.firstSlot >= 0 ? "#6FA8DC" : Style.outline
+                                        }
+                                        contentItem: Column {
+                                            ConsoleText {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                role: "heading"
+                                                text: screenButton.firstSlot >= 0 ? String(screenButton.firstSlot + 1) : "–"
+                                                color: screenButton.firstSlot >= 0 ? Style.text : Style.disabled
+                                            }
+                                            ConsoleText {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                role: "caption"
+                                                text: qsTr("Screen %1").arg(modelData.index + 1)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            }
 
-            // One card per stream.
-            // Keyed by count, not by the list: changing a setting replaces the
-            // list, which would rebuild every card and fold "More settings".
-            Repeater {
-                model: page.slots.length
-                delegate: Rectangle {
-                    id: card
-                    readonly property int slot: index
-                    readonly property var config: page.slots[slot] || ({})
-                    readonly property var screen: page.screenAt(config.screen)
-                    readonly property bool active: page.isRunning(slot)
-                    readonly property string pairState: page.slotStates[slot] || ""
-                    // Stream 1 is this Moonlight's own pairing: pair it if needed, never re-pair it here.
-                    readonly property bool canPair: !active && (slot === 0 ? pairState === "unpaired"
-                                                                           : ["paired", "unpaired", "error"].indexOf(pairState) >= 0)
-                    property bool confirmRepair: false
-                    property bool showAdvanced: false
-                    property bool customApp: false
-                    Layout.fillWidth: true
-                    implicitHeight: cardColumn.implicitHeight + 2 * Style.px(16, page.Window.window)
-                    radius: Style.px(8, page.Window.window)
-                    color: Style.surface
-                    border.width: active ? 1 : 0
-                    border.color: Style.ok
-
-                    Timer { id: confirmTimer; interval: 4000; onTriggered: card.confirmRepair = false }
-
-                    ColumnLayout {
-                        id: cardColumn
-                        anchors.fill: parent
-                        anchors.margins: Style.px(16, page.Window.window)
-                        spacing: Style.px(10, page.Window.window)
-
-                        // Identity, state and actions.
-                        RowLayout {
+                    // One compact row per stream.
+                    Repeater {
+                        model: page.slots.length
+                        delegate: Rectangle {
+                            id: streamRow
+                            readonly property int slot: index
+                            readonly property var config: page.slots[slot] || ({})
+                            readonly property bool active: page.isRunning(slot)
                             Layout.fillWidth: true
-                            spacing: Style.px(12, page.Window.window)
-                            ConsoleText { role: "title"; text: String(card.slot + 1) }
+                            implicitHeight: rowLayout.implicitHeight + 2 * Style.px(12, Window.window)
+                            radius: Style.px(12, Window.window)
+                            color: Style.surface
+                            border.width: 2
+                            border.color: page.selectedSlot === slot ? "#6FA8DC" : "transparent"
+
+                            MouseArea { anchors.fill: parent; onClicked: page.selectSlot(streamRow.slot) }
+
+                            RowLayout {
+                                id: rowLayout
+                                anchors.fill: parent
+                                anchors.margins: Style.px(12, Window.window)
+                                spacing: Style.px(10, Window.window)
+                                Badge { slot: streamRow.slot }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    ConsoleText { Layout.fillWidth: true; text: streamRow.config.app || ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    ConsoleText {
+                                        Layout.fillWidth: true
+                                        role: "caption"
+                                        elide: Text.ElideRight
+                                        text: page.screenShort(streamRow.slot) + " · " + page.modeText(streamRow.slot)
+                                    }
+                                    ConsoleText {
+                                        role: "caption"
+                                        font.weight: Font.DemiBold
+                                        color: page.stateColor(streamRow.slot)
+                                        text: (streamRow.active ? "● " : "○ ") + page.stateText(streamRow.slot)
+                                    }
+                                }
+                                Button {
+                                    id: muteButton
+                                    implicitWidth: Style.px(44, Window.window)
+                                    implicitHeight: implicitWidth
+                                    hoverEnabled: true
+                                    Accessible.name: streamRow.config.muted ? qsTr("Sound on") : qsTr("Sound off")
+                                    onClicked: page.toggleMute(streamRow.slot)
+                                    background: Rectangle {
+                                        radius: Style.px(8, Window.window)
+                                        color: muteButton.hovered ? Style.control : Style.raised
+                                        ConsoleFocus { focused: muteButton.activeFocus; radius: parent.radius }
+                                    }
+                                    contentItem: Item { SpeakerIcon { anchors.centerIn: parent; muted: !!streamRow.config.muted } }
+                                }
+                                StartButton {
+                                    running: streamRow.active
+                                    enabled: page.canStart(streamRow.slot)
+                                    onClicked: page.toggleRun(streamRow.slot)
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Style.px(8, Window.window)
+                        ConsoleButton { Layout.fillWidth: true; text: qsTr("+ Add stream"); onClicked: { page.addSlot(); page.selectSlot(page.slots.length - 1) } }
+                        ConsoleButton {
+                            text: qsTr("Remove last")
+                            enabled: page.slots.length > 1 && !page.isRunning(page.slots.length - 1)
+                            onClicked: page.removeLastSlot()
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: tipText.implicitHeight + 2 * Style.px(14, Window.window)
+                        radius: Style.px(12, Window.window)
+                        color: Style.surface
+                        ConsoleText {
+                            id: tipText
+                            anchors.fill: parent
+                            anchors.margins: Style.px(14, Window.window)
+                            role: "caption"
+                            wrapMode: Text.Wrap
+                            text: qsTr("Tip: start the streams one after another – stream 1 first, the next once it shows a picture.")
+                        }
+                    }
+                }
+            }
+
+            // Right: the selected stream.
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: Style.px(12, Window.window)
+                color: Style.surface
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 0
+
+                    // Selected stream header.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.margins: Style.px(20, Window.window)
+                        spacing: Style.px(14, Window.window)
+                        Badge { slot: page.selectedSlot }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Style.px(2, Window.window)
+                            ConsoleText { Layout.fillWidth: true; role: "heading"; text: page.selectedConfig.app || ""; elide: Text.ElideRight }
+                            ConsoleText {
+                                Layout.fillWidth: true
+                                role: "caption"
+                                elide: Text.ElideRight
+                                text: page.screenLabel(page.selectedScreen) + " · " + MultiScreen.deviceName(page.selectedSlot)
+                            }
+                        }
+                        ConsoleText {
+                            role: "secondary"
+                            font.weight: Font.DemiBold
+                            color: page.stateColor(page.selectedSlot)
+                            text: page.stateText(page.selectedSlot)
+                        }
+                        ConsoleButton {
+                            text: page.selectedConfig.muted ? qsTr("Sound off") : qsTr("Sound on")
+                            onClicked: page.toggleMute(page.selectedSlot)
+                        }
+                        StartButton {
+                            running: page.isRunning(page.selectedSlot)
+                            enabled: page.canStart(page.selectedSlot)
+                            onClicked: page.toggleRun(page.selectedSlot)
+                        }
+                    }
+                    Divider {}
+
+                    // Tabs.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.px(20, Window.window)
+                        Layout.rightMargin: Style.px(20, Window.window)
+                        spacing: Style.px(4, Window.window)
+                        Repeater {
+                            model: [
+                                { "id": "general", "label": qsTr("General") },
+                                { "id": "video", "label": qsTr("Picture") },
+                                { "id": "audio", "label": qsTr("Sound & input") },
+                                { "id": "pairing", "label": qsTr("Pairing") }
+                            ]
+                            delegate: Button {
+                                id: tabButton
+                                readonly property bool current: page.tab === modelData.id
+                                implicitHeight: Style.px(48, Window.window)
+                                hoverEnabled: true
+                                text: modelData.label
+                                onClicked: page.tab = modelData.id
+                                background: Rectangle {
+                                    color: "transparent"
+                                    Rectangle {
+                                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                                        height: 2
+                                        color: tabButton.current ? "#6FA8DC" : "transparent"
+                                    }
+                                    ConsoleFocus { focused: tabButton.activeFocus; radius: Style.px(4, Window.window) }
+                                }
+                                contentItem: ConsoleText {
+                                    text: tabButton.text
+                                    font.weight: Font.DemiBold
+                                    color: tabButton.current ? Style.text : tabButton.hovered ? Style.muted : Style.caption
+                                    leftPadding: Style.px(12, Window.window)
+                                    rightPadding: Style.px(12, Window.window)
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                    }
+                    Divider {}
+
+                    // Tab content.
+                    Flickable {
+                        id: settingsFlick
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        contentHeight: settingsColumn.implicitHeight + Style.px(24, Window.window)
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar { }
+
+                        ColumnLayout {
+                            id: settingsColumn
+                            x: Style.px(24, Window.window)
+                            width: settingsFlick.width - 2 * x
+                            spacing: 0
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.topMargin: Style.px(12, Window.window)
+                                visible: page.isRunning(page.selectedSlot) && page.tab !== "pairing"
+                                implicitHeight: runningNote.implicitHeight + 2 * Style.px(10, Window.window)
+                                radius: Style.px(8, Window.window)
+                                color: Style.raised
+                                ConsoleText {
+                                    id: runningNote
+                                    anchors.fill: parent
+                                    anchors.margins: Style.px(10, Window.window)
+                                    role: "caption"
+                                    wrapMode: Text.Wrap
+                                    text: qsTr("The stream is running – changes apply the next time it starts. Sound switches right away.")
+                                }
+                            }
+
+                            // General
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                visible: page.tab === "general"
+                                enabled: !page.isRunning(page.selectedSlot)
                                 spacing: 0
-                                ConsoleText {
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    text: card.config.app
-                                }
-                                ConsoleText {
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    role: "caption"
-                                    text: MultiScreen.deviceName(card.slot)
-                                }
-                            }
-                            ConsoleText { role: "secondary"; color: page.stateColor(card.slot); text: page.stateText(card.slot) }
-                            ConsoleButton {
-                                text: card.config.muted ? qsTr("Sound off") : qsTr("Sound on")
-                                onClicked: {
-                                    page.setSlotValue(card.slot, "muted", !card.config.muted)
-                                    MultiScreen.setMuted(card.slot, !card.config.muted)
-                                }
-                            }
-                            ConsoleButton {
-                                primary: !card.active
-                                text: card.active ? qsTr("Stop") : qsTr("Start")
-                                enabled: card.active || (card.pairState === "paired" && MultiScreen.pairingSlot < 0)
-                                onClicked: {
-                                    page.errorText = ""
-                                    if (card.active) MultiScreen.stopStream(card.slot)
-                                    else MultiScreen.startStream(page.hostAddress, card.slot, card.config)
-                                }
-                            }
-                        }
 
-                        // What to stream where.
-                        GridLayout {
-                            Layout.fillWidth: true
-                            columns: 4
-                            columnSpacing: Style.px(12, page.Window.window)
-                            rowSpacing: Style.px(8, page.Window.window)
-                            enabled: !card.active
-
-                            ConsoleText { role: "secondary"; text: qsTr("App") }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                spacing: Style.px(8, page.Window.window)
-                                readonly property var choices: page.appChoices(card.config.app)
-                                AutoResizingComboBox {
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    // The last entry switches to typing a name.
-                                    model: parent.choices.concat([qsTr("Other…")])
-                                    currentIndex: card.customApp ? parent.choices.length
-                                                                 : Math.max(0, parent.choices.indexOf(card.config.app))
-                                    onActivated: function(i) {
-                                        if (i === parent.choices.length) {
-                                            card.customApp = true
-                                        } else {
-                                            card.customApp = false
-                                            page.setSlotValue(card.slot, "app", parent.choices[i])
+                                    Layout.minimumHeight: Style.px(64, Window.window)
+                                    spacing: Style.px(16, Window.window)
+                                    RowLabel { label: qsTr("App"); hint: qsTr("What runs on this screen") }
+                                    ColumnLayout {
+                                        Layout.preferredWidth: Style.px(340, Window.window)
+                                        Layout.minimumWidth: Style.px(340, Window.window)
+                                        Layout.maximumWidth: Style.px(340, Window.window)
+                                        spacing: Style.px(6, Window.window)
+                                        readonly property var choices: page.appChoices(page.selectedConfig.app)
+                                        AutoResizingComboBox {
+                                            Layout.fillWidth: true
+                                            model: parent.choices.concat([qsTr("Other…")])
+                                            currentIndex: page.customApp ? parent.choices.length
+                                                                         : Math.max(0, parent.choices.indexOf(page.selectedConfig.app))
+                                            onActivated: function(i) {
+                                                if (i === parent.choices.length) {
+                                                    page.customApp = true
+                                                } else {
+                                                    page.customApp = false
+                                                    page.setSlotValue(page.selectedSlot, "app", parent.choices[i])
+                                                }
+                                            }
+                                        }
+                                        ConsoleTextField {
+                                            Layout.fillWidth: true
+                                            visible: page.customApp
+                                            text: page.selectedConfig.app || ""
+                                            placeholderText: qsTr("App name")
+                                            onVisibleChanged: if (visible) forceActiveFocus()
+                                            onEditingFinished: {
+                                                if (text.trim().length && text.trim() !== page.selectedConfig.app) {
+                                                    page.setSlotValue(page.selectedSlot, "app", text.trim())
+                                                }
+                                                page.customApp = false
+                                            }
                                         }
                                     }
                                 }
-                                ConsoleTextField {
+                                Divider {}
+                                ChoiceRow {
+                                    label: qsTr("Screen")
+                                    hint: qsTr("Where the stream window opens")
+                                    values: page.screens.map(function(s) { return s.index })
+                                    labels: page.screens.map(function(s) { return page.screenLabel(s) })
+                                    current: page.selectedConfig.screen
+                                    onPicked: function(value) { page.setSlotValue(page.selectedSlot, "screen", value) }
+                                }
+                                Divider {}
+                                ChoiceRow {
+                                    label: qsTr("Window")
+                                    hint: qsTr("Borderless lets the mouse move between screens")
+                                    values: page.displayModeChoices
+                                    labels: page.displayModeChoices.map(function(v) { return page.displayModeLabel(v) })
+                                    current: page.selectedConfig.displayMode
+                                    onPicked: function(value) { page.setSlotValue(page.selectedSlot, "displayMode", value) }
+                                }
+                                Divider {}
+                                ToggleRow {
+                                    label: qsTr("Move the mouse freely")
+                                    hint: qsTr("Off for games that capture the mouse")
+                                    values: [true, false]
+                                    labels: [qsTr("On"), qsTr("Off")]
+                                    current: page.selectedConfig.absoluteMouse !== false
+                                    onPicked: function(value) { page.setSlotValue(page.selectedSlot, "absoluteMouse", value) }
+                                }
+                            }
+
+                            // Picture
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                visible: page.tab === "video"
+                                enabled: !page.isRunning(page.selectedSlot)
+                                spacing: 0
+                                ChoiceRow {
+                                    label: qsTr("Resolution")
+                                    hint: qsTr("The host creates a matching screen")
+                                    values: page.resolutionChoices
+                                    labels: page.resolutionChoices.map(function(v) { return page.resolutionLabel(v, page.selectedScreen) })
+                                    current: page.selectedConfig.resolution
+                                    onPicked: function(value) { page.setSlotValue(page.selectedSlot, "resolution", value) }
+                                }
+                                Divider {}
+                                ChoiceRow {
+                                    label: qsTr("Frame rate")
+                                    values: page.fpsChoices
+                                    labels: page.fpsChoices.map(function(v) { return page.fpsLabel(v, page.selectedScreen) })
+                                    current: String(page.selectedConfig.fps)
+                                    onPicked: function(value) { page.setSlotValue(page.selectedSlot, "fps", value) }
+                                }
+                                Divider {}
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    visible: card.customApp
-                                    text: card.config.app
-                                    placeholderText: qsTr("App name")
-                                    onVisibleChanged: if (visible) forceActiveFocus()
-                                    onEditingFinished: {
-                                        if (text.trim().length && text.trim() !== card.config.app) {
-                                            page.setSlotValue(card.slot, "app", text.trim())
+                                    Layout.minimumHeight: Style.px(64, Window.window)
+                                    spacing: Style.px(16, Window.window)
+                                    RowLabel { label: qsTr("Bitrate"); hint: qsTr("Automatic follows resolution and frame rate") }
+                                    ConsoleSpinBox {
+                                        Layout.preferredWidth: Style.px(340, Window.window)
+                                        Layout.minimumWidth: Style.px(340, Window.window)
+                                        Layout.maximumWidth: Style.px(340, Window.window)
+                                        from: 0
+                                        to: 500
+                                        stepSize: 5
+                                        editable: true
+                                        value: page.selectedConfig.bitrateMbps || 0
+                                        textFromValue: function(value) { return value === 0 ? qsTr("Automatic") : qsTr("%1 Mbit/s").arg(value) }
+                                        valueFromText: function(text) { return parseInt(text) || 0 }
+                                        onValueModified: page.setSlotValue(page.selectedSlot, "bitrateMbps", value)
+                                    }
+                                }
+                                Divider {}
+                                ChoiceRow {
+                                    label: qsTr("Video codec")
+                                    values: ["settings", "auto", "H.264", "HEVC", "AV1", "PyroWave"]
+                                    labels: values.map(function(v) { return page.valueLabel(v) })
+                                    current: page.selectedConfig.codec || "settings"
+                                    onPicked: function(value) { page.setSlotValue(page.selectedSlot, "codec", value) }
+                                }
+                                Divider {}
+                                ChoiceRow {
+                                    label: qsTr("Video decoder")
+                                    values: ["settings", "auto", "hardware", "software"]
+                                    labels: values.map(function(v) { return page.valueLabel(v) })
+                                    current: page.selectedConfig.decoder || "settings"
+                                    onPicked: function(value) { page.setSlotValue(page.selectedSlot, "decoder", value) }
+                                }
+                                Divider {}
+                                SwitchRow { label: qsTr("HDR"); key: "hdr"; owner: page }
+                                Divider {}
+                                SwitchRow { label: qsTr("YUV 4:4:4"); hint: qsTr("Sharper text, more bandwidth"); key: "yuv444"; owner: page }
+                                Divider {}
+                                SwitchRow { label: qsTr("V-Sync"); key: "vsync"; owner: page }
+                                Divider {}
+                                SwitchRow { label: qsTr("Frame pacing"); key: "framePacing"; owner: page }
+                                Divider {}
+                                SwitchRow { label: qsTr("VRR"); key: "vrr"; owner: page }
+                            }
+
+                            // Sound & input
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                visible: page.tab === "audio"
+                                spacing: 0
+                                ToggleRow {
+                                    label: qsTr("Sound")
+                                    hint: qsTr("Switches right away, also while streaming")
+                                    values: [false, true]
+                                    labels: [qsTr("On"), qsTr("Off")]
+                                    current: !!page.selectedConfig.muted
+                                    onPicked: function(value) {
+                                        page.setSlotValue(page.selectedSlot, "muted", value)
+                                        MultiScreen.setMuted(page.selectedSlot, value)
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    enabled: !page.isRunning(page.selectedSlot)
+                                    spacing: 0
+                                    Divider {}
+                                    ChoiceRow {
+                                        label: qsTr("Audio channels")
+                                        values: ["settings", "stereo", "5.1-surround", "7.1-surround"]
+                                        labels: values.map(function(v) { return page.valueLabel(v) })
+                                        current: page.selectedConfig.audioConfig || "settings"
+                                        onPicked: function(value) { page.setSlotValue(page.selectedSlot, "audioConfig", value) }
+                                    }
+                                    Divider {}
+                                    ChoiceRow {
+                                        label: qsTr("System key combos")
+                                        hint: qsTr("For example Alt+Tab to the host")
+                                        values: ["settings", "never", "fullscreen", "always"]
+                                        labels: values.map(function(v) { return page.valueLabel(v) })
+                                        current: page.selectedConfig.captureKeys || "settings"
+                                        onPicked: function(value) { page.setSlotValue(page.selectedSlot, "captureKeys", value) }
+                                    }
+                                    Divider {}
+                                    SwitchRow { label: qsTr("Multiple controllers"); key: "multiController"; owner: page }
+                                    Divider {}
+                                    SwitchRow { label: qsTr("Performance overlay"); key: "performanceOverlay"; owner: page }
+                                }
+                            }
+
+                            // Pairing
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                visible: page.tab === "pairing"
+                                spacing: 0
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumHeight: Style.px(64, Window.window)
+                                    spacing: Style.px(16, Window.window)
+                                    RowLabel { label: qsTr("Pairing"); hint: MultiScreen.deviceName(page.selectedSlot) }
+                                    ConsoleText {
+                                        role: "secondary"
+                                        font.weight: Font.DemiBold
+                                        color: page.stateColor(page.selectedSlot)
+                                        text: page.stateText(page.selectedSlot)
+                                    }
+                                    ConsoleButton {
+                                        text: qsTr("Check again")
+                                        enabled: !page.checking && MultiScreen.pairingSlot < 0
+                                        onClicked: page.refresh()
+                                    }
+                                }
+                                Divider {}
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumHeight: Style.px(64, Window.window)
+                                    spacing: Style.px(16, Window.window)
+                                    readonly property bool canPair: !page.isRunning(page.selectedSlot) && page.selectedPairState === "unpaired"
+                                    readonly property bool canRepair: page.selectedSlot > 0 && !page.isRunning(page.selectedSlot)
+                                                                      && ["paired", "unpaired", "error"].indexOf(page.selectedPairState) >= 0
+                                    RowLabel {
+                                        label: page.selectedSlot === 0 ? qsTr("Pair") : qsTr("Pair again")
+                                        hint: page.selectedSlot === 0 ? qsTr("Stream 1 uses this Moonlight's pairing; change it in the PC list.")
+                                              : page.confirmRepair ? qsTr("This stream gets a new client identity and pairs again. Remove the old \"%1\" entry in Vibepollo under Devices afterwards.").arg(MultiScreen.deviceName(page.selectedSlot))
+                                              : qsTr("New identity; enter the PIN in Vibepollo")
+                                    }
+                                    ConsoleButton {
+                                        visible: parent.canPair || parent.canRepair
+                                        enabled: MultiScreen.pairingSlot < 0
+                                        text: parent.canPair ? qsTr("Pair") : page.confirmRepair ? qsTr("Really pair again?") : qsTr("Pair again")
+                                        onClicked: {
+                                            page.errorText = ""
+                                            if (parent.canPair) {
+                                                MultiScreen.pairSlot(page.hostAddress, page.selectedSlot)
+                                            } else if (!page.confirmRepair) {
+                                                page.confirmRepair = true
+                                            } else {
+                                                page.confirmRepair = false
+                                                MultiScreen.repairSlot(page.hostAddress, page.selectedSlot)
+                                            }
                                         }
-                                        card.customApp = false
                                     }
                                 }
-                            }
-                            ConsoleText { role: "secondary"; text: qsTr("Screen") }
-                            AutoResizingComboBox {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                model: page.screens.map(function(s) { return page.screenLabel(s) })
-                                currentIndex: Math.max(0, page.screens.indexOf(card.screen))
-                                onActivated: function(i) { page.setSlotValue(card.slot, "screen", page.screens[i].index) }
-                            }
-
-                            ConsoleText { role: "secondary"; text: qsTr("Resolution") }
-                            AutoResizingComboBox {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                model: page.resolutionChoices.map(function(v) { return page.resolutionLabel(v, card.screen) })
-                                currentIndex: Math.max(0, page.resolutionChoices.indexOf(card.config.resolution))
-                                onActivated: function(i) { page.setSlotValue(card.slot, "resolution", page.resolutionChoices[i]) }
-                            }
-                            ConsoleText { role: "secondary"; text: qsTr("Frame rate") }
-                            AutoResizingComboBox {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                model: page.fpsChoices.map(function(v) { return page.fpsLabel(v, card.screen) })
-                                currentIndex: Math.max(0, page.fpsChoices.indexOf(String(card.config.fps)))
-                                onActivated: function(i) { page.setSlotValue(card.slot, "fps", page.fpsChoices[i]) }
-                            }
-
-                            ConsoleText { role: "secondary"; text: qsTr("Window") }
-                            AutoResizingComboBox {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                model: page.displayModeChoices.map(function(v) { return page.displayModeLabel(v) })
-                                currentIndex: Math.max(0, page.displayModeChoices.indexOf(card.config.displayMode))
-                                onActivated: function(i) { page.setSlotValue(card.slot, "displayMode", page.displayModeChoices[i]) }
-                            }
-                            ConsoleCheckBox {
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                text: qsTr("Mouse moves freely between screens")
-                                checked: card.config.absoluteMouse
-                                onToggled: page.setSlotValue(card.slot, "absoluteMouse", checked)
-                            }
-                        }
-
-                        // Bitrate, codec and the other stream settings.
-                        GridLayout {
-                            Layout.fillWidth: true
-                            visible: card.showAdvanced
-                            enabled: !card.active
-                            columns: 2
-                            columnSpacing: Style.px(24, page.Window.window)
-                            rowSpacing: Style.px(8, page.Window.window)
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                spacing: Style.px(12, page.Window.window)
-                                ConsoleText { Layout.preferredWidth: Style.px(190, page.Window.window); role: "secondary"; text: qsTr("Bitrate") }
-                                ConsoleSpinBox {
+                                Divider {}
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    from: 0
-                                    to: 500
-                                    stepSize: 5
-                                    editable: true
-                                    value: card.config.bitrateMbps
-                                    textFromValue: function(value) { return value === 0 ? qsTr("Automatic") : qsTr("%1 Mbit/s").arg(value) }
-                                    valueFromText: function(text) { return parseInt(text) || 0 }
-                                    onValueModified: page.setSlotValue(card.slot, "bitrateMbps", value)
-                                }
-                            }
-
-                            Repeater {
-                                model: page.advancedOptions
-                                delegate: RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.preferredWidth: 1
-                                    spacing: Style.px(12, page.Window.window)
-                                    ConsoleText { Layout.preferredWidth: Style.px(190, page.Window.window); role: "secondary"; text: modelData.label }
-                                    AutoResizingComboBox {
-                                        Layout.fillWidth: true
-                                        model: modelData.values.map(function(v) { return page.valueLabel(v) })
-                                        currentIndex: Math.max(0, modelData.values.indexOf(card.config[modelData.key] || "settings"))
-                                        onActivated: function(i) { page.setSlotValue(card.slot, modelData.key, modelData.values[i]) }
+                                    Layout.minimumHeight: Style.px(64, Window.window)
+                                    spacing: Style.px(16, Window.window)
+                                    RowLabel { label: qsTr("All Moonlight settings"); hint: qsTr("Every other setting for this stream") }
+                                    ConsoleButton {
+                                        text: qsTr("Open…")
+                                        onClicked: {
+                                            if (page.selectedSlot === 0 && typeof window !== "undefined") window.openSettings()
+                                            else MultiScreen.openSlotSettings(page.selectedSlot)
+                                        }
                                     }
                                 }
-                            }
-                        }
 
-                        // Pairing and the stream's full settings.
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Style.px(12, page.Window.window)
-                            ConsoleText {
-                                Layout.fillWidth: true
-                                role: "caption"
-                                wrapMode: Text.Wrap
-                                text: card.active ? qsTr("Changes apply the next time this stream starts; sound switches right away.")
-                                      : card.confirmRepair ? qsTr("This stream gets a new client identity and pairs again. Remove the old \"%1\" entry in Vibepollo under Devices afterwards.").arg(MultiScreen.deviceName(card.slot))
-                                      : qsTr("More settings: bitrate, codec, HDR and more for this stream. All settings: every other Moonlight setting.")
-                            }
-                            ConsoleButton {
-                                text: card.showAdvanced ? qsTr("Fewer settings") : qsTr("More settings")
-                                onClicked: card.showAdvanced = !card.showAdvanced
-                            }
-                            ConsoleButton {
-                                text: qsTr("All settings…")
-                                // Stream 1 uses this Moonlight's own settings.
-                                onClicked: {
-                                    if (card.slot === 0 && typeof window !== "undefined") window.openSettings()
-                                    else MultiScreen.openSlotSettings(card.slot)
+                                ConsoleText {
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: Style.px(12, Window.window)
+                                    visible: MultiScreen.pairingSlot >= 0
+                                    role: "secondary"
+                                    wrapMode: Text.Wrap
+                                    text: qsTr("A Moonlight window shows the PIN for stream %1. Enter it in the Vibepollo web interface.")
+                                          .arg(MultiScreen.pairingSlot + 1)
                                 }
-                            }
-                            ConsoleButton {
-                                visible: card.canPair
-                                enabled: MultiScreen.pairingSlot < 0
-                                text: card.pairState === "unpaired" ? qsTr("Pair")
-                                      : card.confirmRepair ? qsTr("Really pair again?") : qsTr("Pair again")
-                                onClicked: {
-                                    page.errorText = ""
-                                    if (card.pairState === "unpaired") {
-                                        MultiScreen.pairSlot(page.hostAddress, card.slot)
-                                    } else if (!card.confirmRepair) {
-                                        card.confirmRepair = true
-                                        confirmTimer.restart()
-                                    } else {
-                                        card.confirmRepair = false
-                                        MultiScreen.repairSlot(page.hostAddress, card.slot)
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: Style.px(16, Window.window)
+                                    implicitHeight: rightsNote.implicitHeight + 2 * Style.px(12, Window.window)
+                                    radius: Style.px(8, Window.window)
+                                    color: Style.raised
+                                    ConsoleText {
+                                        id: rightsNote
+                                        anchors.fill: parent
+                                        anchors.margins: Style.px(12, Window.window)
+                                        role: "caption"
+                                        wrapMode: Text.Wrap
+                                        text: qsTr("Permissions: newly paired devices may only watch in Vibepollo. Under Devices, allow Launch and mouse and keyboard input, or the stream fails with error 409.")
+                                    }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: Style.px(10, Window.window)
+                                    implicitHeight: scaleNote.implicitHeight + 2 * Style.px(12, Window.window)
+                                    radius: Style.px(8, Window.window)
+                                    color: Style.raised
+                                    ConsoleText {
+                                        id: scaleNote
+                                        anchors.fill: parent
+                                        anchors.margins: Style.px(12, Window.window)
+                                        role: "caption"
+                                        wrapMode: Text.Wrap
+                                        text: qsTr("Scaling: per device in Vibepollo under Devices (dd_virtual_display_scale), or in Windows display settings while it streams. Arrange the displays under Devices → Arrange client displays.")
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Style.px(12, page.Window.window)
-                ConsoleButton {
-                    text: qsTr("Add stream")
-                    onClicked: page.addSlot()
-                }
-                ConsoleButton {
-                    text: qsTr("Remove last stream")
-                    enabled: page.slots.length > 1 && !page.isRunning(page.slots.length - 1)
-                    onClicked: page.removeLastSlot()
-                }
-                Item { Layout.fillWidth: true }
-            }
-
-            ConsoleText {
-                Layout.fillWidth: true
-                visible: page.errorText.length > 0
-                role: "secondary"
-                color: Style.error
-                wrapMode: Text.Wrap
-                text: page.errorText
-            }
-
-            ConsoleText {
-                Layout.fillWidth: true
-                visible: MultiScreen.pairingSlot >= 0
-                role: "secondary"
-                wrapMode: Text.Wrap
-                text: qsTr("A Moonlight window shows the PIN for stream %1. Enter it in the Vibepollo web interface.")
-                      .arg(MultiScreen.pairingSlot + 1)
-            }
-
-            ConsoleText {
-                Layout.fillWidth: true
-                role: "caption"
-                color: Style.warning
-                wrapMode: Text.Wrap
-                text: qsTr("Vibepollo lets newly paired devices only watch. After pairing, open Devices in the Vibepollo web interface and give every \"%1\" device the Launch permission and mouse and keyboard input, or the extra screens fail with error 409.")
-                      .arg(MultiScreen.deviceName(1).replace(/\d+$/, "…"))
-            }
-
-            ConsoleText {
-                Layout.fillWidth: true
-                role: "caption"
-                wrapMode: Text.Wrap
-                text: qsTr("Scaling: each stream is its own device in Vibepollo (named as shown on its card). Set its scale under Devices with the dd_virtual_display_scale override, or in Windows display settings while it streams; Vibepollo keeps the choice. Arrange the displays under Devices → Arrange client displays.")
             }
         }
     }
