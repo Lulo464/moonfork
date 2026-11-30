@@ -469,6 +469,11 @@
     <name>Session</name>
     <message>
         <location filename="../streaming/session.cpp" line="0"/>
+        <source>Vibepollo could not add this screen to the host's display layout. Check Devices → Arrange client displays in the Vibepollo web interface, try a lower resolution or frame rate for this screen, and look in the Vibepollo log for the reason.</source>
+        <translation>Vibepollo konnte diesen Bildschirm nicht in die Bildschirmanordnung des Hosts einfügen. Prüfe in der Vibepollo-Weboberfläche Devices → Arrange client displays, versuche für diesen Bildschirm eine niedrigere Auflösung oder Bildrate und sieh im Vibepollo-Log nach dem Grund.</translation>
+    </message>
+    <message>
+        <location filename="../streaming/session.cpp" line="0"/>
         <source>This client may not start this app on the host. In the Vibepollo web interface, open Devices, select this client and allow Launch as well as mouse and keyboard input.</source>
         <translation>Dieser Client darf diese App auf dem Host nicht starten. Öffne in der Vibepollo-Weboberfläche Devices, wähle diesen Client und erlaube Launch sowie Maus- und Tastatureingaben.</translation>
     </message>

@@ -2172,9 +2172,11 @@ bool Session::startConnectionAsync()
     QString rtspSessionUrl;
     LaunchWarning::Warning launchWarning;
 
-    // Vibepollo handles one stream start at a time and answers 503 "Another
-    // stream operation is still running" meanwhile. Multi-screen streams start
-    // close together, so wait for the other start instead of failing.
+    // Vibepollo answers 503 while it cannot finish a start yet but keeps the
+    // request's state for a retry: another stream start is still running, or
+    // a new Remote Monitor display is not ready for the composed topology.
+    // Multi-screen streams hit both, so retry instead of failing. Only the
+    // host's end-stream shortcut is a deliberate 503 that must not retry.
     const int busyRetryLimitMs = 45000;
     const int busyRetryStepMs = 1500;
     for (int busyWaitedMs = 0;; busyWaitedMs += busyRetryStepMs) {
@@ -2193,14 +2195,25 @@ bool Session::startConnectionAsync()
                           launchWarning);
             break;
         } catch (const GfeHttpResponseException& e) {
+            const QString statusMessage = QString::fromUtf8(e.getStatusMessage());
             if (e.getStatusCode() == 503 &&
-                    QString::fromUtf8(e.getStatusMessage()).contains("Another stream operation is still running") &&
+                    !statusMessage.contains("canceled by the host end-stream shortcut") &&
                     busyWaitedMs < busyRetryLimitMs) {
                 SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Host is busy with another stream start; retrying (%d ms waited)",
+                            "Host cannot start the stream yet (%s); retrying (%d ms waited)",
+                            qPrintable(statusMessage),
                             busyWaitedMs);
                 SDL_Delay(busyRetryStepMs);
                 continue;
+            }
+            if (e.getStatusCode() == 503 && statusMessage.contains("composed display topology did not apply")) {
+                // Still failing after the retries: Windows rejected the display
+                // layout Vibepollo composed for the extra Remote Monitor display.
+                emit displayLaunchError(tr("Host returned error: %1").arg(e.toQString()) + "\n\n" +
+                                        tr("Vibepollo could not add this screen to the host's display layout. Check Devices → "
+                                           "Arrange client displays in the Vibepollo web interface, try a lower resolution or "
+                                           "frame rate for this screen, and look in the Vibepollo log for the reason."));
+                return false;
             }
             if (e.getStatusCode() == 409 &&
                     QString::fromUtf8(e.getStatusMessage()).contains("Remote session action conflicts")) {
