@@ -2,6 +2,7 @@
     <qresource prefix="/">
         <file>gui/ConsoleStyle.js</file>
         <file>gui/ConsoleText.qml</file>
+        <file>gui/MultiScreenDialog.qml</file>
         <file>gui/ConsoleFocus.qml</file>
         <file>gui/ConsoleGlyph.qml</file>
         <file>gui/ConsoleSettingsSection.qml</file>

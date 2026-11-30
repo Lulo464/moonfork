@@ -127,6 +127,20 @@ QString ComputerModel::uuidAt(int computerIndex) const
     return m_Computers[computerIndex]->uuid;
 }
 
+QString ComputerModel::addressAt(int computerIndex) const
+{
+    if (computerIndex < 0 || computerIndex >= m_Computers.count()) return {};
+    NvComputer* computer = m_Computers[computerIndex];
+    QReadLocker lock(&computer->lock);
+    for (const NvAddress& address : {computer->activeAddress, computer->manualAddress,
+                                     computer->localAddress, computer->remoteAddress}) {
+        if (!address.isNull()) {
+            return address.toString();
+        }
+    }
+    return {};
+}
+
 QHash<int, QByteArray> ComputerModel::roleNames() const
 {
     QHash<int, QByteArray> names;

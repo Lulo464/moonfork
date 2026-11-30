@@ -39,6 +39,10 @@ public:
         addHelpOption();
         addVersionOption();
         addOption(QCommandLineOption("haptics-license", "Print haptics component notices, licenses and covered source (use alone)."));
+        addOption(QCommandLineOption("config-dir",
+                                     "Keep settings, pairing identity and caches in <dir>. "
+                                     "Each directory acts as a separate paired client.",
+                                     "dir"));
     }
 
     void handleHelpAndVersionOptions()
@@ -162,6 +166,8 @@ GlobalCommandLineParser::ParseResult GlobalCommandLineParser::parse(const QStrin
         "  quit            Quit the currently running app\n"
         "  stream          Start streaming an app\n"
         "  pair            Pair a new host\n"
+        "  screens         List the screens of this computer\n"
+        "  multi           Stream one host across several screens\n"
         "\n"
         "See 'moonlight <action> --help' for help of specific action."
     );
@@ -193,6 +199,10 @@ GlobalCommandLineParser::ParseResult GlobalCommandLineParser::parse(const QStrin
                 return PairRequested;
             } else if (action == "list") {
                 return ListRequested;
+            } else if (action == "screens") {
+                return ScreensRequested;
+            } else if (action == "multi") {
+                return MultiRequested;
             }
         }
 
@@ -364,6 +374,7 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
     parser.addToggleOption("multi-controller", "multiple controller support");
     parser.addToggleOption("quit-after", "quit app after session");
     parser.addToggleOption("absolute-mouse", "remote desktop optimized mouse control");
+    parser.addValueOption("screen", "the screen index (see 'moonlight screens') for the stream window");
     parser.addToggleOption("mouse-buttons-swap", "left and right mouse buttons swap");
     parser.addToggleOption("touchscreen-trackpad", "touchscreen in trackpad mode");
     parser.addToggleOption("game-optimization", "game optimizations");
@@ -473,6 +484,14 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
 
     // Resolve --quit-after and --no-quit-after options
     preferences->quitAppAfter = parser.getToggleOptionValue("quit-after", preferences->quitAppAfter);
+
+    // Resolve --screen option
+    if (parser.isSet("screen")) {
+        preferences->targetScreen = parser.getIntOption("screen");
+        if (preferences->targetScreen < 0) {
+            parser.showError("Screen index must be 0 or greater");
+        }
+    }
 
     // Resolve --absolute-mouse and --no-absolute-mouse options
     preferences->absoluteMouseMode = parser.getToggleOptionValue("absolute-mouse", preferences->absoluteMouseMode);

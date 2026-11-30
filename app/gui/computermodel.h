@@ -50,6 +50,10 @@ public:
     Q_INVOKABLE int indexOfUuid(const QString& uuid) const;
     Q_INVOKABLE QString uuidAt(int computerIndex) const;
 
+    // host:port that reaches the host now, for starting other Moonlight
+    // processes against it (multi-screen streaming).
+    Q_INVOKABLE QString addressAt(int computerIndex) const;
+
     QVariantList calibrationHosts() const;
     QStringList hostsMissingCalibrationProtocol() const;
 

@@ -8,6 +8,7 @@
 #include <QMutex>
 #include <QScopedValueRollback>
 #include <QThreadPool>
+#include <QTimer>
 #include <QtDebug>
 #include <QNetworkProxyFactory>
 #include <QPalette>
@@ -47,6 +48,8 @@
 #include "cli/quitstream.h"
 #include "cli/startstream.h"
 #include "cli/pair.h"
+#include "cli/multistream.h"
+#include "gui/multiscreencontroller.h"
 #include "cli/commandlineparser.h"
 #include "path.h"
 #include "utils.h"
@@ -427,6 +430,29 @@ void configureSignalHandlers()
 
 #endif
 
+// Returns the absolute directory given with --config-dir <dir>, --config-dir=<dir>
+// (single dash accepted too) or MOONLIGHT_CONFIG_DIR, or an empty string.
+// This runs before QGuiApplication exists, so it reads argv directly.
+static QString findConfigDirArgument(int argc, char* argv[])
+{
+    QString dir;
+    for (int i = 1; i < argc; i++) {
+        const QString arg = QString::fromLocal8Bit(argv[i]);
+        if ((arg == "--config-dir" || arg == "-config-dir") && i + 1 < argc) {
+            dir = QString::fromLocal8Bit(argv[i + 1]);
+            break;
+        }
+        if (arg.startsWith("--config-dir=") || arg.startsWith("-config-dir=")) {
+            dir = arg.mid(arg.indexOf('=') + 1);
+            break;
+        }
+    }
+    if (dir.isEmpty()) {
+        dir = qEnvironmentVariable("MOONLIGHT_CONFIG_DIR");
+    }
+    return dir.isEmpty() ? QString() : QDir(dir).absolutePath();
+}
+
 int main(int argc, char *argv[])
 {
 #ifdef MOONLIGHT_FLATPAK_BUILD
@@ -476,7 +502,21 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain("moonlight-stream.com");
     QCoreApplication::setApplicationName("Moonlight");
 
-    if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
+    // --config-dir (or MOONLIGHT_CONFIG_DIR) keeps settings, pairing identity
+    // and caches in a directory of its own. Each directory is a separate
+    // paired client, which the multi-screen launcher relies on.
+    const QString configDir = findConfigDirArgument(argc, argv);
+    if (!configDir.isEmpty()) {
+        if (!QDir().mkpath(configDir)) {
+            fprintf(stderr, "Unable to create config directory: %s\n", qPrintable(configDir));
+            return 1;
+        }
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, configDir);
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, configDir);
+        Path::initialize(true, configDir);
+    }
+    else if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::currentPath());
         QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, QDir::currentPath());
@@ -892,6 +932,7 @@ int main(int argc, char *argv[])
     GlobalCommandLineParser::ParseResult commandLineParserResult = parser.parse(app.arguments());
     switch (commandLineParserResult) {
     case GlobalCommandLineParser::ListRequested:
+    case GlobalCommandLineParser::ScreensRequested:
         // Don't log to the console since it will jumble the command output
         s_SuppressVerboseOutput = true;
         break;
@@ -1068,6 +1109,11 @@ int main(int argc, char *argv[])
                                                   [](QQmlEngine*, QJSEngine*) -> QObject* {
                                                       return new PyroWaveCalibrator();
                                                   });
+    qmlRegisterSingletonType<MultiScreenController>("MultiScreen", 1, 0,
+                                                    "MultiScreen",
+                                                    [](QQmlEngine*, QJSEngine*) -> QObject* {
+                                                        return new MultiScreenController();
+                                                    });
     qmlRegisterSingletonType<NetworkBuffers>("NetworkBuffers", 1, 0,
                                              "NetworkBuffers",
                                              [](QQmlEngine*, QJSEngine*) -> QObject* {
@@ -1133,6 +1179,28 @@ int main(int argc, char *argv[])
             pairParser.parse(app.arguments());
             auto launcher = new CliPair::Launcher(pairParser.getHost(), pairParser.getPredefinedPin(), &app);
             engine.rootContext()->setContextProperty("launcher", launcher);
+            break;
+        }
+    case GlobalCommandLineParser::ScreensRequested:
+        {
+            // Leave through the normal shutdown path below.
+            const int exitCode = CliMultiStream::listScreens();
+            QTimer::singleShot(0, &app, [exitCode] { QCoreApplication::exit(exitCode); });
+            hasGUI = false;
+            break;
+        }
+    case GlobalCommandLineParser::MultiRequested:
+        {
+            // Only starts and watches child Moonlight processes; it never
+            // streams itself and needs no QML UI.
+            CliMultiStream::MultiCommandLineParser multiParser;
+            auto launcher = new CliMultiStream::Launcher(multiParser.parse(app.arguments()), &app);
+            QObject::connect(launcher, &CliMultiStream::Launcher::finished, &app, &QCoreApplication::exit);
+            if (!launcher->start()) {
+                const int exitCode = launcher->exitCode();
+                QTimer::singleShot(0, &app, [exitCode] { QCoreApplication::exit(exitCode); });
+            }
+            hasGUI = false;
             break;
         }
     case GlobalCommandLineParser::ListRequested:

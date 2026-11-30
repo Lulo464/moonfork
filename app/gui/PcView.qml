@@ -253,6 +253,12 @@ CenteredGridView {
                     visible: model.online && model.paired
                 }
                 NavigableMenuItem {
+                    text: qsTr("Stream on Multiple Screens")
+                    onTriggered: multiScreenDialog.openFor(computerModel.uuidAt(index),
+                                                           model.name, computerModel.addressAt(index))
+                    visible: model.online && model.paired
+                }
+                NavigableMenuItem {
                     text: qsTr("Wake PC")
                     onTriggered: computerModel.wakeComputer(index)
                     visible: !model.online && model.wakeable
@@ -413,6 +419,10 @@ CenteredGridView {
             // Stop showing the spinner and show the image instead
             showSpinner = false
         }
+    }
+
+    MultiScreenDialog {
+        id: multiScreenDialog
     }
 
     NavigableDialog {
