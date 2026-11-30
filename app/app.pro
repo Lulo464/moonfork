@@ -198,6 +198,7 @@ SOURCES += \
     cli/listapps.cpp \
     cli/quitstream.cpp \
     cli/startstream.cpp \
+    cli/multistream.cpp \
     settings/compatfetcher.cpp \
     settings/mappingfetcher.cpp \
     settings/streamingpreferences.cpp \
@@ -276,6 +277,7 @@ HEADERS += \
     cli/listapps.h \
     cli/quitstream.h \
     cli/startstream.h \
+    cli/multistream.h \
     settings/streamingpreferences.h \
     settings/vrrtimingoptions.h \
     diagnostics/asynclogwriter.h \

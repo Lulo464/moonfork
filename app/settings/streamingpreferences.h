@@ -258,6 +258,12 @@ public:
     Q_INVOKABLE int fpsAfterVrrToggle(int refreshHz, bool enabled) const;
 
     // Directly accessible members for preferences
+
+    // Screen to open the stream window on, as an index into
+    // QGuiApplication::screens() (see `moonlight screens`). -1 follows the
+    // Qt UI window. Set only from the command line and never saved.
+    int targetScreen = -1;
+
     int width;
     int height;
     int fps;

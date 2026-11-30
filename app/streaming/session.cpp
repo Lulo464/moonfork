@@ -1760,42 +1760,64 @@ int Session::getWindowDimensions(int& x, int& y, int& width, int& height)
         displayIndex = SDL_GetWindowDisplayIndex(m_Window);
         SDL_assert(displayIndex >= 0);
     }
-    // Create our window on the same display that Qt's UI
-    // was being displayed on.
+    // Create our window on the screen requested with --screen, otherwise
+    // on the same display that Qt's UI was being displayed on.
     else {
-        Q_ASSERT(m_QtWindow != nullptr);
-        if (m_QtWindow != nullptr) {
-            QScreen* screen = m_QtWindow->screen();
-            if (screen != nullptr) {
-                QRect displayRect = screen->geometry();
-
+        QScreen* screen = nullptr;
+        const QList<QScreen*> screens = QGuiApplication::screens();
+        if (m_Preferences->targetScreen >= 0) {
+            if (m_Preferences->targetScreen < screens.size()) {
+                screen = screens.at(m_Preferences->targetScreen);
                 SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Qt UI screen is at (%d,%d)",
-                            displayRect.x(), displayRect.y());
-                for (int i = 0; i < SDL_GetNumVideoDisplays(); i++) {
-                    SDL_Rect displayBounds;
-
-                    if (SDL_GetDisplayBounds(i, &displayBounds) == 0) {
-                        if (displayBounds.x == displayRect.x() &&
-                            displayBounds.y == displayRect.y()) {
-                            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                                        "SDL found matching display %d",
-                                        i);
-                            displayIndex = i;
-                            break;
-                        }
-                    }
-                    else {
-                        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                                    "SDL_GetDisplayBounds(%d) failed: %s",
-                                    i, SDL_GetError());
-                    }
-                }
+                            "Using requested screen %d (%s)",
+                            m_Preferences->targetScreen,
+                            qPrintable(screen->name()));
             }
             else {
                 SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                            "Qt window is not associated with a QScreen!");
+                            "Requested screen %d does not exist (%d screens); using the UI screen",
+                            m_Preferences->targetScreen,
+                            static_cast<int>(screens.size()));
             }
+        }
+        Q_ASSERT(screen != nullptr || m_QtWindow != nullptr);
+        if (screen == nullptr && m_QtWindow != nullptr) {
+            screen = m_QtWindow->screen();
+        }
+        if (screen != nullptr) {
+            QRect displayRect = screen->geometry();
+
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                        "Target Qt screen is at (%d,%d)",
+                        displayRect.x(), displayRect.y());
+            for (int i = 0; i < SDL_GetNumVideoDisplays(); i++) {
+                SDL_Rect displayBounds;
+
+                if (SDL_GetDisplayBounds(i, &displayBounds) == 0) {
+                    // SDL may report physical pixels where Qt reports
+                    // device-independent ones, so accept either.
+                    const qreal dpr = screen->devicePixelRatio();
+                    if ((displayBounds.x == displayRect.x() &&
+                         displayBounds.y == displayRect.y()) ||
+                        (displayBounds.x == qRound(displayRect.x() * dpr) &&
+                         displayBounds.y == qRound(displayRect.y() * dpr))) {
+                        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                                    "SDL found matching display %d",
+                                    i);
+                        displayIndex = i;
+                        break;
+                    }
+                }
+                else {
+                    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                                "SDL_GetDisplayBounds(%d) failed: %s",
+                                i, SDL_GetError());
+                }
+            }
+        }
+        else {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                        "Qt window is not associated with a QScreen!");
         }
     }
 

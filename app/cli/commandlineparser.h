@@ -14,6 +14,8 @@ public:
         QuitRequested,
         PairRequested,
         ListRequested,
+        ScreensRequested,
+        MultiRequested,
     };
 
     GlobalCommandLineParser();

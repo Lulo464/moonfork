@@ -18,7 +18,10 @@ public:
     // Only safe to use directly for Qt classes
     static QString getDataFilePath(QString fileName);
 
-    static void initialize(bool portable);
+    // When portable is true, all state lives below baseDir (the current
+    // directory if baseDir is empty). A distinct baseDir gives Moonlight a
+    // distinct client identity, which lets several instances stream at once.
+    static void initialize(bool portable, const QString& baseDir = QString());
 
 private:
     static QString s_CacheDir;
