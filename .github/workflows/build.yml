@@ -69,7 +69,7 @@ jobs:
     with:
       ci_version: ${{ needs.setup.outputs.ci_version }}
 
-  build-windows-macos:
+  build-windows:
     needs: setup
     uses: ./.github/workflows/build-win-mac.yml
     with:
