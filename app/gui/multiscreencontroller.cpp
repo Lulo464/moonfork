@@ -26,6 +26,21 @@ MultiScreenController::MultiScreenController(QObject* parent)
     }
 }
 
+MultiScreenController::~MultiScreenController()
+{
+    // Closing the main window ends its streams; give them a moment to say
+    // goodbye to the host instead of killing them outright.
+    for (QProcess* process : std::as_const(m_Streams)) {
+        if (process != nullptr) {
+            process->disconnect(this);
+            process->terminate();
+            if (!process->waitForFinished(3000)) {
+                process->kill();
+            }
+        }
+    }
+}
+
 QVariantList MultiScreenController::screens() const
 {
     QVariantList result;
@@ -52,85 +67,116 @@ QVariantList MultiScreenController::screens() const
     return result;
 }
 
-QVariantMap MultiScreenController::loadSelection(const QString& hostUuid) const
+QVariantList MultiScreenController::runningSlots() const
 {
-    QSettings settings;
-    settings.beginGroup(SER_MULTISCREEN);
-    settings.beginGroup(hostUuid);
-
-    QVariantList screens;
-    const QStringList saved = settings.value("screens").toStringList();
-    const int screenCount = QGuiApplication::screens().size();
-    for (const QString& value : saved) {
-        bool ok = false;
-        const int index = value.toInt(&ok);
-        if (ok && index >= 0 && index < screenCount && !screens.contains(index)) {
-            screens.append(index);
-        }
-    }
-    if (screens.isEmpty()) {
-        // Start with every screen, the primary one first.
-        const QList<QScreen*> all = QGuiApplication::screens();
-        const int primary = all.indexOf(QGuiApplication::primaryScreen());
-        if (primary >= 0) {
-            screens.append(primary);
-        }
-        for (int i = 0; i < all.size(); i++) {
-            if (i != primary) {
-                screens.append(i);
-            }
-        }
-    }
-
-    QVariantList resolutions;
-    QVariantList fps;
-    const QStringList savedResolutions = settings.value("resolutions").toStringList();
-    const QStringList savedFps = settings.value("fps").toStringList();
-    for (int slot = 0; slot < screens.size(); slot++) {
-        resolutions.append(savedResolutions.value(slot, "native"));
-        fps.append(savedFps.value(slot, "native"));
-    }
-
-    QVariantMap selection;
-    selection["screens"] = screens;
-    selection["resolutions"] = resolutions;
-    selection["fps"] = fps;
-    selection["mainApp"] = settings.value("mainApp", "Desktop").toString();
-    selection["monitorApp"] = settings.value("monitorApp", "Remote Monitor").toString();
-    selection["keepMonitors"] = settings.value("keepMonitors", false).toBool();
-    selection["startDelay"] = qBound(0, settings.value("startDelay", 8).toInt(), 120);
-    return selection;
-}
-
-static QStringList toStringList(const QVariant& value)
-{
-    QStringList result;
-    for (const QVariant& entry : value.toList()) {
-        result.append(entry.toString());
+    QVariantList result;
+    for (QProcess* process : m_Streams) {
+        result.append(process != nullptr);
     }
     return result;
 }
 
-void MultiScreenController::saveSelection(const QString& hostUuid, const QVariantMap& selection)
+QVariantMap MultiScreenController::defaultSlot(int slot) const
+{
+    QVariantMap config;
+    config["screen"] = -1;
+    config["app"] = slot == 0 ? "Desktop" : "Remote Monitor";
+    config["resolution"] = "native";
+    config["fps"] = "native";
+    config["displayMode"] = "borderless";
+    config["absoluteMouse"] = true;
+    // One stream with sound is enough; the host plays the same audio to all.
+    config["muted"] = slot > 0;
+    // 0: Moonlight picks the bitrate for the resolution and frame rate.
+    config["bitrateMbps"] = 0;
+    // "settings" leaves these to the slot's own Moonlight settings.
+    for (const char* key : {"codec", "decoder", "audioConfig", "captureKeys", "hdr", "yuv444",
+                            "vsync", "framePacing", "vrr", "performanceOverlay", "multiController"}) {
+        config[key] = "settings";
+    }
+    return config;
+}
+
+QVariantList MultiScreenController::loadSlots(const QString& hostUuid) const
 {
     QSettings settings;
     settings.beginGroup(SER_MULTISCREEN);
     settings.beginGroup(hostUuid);
-    settings.setValue("screens", toStringList(selection.value("screens")));
-    settings.setValue("resolutions", toStringList(selection.value("resolutions")));
-    settings.setValue("fps", toStringList(selection.value("fps")));
-    settings.setValue("mainApp", selection.value("mainApp", "Desktop").toString());
-    settings.setValue("monitorApp", selection.value("monitorApp", "Remote Monitor").toString());
-    settings.setValue("keepMonitors", selection.value("keepMonitors", false).toBool());
-    settings.setValue("startDelay", qBound(0, selection.value("startDelay", 8).toInt(), 120));
+
+    QVariantList slotList;
+    const int count = settings.beginReadArray("slotList");
+    for (int i = 0; i < count; i++) {
+        settings.setArrayIndex(i);
+        QVariantMap config = defaultSlot(i);
+        for (const QString& key : settings.childKeys()) {
+            config[key] = settings.value(key);
+        }
+        // QSettings returns strings for booleans and numbers from INI files.
+        config["screen"] = config["screen"].toInt();
+        config["absoluteMouse"] = QVariant(config["absoluteMouse"]).toBool();
+        config["muted"] = QVariant(config["muted"]).toBool();
+        config["bitrateMbps"] = config["bitrateMbps"].toInt();
+        slotList.append(config);
+    }
+    settings.endArray();
+
+    if (slotList.isEmpty()) {
+        // Earlier versions stored a plain screen order; start from that, or
+        // from every screen with the primary one first.
+        QList<int> order;
+        for (const QString& value : settings.value("screens").toStringList()) {
+            order.append(value.toInt());
+        }
+        if (order.isEmpty()) {
+            const QList<QScreen*> all = QGuiApplication::screens();
+            const int primary = all.indexOf(QGuiApplication::primaryScreen());
+            if (primary >= 0) order.append(primary);
+            for (int i = 0; i < all.size(); i++) {
+                if (i != primary) order.append(i);
+            }
+        }
+        for (int i = 0; i < order.size(); i++) {
+            QVariantMap config = defaultSlot(i);
+            config["screen"] = order.at(i);
+            slotList.append(config);
+        }
+    }
+    return slotList;
+}
+
+void MultiScreenController::saveSlots(const QString& hostUuid, const QVariantList& slotList)
+{
+    QSettings settings;
+    settings.beginGroup(SER_MULTISCREEN);
+    settings.beginGroup(hostUuid);
+    settings.remove("slotList");
+    settings.beginWriteArray("slotList", slotList.size());
+    for (int i = 0; i < slotList.size(); i++) {
+        settings.setArrayIndex(i);
+        const QVariantMap config = slotList.at(i).toMap();
+        for (auto it = config.cbegin(); it != config.cend(); ++it) {
+            settings.setValue(it.key(), it.value());
+        }
+    }
+    settings.endArray();
+}
+
+QString MultiScreenController::slotDir(int slot) const
+{
+    return Launcher::profileDir(Launcher::defaultProfileRoot(), slot);
 }
 
 QString MultiScreenController::settingsFile(int slot) const
 {
     // A slot's Moonlight runs with --config-dir, which stores its settings
     // as <dir>/<organization>/<application>.ini.
-    return QDir(Launcher::profileDir(Launcher::defaultProfileRoot(), slot))
-        .filePath(QCoreApplication::organizationName() + "/" + QCoreApplication::applicationName() + ".ini");
+    return QDir(slotDir(slot)).filePath(QCoreApplication::organizationName() + "/" +
+                                        QCoreApplication::applicationName() + ".ini");
+}
+
+QString MultiScreenController::controlFile(int slot) const
+{
+    return QDir(slotDir(slot)).filePath("stream-control.ini");
 }
 
 QString MultiScreenController::deviceName(int slot) const
@@ -160,10 +206,17 @@ void MultiScreenController::checkSlots(const QString& hostAddress, int slotCount
     }
     m_CheckProcesses.clear();
 
+    QVariantList previous = m_SlotStates;
     m_SlotStates.clear();
     for (int slot = 0; slot < slotCount; slot++) {
-        // No settings yet means no client identity: nothing to ask.
-        m_SlotStates.append(QFile::exists(settingsFile(slot)) ? "checking" : "unpaired");
+        if (m_Streams.value(slot) != nullptr) {
+            // A running stream proves the pairing; its identity is busy.
+            m_SlotStates.append("paired");
+        }
+        else {
+            // No settings yet means no client identity: nothing to ask.
+            m_SlotStates.append(QFile::exists(settingsFile(slot)) ? "checking" : "unpaired");
+        }
     }
     emit slotStatesChanged();
 
@@ -205,7 +258,7 @@ void MultiScreenController::checkSlots(const QString& hostAddress, int slotCount
             }
         });
         process->start(QCoreApplication::applicationFilePath(), {
-            "--config-dir", Launcher::profileDir(Launcher::defaultProfileRoot(), slot),
+            "--config-dir", slotDir(slot),
             "list", hostAddress,
         });
     }
@@ -213,7 +266,7 @@ void MultiScreenController::checkSlots(const QString& hostAddress, int slotCount
 
 bool MultiScreenController::pairSlot(const QString& hostAddress, int slot)
 {
-    if (m_PairProcess != nullptr || hostAddress.isEmpty() || slot < 0) {
+    if (m_PairProcess != nullptr || hostAddress.isEmpty() || slot < 0 || m_Streams.value(slot) != nullptr) {
         return false;
     }
 
@@ -247,7 +300,7 @@ bool MultiScreenController::pairSlot(const QString& hostAddress, int slot)
     });
 
     m_PairProcess->start(QCoreApplication::applicationFilePath(), {
-        "--config-dir", Launcher::profileDir(Launcher::defaultProfileRoot(), slot),
+        "--config-dir", slotDir(slot),
         "pair", hostAddress,
     });
     return true;
@@ -255,51 +308,159 @@ bool MultiScreenController::pairSlot(const QString& hostAddress, int slot)
 
 bool MultiScreenController::repairSlot(const QString& hostAddress, int slot)
 {
-    if (m_PairProcess != nullptr || hostAddress.isEmpty() || slot < 0) {
+    if (m_PairProcess != nullptr || hostAddress.isEmpty() || slot < 0 || m_Streams.value(slot) != nullptr) {
         return false;
     }
     // A new directory means a new certificate, so the host sees a new client.
-    QDir(Launcher::profileDir(Launcher::defaultProfileRoot(), slot)).removeRecursively();
+    QDir(slotDir(slot)).removeRecursively();
     return pairSlot(hostAddress, slot);
 }
 
-void MultiScreenController::cancelPairing()
+void MultiScreenController::setMuted(int slot, bool muted)
 {
-    if (m_PairProcess != nullptr) {
-        m_PairProcess->terminate();
+    QDir().mkpath(slotDir(slot));
+    QSettings control(controlFile(slot), QSettings::IniFormat);
+    control.setValue("muted", muted);
+}
+
+bool MultiScreenController::startStream(const QString& hostAddress, int slot, const QVariantMap& config)
+{
+    if (hostAddress.isEmpty() || slot < 0 || m_Streams.value(slot) != nullptr || slot == m_PairingSlot) {
+        return false;
+    }
+
+    const QString app = config.value("app").toString().trimmed();
+    if (app.isEmpty()) {
+        emit streamFailed(slot, tr("Enter the app to stream."));
+        return false;
+    }
+
+    QStringList args {
+        "--config-dir", slotDir(slot),
+        "stream", hostAddress, app,
+        "--control-file", controlFile(slot),
+    };
+
+    const int screenIndex = config.value("screen", -1).toInt();
+    QScreen* screen = QGuiApplication::screens().value(screenIndex);
+    if (screen != nullptr) {
+        args << "--screen" << QString::number(screenIndex);
+    }
+
+    const QString resolution = config.value("resolution", "native").toString();
+    if (resolution == "native" && screen != nullptr) {
+        const QSize pixels = screen->geometry().size() * screen->devicePixelRatio();
+        args << "--resolution" << QString("%1x%2").arg(pixels.width() & ~1).arg(pixels.height() & ~1);
+    }
+    else if (resolution.contains('x')) {
+        args << "--resolution" << resolution;
+    }
+
+    const QString fps = config.value("fps", "native").toString();
+    if (fps == "native" && screen != nullptr && qRound(screen->refreshRate()) > 0) {
+        args << "--fps" << QString::number(qRound(screen->refreshRate()));
+    }
+    else if (fps != "native" && fps != "settings") {
+        args << "--fps" << fps;
+    }
+
+    const QString displayMode = config.value("displayMode", "borderless").toString();
+    if (displayMode != "settings") {
+        args << "--display-mode" << displayMode;
+    }
+    args << (config.value("absoluteMouse", true).toBool() ? "--absolute-mouse" : "--no-absolute-mouse");
+
+    // Bitrate: with a resolution or frame rate given, Moonlight otherwise
+    // picks its default for them.
+    const int bitrateMbps = config.value("bitrateMbps", 0).toInt();
+    if (bitrateMbps > 0) {
+        args << "--bitrate" << QString::number(bitrateMbps * 1000);
+    }
+
+    // Choices passed through unless left to the slot's settings.
+    const QList<QPair<QString, QString>> choices {
+        {"codec", "--video-codec"},
+        {"decoder", "--video-decoder"},
+        {"audioConfig", "--audio-config"},
+        {"captureKeys", "--capture-system-keys"},
+    };
+    for (const auto& choice : choices) {
+        const QString value = config.value(choice.first, "settings").toString();
+        if (value != "settings" && !value.isEmpty()) {
+            args << choice.second << value;
+        }
+    }
+
+    // On/off switches: "on" -> --name, "off" -> --no-name.
+    const QList<QPair<QString, QString>> toggles {
+        {"hdr", "hdr"},
+        {"yuv444", "yuv444"},
+        {"vsync", "vsync"},
+        {"framePacing", "frame-pacing"},
+        {"vrr", "vrr"},
+        {"performanceOverlay", "performance-overlay"},
+        {"multiController", "multi-controller"},
+    };
+    for (const auto& toggle : toggles) {
+        const QString value = config.value(toggle.first, "settings").toString();
+        if (value == "on") args << "--" + toggle.second;
+        else if (value == "off") args << "--no-" + toggle.second;
+    }
+
+    // The stream reads its mute state from here, now and while it runs.
+    setMuted(slot, config.value("muted").toBool());
+
+    while (m_Streams.size() <= slot) {
+        m_Streams.append(nullptr);
+    }
+    auto process = new QProcess(this);
+    m_Streams[slot] = process;
+    connect(process, &QProcess::finished, this, [this, process, slot](int exitCode, QProcess::ExitStatus status) {
+        if (m_Streams.value(slot) == process) {
+            m_Streams[slot] = nullptr;
+            emit runningSlotsChanged();
+        }
+        process->deleteLater();
+        emit streamFinished(slot, status == QProcess::NormalExit ? exitCode : -1);
+    });
+    connect(process, &QProcess::errorOccurred, this, [this, process, slot](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart) {
+            return;
+        }
+        if (m_Streams.value(slot) == process) {
+            m_Streams[slot] = nullptr;
+            emit runningSlotsChanged();
+        }
+        process->deleteLater();
+        emit streamFailed(slot, tr("Moonlight could not start the stream."));
+    });
+    process->start(QCoreApplication::applicationFilePath(), args);
+    emit runningSlotsChanged();
+    return true;
+}
+
+void MultiScreenController::stopStream(int slot)
+{
+    QProcess* process = m_Streams.value(slot);
+    if (process != nullptr) {
+        // Like closing the stream window: the stream ends, the host keeps
+        // or releases the display according to its own settings.
+        process->terminate();
     }
 }
 
-bool MultiScreenController::start(const QString& hostAddress, const QVariantMap& selection)
+void MultiScreenController::stopAll()
 {
-    const QStringList screens = toStringList(selection.value("screens"));
-    if (hostAddress.isEmpty() || screens.isEmpty()) {
-        emit startFailed(tr("Select at least one screen."));
+    for (int slot = 0; slot < m_Streams.size(); slot++) {
+        stopStream(slot);
+    }
+}
+
+bool MultiScreenController::openSlotSettings(int slot)
+{
+    if (slot < 0) {
         return false;
     }
-
-    QStringList resolutions = toStringList(selection.value("resolutions"));
-    QStringList fps = toStringList(selection.value("fps"));
-    while (resolutions.size() < screens.size()) resolutions.append("native");
-    while (fps.size() < screens.size()) fps.append("native");
-
-    QStringList args {
-        "multi", hostAddress,
-        "--screens", screens.join(','),
-        "--resolutions", resolutions.mid(0, screens.size()).join(','),
-        "--fps", fps.mid(0, screens.size()).join(','),
-        "--app", selection.value("mainApp", "Desktop").toString(),
-        "--monitor-app", selection.value("monitorApp", "Remote Monitor").toString(),
-    };
-    args << "--delay" << QString::number(qBound(0, selection.value("startDelay", 8).toInt(), 120));
-    if (selection.value("keepMonitors").toBool()) {
-        args << "--keep-monitors";
-    }
-
-    // Detached, so the streams keep running if this window closes.
-    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), args)) {
-        emit startFailed(tr("Moonlight could not start the streams."));
-        return false;
-    }
-    return true;
+    QDir().mkpath(slotDir(slot));
+    return QProcess::startDetached(QCoreApplication::applicationFilePath(), {"--config-dir", slotDir(slot)});
 }

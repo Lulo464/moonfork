@@ -22,34 +22,36 @@ makes Vibepollo add a virtual display that extends the host desktop.
   between screens. Pass `--display-mode` or `--no-absolute-mouse` after `--`
   to change this.
 
-## In the Moonlight window
+## In the Moonlight window: the multi-screen panel
 
 Right-click a paired host (or open its options) and choose **Stream on
-Multiple Screens**. The dialog shows the client's screens to scale: click them
-in the order you want, the first one shows the main app.
+Multiple Screens**. This opens a panel in the main window. Every card is one
+stream with its own client identity, started and stopped by hand:
 
-- **Pairing state** is asked from the host live (the same request a stream
-  makes), so a screen the host no longer accepts shows *Not paired*.
-  **Check again** repeats the query.
-- **Pair** pairs a screen that has no pairing yet; Moonlight then shows the PIN
-  to enter in the Vibepollo web interface. **Pair again** (click twice) throws
-  the screen's client identity away and pairs a new one: use it when the host
-  has lost the pairing. Remove the old entry in Vibepollo under Devices.
-- Every screen pairs under its own name, `<computer> screen <n>`, so the
-  screens are separate entries in Vibepollo's device list.
-- **Resolution** and **Frame rate** are set per screen. *Like this screen*
-  (the default) asks for the screen's own size and refresh rate, so the host
-  creates a matching virtual display.
-- **Scaling** (Windows DPI) of a screen's virtual display is set on the host:
-  per device with the `dd_virtual_display_scale` override under Devices, or in
-  Windows display settings while it streams (Vibepollo keeps that choice).
+- **Start / Stop** per stream. Start them one after another: stream 1 first,
+  the next once the previous one shows a picture. Each stream opens its own
+  window on its screen. Closing the main window ends all streams.
+- **Sound on / off** per stream, also while it runs (within about a second).
+  Streams after the first start muted.
+- **App, screen, resolution, frame rate, window mode, free mouse** on the card.
+  *Like the screen* uses the screen's own size and refresh rate.
+- **More settings**: bitrate, video codec, decoder, HDR, YUV 4:4:4, V-Sync,
+  frame pacing, VRR, audio channels, system key combos, multiple controllers
+  and the performance overlay. *From this stream's settings* leaves a value
+  to the stream's own Moonlight settings.
+- **All settings…** opens Moonlight with that stream's identity, for every
+  other setting.
+- **Pair / Pair again**, a live pairing check (**Check again**), and **Add
+  stream / Remove last stream**.
+- Every stream pairs under its own name, `<computer> screen <n>`, so the
+  streams are separate devices in Vibepollo. **Scaling** (Windows DPI) of a
+  stream's virtual display is set there: per device with the
+  `dd_virtual_display_scale` override under Devices, or in Windows display
+  settings while it streams.
 
-- **Wait before each further screen** (default 8 s): screens start one after
-  another with this pause. Vibepollo sets up one stream at a time and answers
-  others with "Another stream operation is still running" (503); Moonlight
-  also retries that answer on its own for up to 45 seconds.
-
-**Start** runs `moonlight multi` in the background.
+Under the hood each stream runs `moonlight --config-dir <identity> stream …`
+with `--control-file`, a small INI file (`muted=true|false`) the panel writes
+and the stream reads twice a second.
 
 ## Setup from the command line
 

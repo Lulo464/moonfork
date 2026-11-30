@@ -65,6 +65,8 @@
 #include <QPainter>
 #include <QImage>
 #include <QGuiApplication>
+#include <QSettings>
+#include <QFileInfo>
 #include <QCursor>
 #include <QScreen>
 
@@ -2470,6 +2472,34 @@ void Session::start()
     thread->start();
 }
 
+void Session::pollControlFile(bool force)
+{
+    if (m_Preferences->controlFile.isEmpty()) {
+        return;
+    }
+    // The event loop wakes at least once a second; a stat twice a second is cheap.
+    const Uint32 now = SDL_GetTicks();
+    if (!force && now - m_LastControlPoll < 500) {
+        return;
+    }
+    m_LastControlPoll = now;
+
+    const QFileInfo info(m_Preferences->controlFile);
+    const qint64 stamp = info.exists() ? info.lastModified().toMSecsSinceEpoch() : 0;
+    if (stamp == m_ControlFileStamp) {
+        return;
+    }
+    m_ControlFileStamp = stamp;
+
+    const bool muted = stamp != 0 &&
+            QSettings(m_Preferences->controlFile, QSettings::IniFormat).value("muted", false).toBool();
+    if (muted != m_RemoteMuted) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Audio %s by the multi-screen panel",
+                    muted ? "muted" : "unmuted");
+        m_RemoteMuted = muted;
+    }
+}
+
 void Session::interrupt()
 {
     // Stop any connection in progress
@@ -2683,7 +2713,9 @@ void Session::exec()
         m_HostLaunchWarning.clear();
     }
 
+    pollControlFile(true);
     for (;;) {
+        pollControlFile(false);
         if (hostWarningVisible && std::chrono::steady_clock::now() >= hostWarningExpiresAt) {
             m_OverlayManager.setStatusMessage(Overlay::StatusSource::HostLaunch, "");
             hostWarningVisible = false;
