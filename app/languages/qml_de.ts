@@ -1745,6 +1745,11 @@
     <name>MultiScreenController</name>
     <message>
         <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>This Moonlight's pairing</source>
+        <translation>Kopplung dieses Moonlight</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
         <source>Enter the app to stream.</source>
         <translation>Gib die App ein, die gestreamt werden soll.</translation>
     </message>

@@ -328,7 +328,9 @@ FocusScope {
                     readonly property var screen: page.screenAt(config.screen)
                     readonly property bool active: page.isRunning(slot)
                     readonly property string pairState: page.slotStates[slot] || ""
-                    readonly property bool canPair: !active && ["paired", "unpaired", "error"].indexOf(pairState) >= 0
+                    // Stream 1 is this Moonlight's own pairing: pair it if needed, never re-pair it here.
+                    readonly property bool canPair: !active && (slot === 0 ? pairState === "unpaired"
+                                                                           : ["paired", "unpaired", "error"].indexOf(pairState) >= 0)
                     property bool confirmRepair: false
                     property bool showAdvanced: false
                     property bool customApp: false
@@ -535,7 +537,11 @@ FocusScope {
                             }
                             ConsoleButton {
                                 text: qsTr("All settings…")
-                                onClicked: MultiScreen.openSlotSettings(card.slot)
+                                // Stream 1 uses this Moonlight's own settings.
+                                onClicked: {
+                                    if (card.slot === 0 && typeof window !== "undefined") window.openSettings()
+                                    else MultiScreen.openSlotSettings(card.slot)
+                                }
                             }
                             ConsoleButton {
                                 visible: card.canPair

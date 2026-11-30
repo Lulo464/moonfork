@@ -26,7 +26,11 @@ makes Vibepollo add a virtual display that extends the host desktop.
 
 The main window has only **PCs** and **Settings**; there is no game library.
 Clicking a paired, online PC (or choosing **Stream on Multiple Screens** in
-its menu) opens the multi-screen panel in the main window. Every card is one
+its menu) opens the multi-screen panel in the main window.
+
+Stream 1 uses this Moonlight's own pairing (and its normal Settings page);
+only every further stream pairs its own client identity. Two screens
+therefore need one extra pairing. Every card is one
 stream with its own client identity, started and stopped by hand:
 
 - **Start / Stop** per stream. Start them one after another: stream 1 first,

@@ -879,6 +879,8 @@ int main(int argc, char *argv[])
     }
 #endif
     QGuiApplication app(argc, argv);
+    // The multi-screen panel starts stream 1 with this process's settings.
+    app.setProperty("moonlightConfigDir", findConfigDirArgument(argc, argv));
 
 #ifdef Q_OS_DARWIN
     // macOS defaults "Keyboard navigation" to text fields and lists only, which
