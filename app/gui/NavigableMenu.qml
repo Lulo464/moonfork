@@ -9,6 +9,10 @@ Menu {
     font.family: "Inter"
     font.pixelSize: Style.typeSize("body", hostWindow)
     property var initiator
+    // The menu items report no implicit width, which left the menu 0 px wide
+    // and invisible. Keep it wide enough for the longest entries.
+    implicitWidth: Math.max(Style.px(380, hostWindow),
+                            contentItem ? contentItem.implicitWidth + leftPadding + rightPadding : 0)
 
     onOpened: {
         // If the initiating object currently has keyboard focus,
