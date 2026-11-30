@@ -14,7 +14,8 @@ import "ConsoleStyle.js" as Style
 CenteredGridView {
     property ComputerModel computerModel : createModel()
 
-    property bool startupRestorePending: true
+    // Start on the PC list; a PC opens only its multi-screen panel.
+    property bool startupRestorePending: false
     readonly property string rememberedStatus: selectedHost.uuid === StreamingPreferences.uiLastHostUuid && !selectedHost.online ?
         qsTr("%1 is unavailable. Use Options to wake it, or choose another PC.").arg(selectedHost.name) : ""
     function openHost(row, allApps, automatic) {
@@ -22,12 +23,16 @@ CenteredGridView {
         if (!host.online || !host.paired || !host.serverSupported) return false
         startupRestorePending = false
         StreamingPreferences.rememberUiSelection(host.uuid, 0)
-        var component = Qt.createComponent("AppView.qml")
-        stackView.push(component.createObject(stackView, {
-            "computerIndex": row, "hostUuid": host.uuid, "objectName": host.name,
-            "showHiddenGames": allApps, "showGames": automatic
-        }))
+        openMultiScreen(row, host.name)
         return true
+    }
+    function openMultiScreen(row, name) {
+        startupRestorePending = false
+        var component = Qt.createComponent("MultiScreenView.qml")
+        stackView.push(component.createObject(stackView, {
+            "hostUuid": computerModel.uuidAt(row), "hostName": name,
+            "hostAddress": computerModel.addressAt(row)
+        }))
     }
     function openRememberedHost() {
         var row = computerModel.indexOfUuid(StreamingPreferences.uiLastHostUuid)
@@ -246,22 +251,8 @@ CenteredGridView {
                     enabled: false
                 }
                 NavigableMenuItem {
-                    text: qsTr("View All Apps")
-                    onTriggered: {
-                        pcGrid.openHost(index, true, true)
-                    }
-                    visible: model.online && model.paired
-                }
-                NavigableMenuItem {
                     text: qsTr("Stream on Multiple Screens")
-                    onTriggered: {
-                        pcGrid.startupRestorePending = false
-                        var component = Qt.createComponent("MultiScreenView.qml")
-                        stackView.push(component.createObject(stackView, {
-                            "hostUuid": computerModel.uuidAt(index), "hostName": model.name,
-                            "hostAddress": computerModel.addressAt(index)
-                        }))
-                    }
+                    onTriggered: pcGrid.openMultiScreen(index, model.name)
                     visible: model.online && model.paired
                 }
                 NavigableMenuItem {

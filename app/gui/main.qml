@@ -33,7 +33,7 @@ ApplicationWindow {
     Material.primary: Style.surface
     Material.background: Style.background
     Material.foreground: Style.text
-    readonly property bool toolbarFocused: homeButton.activeFocus || pcsButton.activeFocus || settingsButton.activeFocus
+    readonly property bool toolbarFocused: pcsButton.activeFocus || settingsButton.activeFocus
     readonly property bool controllerInput: SdlGamepadKeyNavigation.inputMethod === "controller"
     // Gamescope can fill the display without reporting Window.FullScreen to Qt.
     readonly property bool largeGameActionLayout: SystemProperties.isGamescopeSession || visibility === Window.FullScreen
@@ -44,7 +44,8 @@ ApplicationWindow {
     property bool applyingUiDisplayMode: false
     property int previousUiVisibility: Window.Hidden
     readonly property bool automaticControllerFullscreen: StreamingPreferences.uiControllerFullscreen && controllerFullscreenRequested
-    readonly property string selectedHostName: stackView.currentItem instanceof AppView ? stackView.currentItem.objectName : ""
+    readonly property string selectedHostName: stackView.currentItem instanceof MultiScreenView ? stackView.currentItem.hostName :
+                                                stackView.currentItem instanceof AppView ? stackView.currentItem.objectName : ""
 
     // Controller fullscreen stays latched until explicitly exited. Input hints
     // can follow the mouse/keyboard without resizing the launcher.
@@ -99,8 +100,7 @@ ApplicationWindow {
 
     function focusNavigation() {
         if (stackView.currentItem instanceof SettingsView) settingsButton.forceActiveFocus()
-        else if (stackView.currentItem instanceof PcView) pcsButton.forceActiveFocus()
-        else homeButton.forceActiveFocus()
+        else pcsButton.forceActiveFocus()
     }
     function requestQuit() { quitConfirmationDialog.open() }
     function openSettings(category) {
@@ -127,16 +127,9 @@ ApplicationWindow {
         if (page && typeof page.optionsAction === "function") page.optionsAction()
     }
     function showPcs() { if (toolBar.visible) stackView.pop(null, StackView.Immediate) }
-    function showHome() {
-        if (!toolBar.visible) return
-        var library = libraryNeedsReload ? null : stackView.find(function(item) { return item instanceof AppView })
-        libraryNeedsReload = false
-        if (library) { stackView.pop(library, StackView.Immediate); library.forceActiveFocus() }
-        else {
-            stackView.pop(null, StackView.Immediate)
-            if (stackView.currentItem instanceof PcView) stackView.currentItem.openRememberedHost()
-        }
-    }
+    // There is no game library page in this build: "home" is the PC list,
+    // from which a PC opens its multi-screen panel.
+    function showHome() { showPcs() }
     function popupHasFocus() {
         var item = window.activeFocusItem
         while (item) {
@@ -148,11 +141,9 @@ ApplicationWindow {
     }
     function switchSection(direction) {
         if (!toolBar.visible || popupHasFocus()) return
-        var section = stackView.currentItem instanceof AppView ? 0 : stackView.currentItem instanceof SettingsView ? 1 : 2
-        section = (section + direction + 3) % 3
-        if (section === 0) showHome()
-        else if (section === 1) settingsButton.clicked()
-        else showPcs()
+        // Two sections: Settings and PCs.
+        if (stackView.currentItem instanceof SettingsView) showPcs()
+        else settingsButton.clicked()
     }
     function controllerLabel(action) {
         if (!controllerInput && action === "triggers") return "Ctrl+PgUp / PgDn"
@@ -405,20 +396,15 @@ ApplicationWindow {
             Image { source: "qrc:/res/moonlight.svg"; sourceSize.width: Style.px(24, window); sourceSize.height: Style.px(24, window); visible: window.width >= 1100 }
             ConsoleText { text: qsTr("Moonlight"); font.weight: Font.DemiBold; visible: window.width >= 1100; Layout.rightMargin: Style.px(24, window) }
             ConsoleButton {
-                id: homeButton; text: qsTr("Home"); textOnly: true; selected: stackView.currentItem instanceof AppView
-                onClicked: window.showHome(); KeyNavigation.right: settingsButton
+                id: pcsButton; text: qsTr("PCs"); textOnly: true; selected: stackView.currentItem instanceof PcView || stackView.currentItem instanceof MultiScreenView
+                onClicked: window.showPcs(); KeyNavigation.right: settingsButton
                 Keys.onDownPressed: stackView.currentItem.forceActiveFocus()
             }
             ConsoleButton {
                 id: settingsButton; text: qsTr("Settings"); textOnly: true; selected: stackView.currentItem instanceof SettingsView
-                onClicked: window.openSettings(); KeyNavigation.left: homeButton; KeyNavigation.right: pcsButton
+                onClicked: window.openSettings(); KeyNavigation.left: pcsButton
                 Keys.onDownPressed: stackView.currentItem.forceActiveFocus()
                 Shortcut { sequences: [StandardKey.Preferences]; onActivated: settingsButton.clicked() }
-            }
-            ConsoleButton {
-                id: pcsButton; text: qsTr("PCs"); textOnly: true; selected: stackView.currentItem instanceof PcView
-                onClicked: window.showPcs(); KeyNavigation.left: settingsButton
-                Keys.onDownPressed: stackView.currentItem.forceActiveFocus()
             }
             Item { Layout.fillWidth: true }
             Rectangle { visible: window.selectedHostName.length > 0 && window.width >= 1100; Layout.preferredWidth: Style.px(8, window); Layout.preferredHeight: Style.px(8, window); radius: width/2; color: Style.ok }
