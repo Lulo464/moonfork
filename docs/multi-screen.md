@@ -34,7 +34,9 @@ stream with its own client identity, started and stopped by hand:
   window on its screen. Closing the main window ends all streams.
 - **Sound on / off** per stream, also while it runs (within about a second).
   Streams after the first start muted.
-- **App, screen, resolution, frame rate, window mode, free mouse** on the card.
+- **App** from a dropdown: Desktop, Remote Monitor and the host's apps as
+  Moonlight last fetched them; **Other…** to type any name.
+- **Screen, resolution, frame rate, window mode, free mouse** on the card.
   *Like the screen* uses the screen's own size and refresh rate.
 - **More settings**: bitrate, video codec, decoder, HDR, YUV 4:4:4, V-Sync,
   frame pacing, VRR, audio channels, system key combos, multiple controllers

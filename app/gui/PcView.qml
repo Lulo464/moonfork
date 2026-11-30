@@ -31,7 +31,8 @@ CenteredGridView {
         var component = Qt.createComponent("MultiScreenView.qml")
         stackView.push(component.createObject(stackView, {
             "hostUuid": computerModel.uuidAt(row), "hostName": name,
-            "hostAddress": computerModel.addressAt(row)
+            "hostAddress": computerModel.addressAt(row),
+            "hostApps": computerModel.appNamesAt(row)
         }))
     }
     function openRememberedHost() {

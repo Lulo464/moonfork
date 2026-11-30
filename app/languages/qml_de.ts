@@ -1372,6 +1372,16 @@
     <name>MultiScreenView</name>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Other…</source>
+        <translation>Andere…</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>App name</source>
+        <translation>Name der App</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Multi-screen</source>
         <translation>Mehrere Bildschirme</translation>
     </message>
