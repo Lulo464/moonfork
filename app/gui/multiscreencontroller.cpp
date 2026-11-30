@@ -166,6 +166,18 @@ QString MultiScreenController::slotDir(int slot) const
     return Launcher::profileDir(Launcher::defaultProfileRoot(), slot);
 }
 
+QStringList MultiScreenController::identityArgs(int slot) const
+{
+    if (slot == 0) {
+        // Stream 1 uses this Moonlight's own pairing, so two screens need one
+        // extra pairing, not two. Vibepollo lets a client hold a normal stream
+        // and a Remote Monitor at once. Follow this process's settings location.
+        const QString ownDir = QCoreApplication::instance()->property("moonlightConfigDir").toString();
+        return ownDir.isEmpty() ? QStringList() : QStringList {"--config-dir", ownDir};
+    }
+    return {"--config-dir", slotDir(slot)};
+}
+
 QString MultiScreenController::settingsFile(int slot) const
 {
     // A slot's Moonlight runs with --config-dir, which stores its settings
@@ -174,13 +186,21 @@ QString MultiScreenController::settingsFile(int slot) const
                                         QCoreApplication::applicationName() + ".ini");
 }
 
+QString MultiScreenController::controlDir(int slot) const
+{
+    return slot == 0 ? QDir(Launcher::defaultProfileRoot()).filePath("main") : slotDir(slot);
+}
+
 QString MultiScreenController::controlFile(int slot) const
 {
-    return QDir(slotDir(slot)).filePath("stream-control.ini");
+    return QDir(controlDir(slot)).filePath("stream-control.ini");
 }
 
 QString MultiScreenController::deviceName(int slot) const
 {
+    if (slot == 0) {
+        return tr("This Moonlight's pairing");
+    }
     return tr("%1 screen %2").arg(QSysInfo::machineHostName()).arg(slot + 1);
 }
 
@@ -215,7 +235,7 @@ void MultiScreenController::checkSlots(const QString& hostAddress, int slotCount
         }
         else {
             // No settings yet means no client identity: nothing to ask.
-            m_SlotStates.append(QFile::exists(settingsFile(slot)) ? "checking" : "unpaired");
+            m_SlotStates.append(slot == 0 || QFile::exists(settingsFile(slot)) ? "checking" : "unpaired");
         }
     }
     emit slotStatesChanged();
@@ -257,10 +277,8 @@ void MultiScreenController::checkSlots(const QString& hostAddress, int slotCount
                 setSlotState(slot, "error");
             }
         });
-        process->start(QCoreApplication::applicationFilePath(), {
-            "--config-dir", slotDir(slot),
-            "list", hostAddress,
-        });
+        process->start(QCoreApplication::applicationFilePath(),
+                       identityArgs(slot) + QStringList {"list", hostAddress});
     }
 }
 
@@ -270,8 +288,9 @@ bool MultiScreenController::pairSlot(const QString& hostAddress, int slot)
         return false;
     }
 
-    // Name this identity for the host's device list before it pairs.
-    {
+    // Name this identity for the host's device list before it pairs. Stream 1
+    // is this Moonlight's own pairing and keeps its name.
+    if (slot > 0) {
         QSettings identity(settingsFile(slot), QSettings::IniFormat);
         identity.setValue("multiscreen/deviceName", deviceName(slot));
     }
@@ -299,16 +318,15 @@ bool MultiScreenController::pairSlot(const QString& hostAddress, int slot)
         }
     });
 
-    m_PairProcess->start(QCoreApplication::applicationFilePath(), {
-        "--config-dir", slotDir(slot),
-        "pair", hostAddress,
-    });
+    m_PairProcess->start(QCoreApplication::applicationFilePath(),
+                         identityArgs(slot) + QStringList {"pair", hostAddress});
     return true;
 }
 
 bool MultiScreenController::repairSlot(const QString& hostAddress, int slot)
 {
-    if (m_PairProcess != nullptr || hostAddress.isEmpty() || slot < 0 || m_Streams.value(slot) != nullptr) {
+    // Stream 1 is this Moonlight's own pairing: never throw it away here.
+    if (m_PairProcess != nullptr || hostAddress.isEmpty() || slot < 1 || m_Streams.value(slot) != nullptr) {
         return false;
     }
     // A new directory means a new certificate, so the host sees a new client.
@@ -318,7 +336,7 @@ bool MultiScreenController::repairSlot(const QString& hostAddress, int slot)
 
 void MultiScreenController::setMuted(int slot, bool muted)
 {
-    QDir().mkpath(slotDir(slot));
+    QDir().mkpath(controlDir(slot));
     QSettings control(controlFile(slot), QSettings::IniFormat);
     control.setValue("muted", muted);
 }
@@ -335,8 +353,7 @@ bool MultiScreenController::startStream(const QString& hostAddress, int slot, co
         return false;
     }
 
-    QStringList args {
-        "--config-dir", slotDir(slot),
+    QStringList args = identityArgs(slot) + QStringList {
         "stream", hostAddress, app,
         "--control-file", controlFile(slot),
     };
@@ -458,7 +475,8 @@ void MultiScreenController::stopAll()
 
 bool MultiScreenController::openSlotSettings(int slot)
 {
-    if (slot < 0) {
+    // Stream 1 uses this Moonlight's settings; the panel opens its Settings page.
+    if (slot < 1) {
         return false;
     }
     QDir().mkpath(slotDir(slot));

@@ -3,14 +3,17 @@
 #include <QList>
 #include <QObject>
 #include <QVariantList>
+#include <QStringList>
 #include <QVariantMap>
 
 class QProcess;
 
 // Backs the multi-screen panel (MultiScreenView.qml). Every stream ("slot")
-// runs as its own `moonlight stream` process with its own client identity
-// (--config-dir), because moonlight-common-c holds one connection per
-// process and Vibepollo allows one Remote Monitor per paired client. The
+// runs as its own `moonlight stream` process, because moonlight-common-c
+// holds one connection per process. Stream 1 uses this Moonlight's own
+// pairing; every further stream has its own client identity (--config-dir),
+// because Vibepollo allows one normal stream plus one Remote Monitor per
+// paired client. The
 // panel starts, stops and mutes each stream by hand.
 class MultiScreenController : public QObject
 {
@@ -89,7 +92,10 @@ private:
     void setSlotState(int slot, const QString& state);
     QString slotDir(int slot) const;
     QString settingsFile(int slot) const;
+    QString controlDir(int slot) const;
     QString controlFile(int slot) const;
+    // --config-dir arguments for a slot's identity; empty for this Moonlight's own.
+    QStringList identityArgs(int slot) const;
 
     QProcess* m_PairProcess = nullptr;
     int m_PairingSlot = -1;
