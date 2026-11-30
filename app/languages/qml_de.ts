@@ -216,6 +216,11 @@
 <context>
     <name>PcView</name>
     <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Stream on Multiple Screens</source>
+        <translation>Auf mehreren Bildschirmen streamen</translation>
+    </message>
+    <message>
         <location filename="../gui/PcView.qml" line="21"/>
         <source>Computers</source>
         <translation>Computer</translation>
@@ -1351,6 +1356,120 @@
         <location filename="../gui/main.qml" line="517"/>
         <source>Enter the IP address of your host PC:</source>
         <translation>Geben Sie die IP-Adresse Ihres Host-PCs ein:</translation>
+    </message>
+</context>
+<context>
+    <name>MultiScreenDialog</name>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Stream on multiple screens</source>
+        <translation>Auf mehreren Bildschirmen streamen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Disconnected screen</source>
+        <translation>Getrennter Bildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>%1 · %2×%3 · %4 Hz</source>
+        <translation>%1 · %2×%3 · %4 Hz</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Choose the screens for %1 in the order you want them. The first screen shows %2, every further screen becomes an extra display on the host.</source>
+        <translation>Wähle die Bildschirme für %1 in der gewünschten Reihenfolge. Der erste Bildschirm zeigt %2, jeder weitere wird ein zusätzlicher Bildschirm auf dem Host.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Remote Monitor</source>
+        <translation>Remote Monitor</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Screen %1</source>
+        <translation>Bildschirm %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Select at least one screen.</source>
+        <translation>Wähle mindestens einen Bildschirm.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Pairing…</source>
+        <translation>Wird gekoppelt…</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Paired</source>
+        <translation>Gekoppelt</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Not paired</source>
+        <translation>Nicht gekoppelt</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Pair</source>
+        <translation>Koppeln</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Make main</source>
+        <translation>Als Hauptbildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>A Moonlight window shows the PIN for screen %1. Enter it in the Vibepollo web interface.</source>
+        <translation>Ein Moonlight-Fenster zeigt die PIN für Bildschirm %1. Gib sie in der Vibepollo-Weboberfläche ein.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>App on screen 1</source>
+        <translation>App auf Bildschirm 1</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Keep extra screens running when screen 1 ends</source>
+        <translation>Weitere Bildschirme offen lassen, wenn Bildschirm 1 endet</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Tip: turn on remote_monitor_mute_audio on the host so only screen 1 plays sound, and arrange the displays under Devices → Arrange client displays. The mouse moves freely between screens; games that capture the mouse only work on one screen.</source>
+        <translation>Tipp: Schalte auf dem Host remote_monitor_mute_audio ein, damit nur Bildschirm 1 Ton abspielt, und ordne die Bildschirme unter Devices → Arrange client displays an. Die Maus wandert frei zwischen den Bildschirmen; Spiele, die die Maus einfangen, funktionieren nur auf einem Bildschirm.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Pair every screen first</source>
+        <translation>Zuerst alle Bildschirme koppeln</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Start %n stream(s)</source>
+        <translation>
+            <numerusform>%n Stream starten</numerusform>
+            <numerusform>%n Streams starten</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>MultiScreenController</name>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Select at least one screen.</source>
+        <translation>Wähle mindestens einen Bildschirm.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Moonlight could not start the streams.</source>
+        <translation>Moonlight konnte die Streams nicht starten.</translation>
     </message>
 </context>
 </TS>

@@ -111,7 +111,7 @@ Options MultiCommandLineParser::parse(const QStringList& args)
     options.monitorApp = parser.value("monitor-app");
     options.profileRoot = parser.isSet("profile-dir") ?
         QDir(parser.value("profile-dir")).absolutePath() :
-        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/multiscreen";
+        Launcher::defaultProfileRoot();
     options.pairOnly = parser.isSet("pair");
     options.pin = parser.value("pin");
     if (!options.pin.isEmpty() && options.pin.length() != 4) {
@@ -155,9 +155,19 @@ Launcher::Launcher(Options options, QObject* parent)
 
 QString Launcher::profileDir(const Options& options, int slot)
 {
+    return profileDir(options.profileRoot, slot);
+}
+
+QString Launcher::profileDir(const QString& profileRoot, int slot)
+{
     // Identities belong to slots, not screens, so moving a stream to another
     // screen does not require pairing again.
-    return QDir(options.profileRoot).filePath(QString("client-%1").arg(slot + 1));
+    return QDir(profileRoot).filePath(QString("client-%1").arg(slot + 1));
+}
+
+QString Launcher::defaultProfileRoot()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/multiscreen";
 }
 
 bool Launcher::start()

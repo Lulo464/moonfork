@@ -19,7 +19,15 @@ makes Vibepollo add a virtual display that extends the host desktop.
   between screens. Pass `--display-mode` or `--no-absolute-mouse` after `--`
   to change this.
 
-## Setup
+## In the Moonlight window
+
+Right-click a paired host (or open its options) and choose **Stream on
+Multiple Screens**. The dialog shows the client's screens to scale: click them
+in the order you want, the first one shows the main app. Every screen needs
+its own pairing once (**Pair**; Moonlight then shows the PIN to enter in the
+Vibepollo web interface). **Start** runs `moonlight multi` in the background.
+
+## Setup from the command line
 
 1. List the screens of the client:
 

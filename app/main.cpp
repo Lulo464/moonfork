@@ -49,6 +49,7 @@
 #include "cli/startstream.h"
 #include "cli/pair.h"
 #include "cli/multistream.h"
+#include "gui/multiscreencontroller.h"
 #include "cli/commandlineparser.h"
 #include "path.h"
 #include "utils.h"
@@ -1108,6 +1109,11 @@ int main(int argc, char *argv[])
                                                   [](QQmlEngine*, QJSEngine*) -> QObject* {
                                                       return new PyroWaveCalibrator();
                                                   });
+    qmlRegisterSingletonType<MultiScreenController>("MultiScreen", 1, 0,
+                                                    "MultiScreen",
+                                                    [](QQmlEngine*, QJSEngine*) -> QObject* {
+                                                        return new MultiScreenController();
+                                                    });
     qmlRegisterSingletonType<NetworkBuffers>("NetworkBuffers", 1, 0,
                                              "NetworkBuffers",
                                              [](QQmlEngine*, QJSEngine*) -> QObject* {

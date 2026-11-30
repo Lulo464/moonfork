@@ -58,6 +58,8 @@ public:
     int exitCode() const { return m_ExitCode; }
 
     static QString profileDir(const Options& options, int slot);
+    static QString profileDir(const QString& profileRoot, int slot);
+    static QString defaultProfileRoot();
 
 signals:
     void finished(int exitCode);

@@ -199,6 +199,7 @@ SOURCES += \
     cli/quitstream.cpp \
     cli/startstream.cpp \
     cli/multistream.cpp \
+    gui/multiscreencontroller.cpp \
     settings/compatfetcher.cpp \
     settings/mappingfetcher.cpp \
     settings/streamingpreferences.cpp \
@@ -278,6 +279,7 @@ HEADERS += \
     cli/quitstream.h \
     cli/startstream.h \
     cli/multistream.h \
+    gui/multiscreencontroller.h \
     settings/streamingpreferences.h \
     settings/vrrtimingoptions.h \
     diagnostics/asynclogwriter.h \
