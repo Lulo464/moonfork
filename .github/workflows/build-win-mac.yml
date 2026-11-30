@@ -1,5 +1,5 @@
 ---
-name: Build - Windows and macOS
+name: Build - Windows
 permissions:
   contents: read
 
@@ -14,10 +14,6 @@ on:
         required: false
         type: string
         default: ""
-      build_macos:
-        required: false
-        type: boolean
-        default: true
   workflow_dispatch:
     inputs:
       ci_version:
@@ -29,11 +25,6 @@ on:
         required: false
         type: string
         default: ""
-      build_macos:
-        description: Include the macOS build
-        required: false
-        type: boolean
-        default: true
 
 jobs:
   build:
@@ -42,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.build_macos && '["windows-2025", "macos-26"]' || '["windows-2025"]') }}
+        os: ['windows-2025']
         qt_version: ['6.11.1']
 
     runs-on: ${{ matrix.os }}
@@ -83,12 +74,6 @@ jobs:
       - name: Download dependencies (Windows)
         if: runner.os == 'Windows'
         run: powershell ./setup-deps.ps1
-
-      - name: Install create-dmg (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew install node
-          npm install --global create-dmg
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -286,58 +271,9 @@ jobs:
         env:
           QT_PATH: ${{ github.workspace }}\..\Qt\${{ matrix.qt_version }}\msvc2022_arm64\bin
 
-      - name: Test macOS bundle integrity and unsigned publisher policy
-        if: runner.os == 'macOS'
-        timeout-minutes: 2
-        shell: bash
-        run: python3 -B -m unittest discover -s scripts/tests -p test_macos_bundle_signature.py -v
-
       - name: Build Package
         shell: pwsh
-        run: |
-          if ($Env:RUNNER_OS -eq "Windows") {
-            cmd /c scripts\generate-bundle.bat Release
-          } else {
-            bash scripts/generate-dmg.sh Release
-          }
-
-      - name: Test nightly updater and macOS display timing
-        if: runner.os == 'macOS' && contains(inputs.ci_version, '-daily.')
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build/nightly-tests-updates build/nightly-tests-timing
-          (cd build/nightly-tests-updates && qmake ../../tests/updates/updates.pro CONFIG+=release && make -j2 && ./tst_autoupdatechecker)
-          (cd build/nightly-tests-timing && qmake ../../tests/vrr/macdisplaytiming.pro CONFIG+=release && make -j2 && ./tst_macdisplaytiming)
-
-      - name: Verify nightly universal macOS DMG
-        if: runner.os == 'macOS' && contains(inputs.ci_version, '-daily.')
-        timeout-minutes: 5
-        shell: bash
-        run: |
-          set -euo pipefail
-          dmg="build/installer-Release/Moonlight-$CI_VERSION.dmg"
-          test -s "$dmg"
-          mount="$RUNNER_TEMP/nightly-dmg-verification"
-          mkdir -p "$mount"
-          hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$mount"
-          trap 'hdiutil detach "$mount"' EXIT
-          app="$mount/Moonlight.app"
-          test -d "$app"
-          codesign --verify --deep --strict "$app"
-          lipo "$app/Contents/MacOS/Moonlight" -verify_arch x86_64 arm64
-          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
-          test "$version" = "$(cat app/version.txt)"
-          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")
-          identity=$(/usr/libexec/PlistBuddy -c 'Print :MoonlightNightlyVersion' "$app/Contents/Info.plist")
-          source=$(/usr/libexec/PlistBuddy -c 'Print :MoonlightSourceCommit' "$app/Contents/Info.plist")
-          test "$bundle" = "6.2.${CI_VERSION##*-daily.}"
-          test "$identity" = "$CI_VERSION"
-          test "$source" = "$(git rev-parse HEAD)"
-          test -z "${SIGNING_IDENTITY:-}"
-          test -z "${NOTARY_KEYCHAIN_PROFILE:-}"
-          echo 'Universal x86_64/arm64 DMG identity verified; no Developer ID signing or notarization requested.'
+        run: cmd /c scripts\generate-bundle.bat Release
 
       - name: Stage Windows installer bundle
         if: runner.os == 'Windows'
@@ -400,20 +336,10 @@ jobs:
           path: build/deploy-arm64-release/*
           if-no-files-found: error
 
-      - name: Upload Binaries (macOS)
-        uses: actions/upload-artifact@v6
-        if: runner.os == 'macOS'
-        with:
-          name: Moonlight-${{ runner.os }}-${{ env.CI_VERSION }}
-          path: build/installer-Release/*.dmg
-          compression-level: 0
-          if-no-files-found: error
-
       - name: Upload Symbols
         uses: actions/upload-artifact@v6
         with:
           name: zDevDbgSyms-${{ runner.os }}-${{ env.CI_VERSION }}
           path: |
-            build/installer-*/*.dsym/*
             build/symbols-*/*.pdb
           if-no-files-found: error
