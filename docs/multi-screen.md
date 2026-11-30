@@ -44,6 +44,11 @@ in the order you want, the first one shows the main app.
   per device with the `dd_virtual_display_scale` override under Devices, or in
   Windows display settings while it streams (Vibepollo keeps that choice).
 
+- **Wait before each further screen** (default 8 s): screens start one after
+  another with this pause. Vibepollo sets up one stream at a time and answers
+  others with "Another stream operation is still running" (503); Moonlight
+  also retries that answer on its own for up to 45 seconds.
+
 **Start** runs `moonlight multi` in the background.
 
 ## Setup from the command line
@@ -87,7 +92,7 @@ Recommended host settings:
 | `--monitor-app <name>` | App on further screens. Default: `Remote Monitor`. |
 | `--profile-dir <dir>` | Where client identities live. Default: the app data directory + `/multiscreen`. |
 | `--pair`, `--pin <pin>` | Pair every identity, then exit. |
-| `--delay <s>` | Seconds before the monitor streams start. Default: 3. |
+| `--delay <s>` | Seconds to wait before each further screen starts. Default: 8. |
 | `--keep-monitors` | Keep monitor streams when the main stream ends. |
 | `--resolutions native,2560x1440` | Resolution per screen. Default: `native` (the screen's own). |
 | `--fps native,120` | Frame rate per screen. Default: `native` (the screen's refresh rate). |

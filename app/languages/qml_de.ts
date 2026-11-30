@@ -1362,6 +1362,21 @@
     <name>MultiScreenDialog</name>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Wait before each further screen</source>
+        <translation>Wartezeit vor jedem weiteren Bildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Vibepollo starts one stream at a time. Raise this if a screen reports &quot;Another stream operation is still running&quot;. Moonlight also retries on its own for up to 45 seconds.</source>
+        <translation>Vibepollo startet immer nur einen Stream gleichzeitig. Erhöhe den Wert, wenn ein Bildschirm „Another stream operation is still running“ meldet. Moonlight versucht es außerdem bis zu 45 Sekunden lang selbst erneut.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
         <source>Stream on multiple screens</source>
         <translation>Auf mehreren Bildschirmen streamen</translation>
     </message>

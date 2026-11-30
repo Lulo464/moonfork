@@ -25,6 +25,7 @@ NavigableDialog {
     property string mainApp: "Desktop"
     property string monitorApp: "Remote Monitor"
     property bool keepMonitors: false
+    property int startDelay: 8
     property string errorText
 
     readonly property var screens: MultiScreen.screens
@@ -55,6 +56,7 @@ NavigableDialog {
         mainApp = selection.mainApp
         monitorApp = selection.monitorApp
         keepMonitors = selection.keepMonitors
+        startDelay = selection.startDelay
         errorText = ""
         open()
         refresh()
@@ -66,7 +68,8 @@ NavigableDialog {
 
     function currentSelection() {
         return { "screens": selected, "resolutions": resolutions, "fps": fps,
-                 "mainApp": mainApp, "monitorApp": monitorApp, "keepMonitors": keepMonitors }
+                 "mainApp": mainApp, "monitorApp": monitorApp, "keepMonitors": keepMonitors,
+                 "startDelay": startDelay }
     }
 
     function save() {
@@ -400,6 +403,34 @@ NavigableDialog {
                     placeholderText: "Desktop"
                     onEditingFinished: {
                         dialog.mainApp = text.length ? text : "Desktop"
+                        dialog.save()
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Style.px(12, dialog.hostWindow)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    ConsoleText { text: qsTr("Wait before each further screen") }
+                    ConsoleText {
+                        Layout.fillWidth: true
+                        role: "caption"
+                        wrapMode: Text.Wrap
+                        text: qsTr("Vibepollo starts one stream at a time. Raise this if a screen reports \"Another stream operation is still running\". Moonlight also retries on its own for up to 45 seconds.")
+                    }
+                }
+                ConsoleSpinBox {
+                    from: 0
+                    to: 120
+                    editable: true
+                    value: dialog.startDelay
+                    textFromValue: function(value) { return qsTr("%1 s").arg(value) }
+                    valueFromText: function(text) { return parseInt(text) || 0 }
+                    onValueModified: {
+                        dialog.startDelay = value
                         dialog.save()
                     }
                 }
