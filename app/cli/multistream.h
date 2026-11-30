@@ -29,8 +29,8 @@ struct Options
     // Only pair every slot's identity, then exit.
     bool pairOnly = false;
     QString pin;
-    // Seconds between starting the main stream and the monitor streams.
-    int startDelaySeconds = 3;
+    // Seconds to wait before starting each further screen.
+    int startDelaySeconds = 8;
     // Keep monitor streams running after the main stream ends.
     bool keepMonitors = false;
     // Per slot: "native" (the screen's own size and refresh rate) or a
@@ -72,7 +72,7 @@ private:
     int pairAll();
     QProcess* startSlot(int slot);
     void onChildFinished(int slot, int exitCode);
-    void startMonitors();
+    void startMonitors(int slot);
 
     Options m_Options;
     QList<QProcess*> m_Children;

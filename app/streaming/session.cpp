@@ -2172,25 +2172,42 @@ bool Session::startConnectionAsync()
     QString rtspSessionUrl;
     LaunchWarning::Warning launchWarning;
 
-    try {
-        NvHTTP http(m_Computer);
-        http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
-                      m_Computer->isNvidiaServerSoftware,
-                      m_App.id, &m_StreamConfig,
-                      enableGameOptimizations,
-                      m_Preferences->playAudioOnHost,
-                      m_InputHandler->getAttachedGamepadMask(),
-                      m_InputHandler->getAttachedPlayStationGamepadMask(),
-                      !m_Preferences->multiController,
-                      m_PresentationSettings.enableVrr,
-                      rtspSessionUrl,
-                      launchWarning);
-    } catch (const GfeHttpResponseException& e) {
-        emit displayLaunchError(tr("Host returned error: %1").arg(e.toQString()));
-        return false;
-    } catch (const QtNetworkReplyException& e) {
-        emit displayLaunchError(e.toQString());
-        return false;
+    // Vibepollo handles one stream start at a time and answers 503 "Another
+    // stream operation is still running" meanwhile. Multi-screen streams start
+    // close together, so wait for the other start instead of failing.
+    const int busyRetryLimitMs = 45000;
+    const int busyRetryStepMs = 1500;
+    for (int busyWaitedMs = 0;; busyWaitedMs += busyRetryStepMs) {
+        try {
+            NvHTTP http(m_Computer);
+            http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
+                          m_Computer->isNvidiaServerSoftware,
+                          m_App.id, &m_StreamConfig,
+                          enableGameOptimizations,
+                          m_Preferences->playAudioOnHost,
+                          m_InputHandler->getAttachedGamepadMask(),
+                          m_InputHandler->getAttachedPlayStationGamepadMask(),
+                          !m_Preferences->multiController,
+                          m_PresentationSettings.enableVrr,
+                          rtspSessionUrl,
+                          launchWarning);
+            break;
+        } catch (const GfeHttpResponseException& e) {
+            if (e.getStatusCode() == 503 &&
+                    QString::fromUtf8(e.getStatusMessage()).contains("Another stream operation is still running") &&
+                    busyWaitedMs < busyRetryLimitMs) {
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                            "Host is busy with another stream start; retrying (%d ms waited)",
+                            busyWaitedMs);
+                SDL_Delay(busyRetryStepMs);
+                continue;
+            }
+            emit displayLaunchError(tr("Host returned error: %1").arg(e.toQString()));
+            return false;
+        } catch (const QtNetworkReplyException& e) {
+            emit displayLaunchError(e.toQString());
+            return false;
+        }
     }
 
     QByteArray hostnameStr = m_Computer->activeAddress.address().toUtf8();

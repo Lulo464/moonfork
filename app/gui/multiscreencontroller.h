@@ -31,8 +31,9 @@ public:
     QVariantList screens() const;
 
     // The last choice for a host: {screens: [int], resolutions: [string],
-    // fps: [string], mainApp, monitorApp, keepMonitors}. Per-slot values are
-    // "native" or an explicit value.
+    // fps: [string], mainApp, monitorApp, keepMonitors, startDelay}. Per-slot
+    // values are "native" or an explicit value; startDelay is the number of
+    // seconds before each further screen starts.
     Q_INVOKABLE QVariantMap loadSelection(const QString& hostUuid) const;
     Q_INVOKABLE void saveSelection(const QString& hostUuid, const QVariantMap& selection);
 

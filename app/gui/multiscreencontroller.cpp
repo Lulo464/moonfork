@@ -98,6 +98,7 @@ QVariantMap MultiScreenController::loadSelection(const QString& hostUuid) const
     selection["mainApp"] = settings.value("mainApp", "Desktop").toString();
     selection["monitorApp"] = settings.value("monitorApp", "Remote Monitor").toString();
     selection["keepMonitors"] = settings.value("keepMonitors", false).toBool();
+    selection["startDelay"] = qBound(0, settings.value("startDelay", 8).toInt(), 120);
     return selection;
 }
 
@@ -121,6 +122,7 @@ void MultiScreenController::saveSelection(const QString& hostUuid, const QVarian
     settings.setValue("mainApp", selection.value("mainApp", "Desktop").toString());
     settings.setValue("monitorApp", selection.value("monitorApp", "Remote Monitor").toString());
     settings.setValue("keepMonitors", selection.value("keepMonitors", false).toBool());
+    settings.setValue("startDelay", qBound(0, selection.value("startDelay", 8).toInt(), 120));
 }
 
 QString MultiScreenController::settingsFile(int slot) const
@@ -289,6 +291,7 @@ bool MultiScreenController::start(const QString& hostAddress, const QVariantMap&
         "--app", selection.value("mainApp", "Desktop").toString(),
         "--monitor-app", selection.value("monitorApp", "Remote Monitor").toString(),
     };
+    args << "--delay" << QString::number(qBound(0, selection.value("startDelay", 8).toInt(), 120));
     if (selection.value("keepMonitors").toBool()) {
         args << "--keep-monitors";
     }

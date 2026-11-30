@@ -55,8 +55,8 @@ Options MultiCommandLineParser::parse(const QStringList& args)
     parser.addOption({"profile-dir", "Directory holding one client identity per screen.", "dir"});
     parser.addOption({"pair", "Pair every screen's client identity with the host, then exit."});
     parser.addOption({"pin", "4 digit pairing PIN to use with --pair.", "pin"});
-    parser.addOption({"delay", "Seconds between the main stream and the monitor streams. Default: 3.",
-                      "seconds", "3"});
+    parser.addOption({"delay", "Seconds to wait before starting each further screen. Default: 8.",
+                      "seconds", "8"});
     parser.addOption({"keep-monitors", "Keep monitor streams running when the main stream ends."});
     parser.addOption({"resolutions", "Comma-separated resolution per screen: native or <width>x<height>. "
                                      "Default: native for every screen.", "list"});
@@ -204,8 +204,8 @@ bool Launcher::start()
         return false;
     }
     if (m_Options.screens.size() > 1) {
-        // Let the main session come up before the host adds monitors.
-        QTimer::singleShot(m_Options.startDelaySeconds * 1000, this, &Launcher::startMonitors);
+        // Let each session come up before the host adds the next display.
+        QTimer::singleShot(m_Options.startDelaySeconds * 1000, this, [this] { startMonitors(1); });
     }
     return true;
 }
@@ -239,13 +239,15 @@ int Launcher::pairAll()
     return 0;
 }
 
-void Launcher::startMonitors()
+void Launcher::startMonitors(int slot)
 {
-    if (m_Stopping) {
+    if (m_Stopping || slot >= m_Options.screens.size()) {
         return;
     }
-    for (int slot = 1; slot < m_Options.screens.size(); slot++) {
-        startSlot(slot);
+    startSlot(slot);
+    // One screen after another: the host sets up one stream at a time.
+    if (slot + 1 < m_Options.screens.size()) {
+        QTimer::singleShot(m_Options.startDelaySeconds * 1000, this, [this, slot] { startMonitors(slot + 1); });
     }
 }
 
