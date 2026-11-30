@@ -296,12 +296,14 @@ FocusScope {
             }
 
             // One card per stream.
+            // Keyed by count, not by the list: changing a setting replaces the
+            // list, which would rebuild every card and fold "More settings".
             Repeater {
-                model: page.slots
+                model: page.slots.length
                 delegate: Rectangle {
                     id: card
                     readonly property int slot: index
-                    readonly property var config: modelData
+                    readonly property var config: page.slots[slot] || ({})
                     readonly property var screen: page.screenAt(config.screen)
                     readonly property bool active: page.isRunning(slot)
                     readonly property string pairState: page.slotStates[slot] || ""
