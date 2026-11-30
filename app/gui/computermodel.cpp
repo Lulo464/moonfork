@@ -141,6 +141,22 @@ QString ComputerModel::addressAt(int computerIndex) const
     return {};
 }
 
+QStringList ComputerModel::appNamesAt(int computerIndex) const
+{
+    QStringList names;
+    if (computerIndex < 0 || computerIndex >= m_Computers.count()) return names;
+    NvComputer* computer = m_Computers[computerIndex];
+    QReadLocker lock(&computer->lock);
+    for (const NvApp& app : std::as_const(computer->appList)) {
+        // Vibepollo prefixes control tiles with spaces to sort them first.
+        const QString name = app.name.trimmed();
+        if (!app.hidden && !name.isEmpty() && !names.contains(name, Qt::CaseInsensitive)) {
+            names.append(name);
+        }
+    }
+    return names;
+}
+
 QHash<int, QByteArray> ComputerModel::roleNames() const
 {
     QHash<int, QByteArray> names;

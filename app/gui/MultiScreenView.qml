@@ -17,6 +17,8 @@ FocusScope {
     property string hostUuid
     property string hostName
     property string hostAddress
+    // The host's app names as Moonlight last fetched them (see PcView).
+    property var hostApps: []
 
     // One map per stream, see MultiScreenController::loadSlots().
     property var slots: []
@@ -118,6 +120,25 @@ FocusScope {
         slots = slots.slice(0, slots.length - 1)
         save()
         refresh()
+    }
+
+    // Apps to offer for a stream: Desktop and Remote Monitor first, then the
+    // host's apps without Vibepollo's control tiles, then the current value.
+    function appChoices(current) {
+        var hidden = ["resume", "terminate", "disconnect monitor", "disconnect input"]
+        var list = ["Desktop", "Remote Monitor"]
+        var add = function(name) {
+            if (!name) return
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].toLowerCase() === name.toLowerCase()) return
+            }
+            list.push(name)
+        }
+        for (var i = 0; i < hostApps.length; i++) {
+            if (hidden.indexOf(hostApps[i].toLowerCase()) < 0) add(hostApps[i])
+        }
+        add(current)
+        return list
     }
 
     function screenAt(index) {
@@ -310,6 +331,7 @@ FocusScope {
                     readonly property bool canPair: !active && ["paired", "unpaired", "error"].indexOf(pairState) >= 0
                     property bool confirmRepair: false
                     property bool showAdvanced: false
+                    property bool customApp: false
                     Layout.fillWidth: true
                     implicitHeight: cardColumn.implicitHeight + 2 * Style.px(16, page.Window.window)
                     radius: Style.px(8, page.Window.window)
@@ -374,12 +396,39 @@ FocusScope {
                             enabled: !card.active
 
                             ConsoleText { role: "secondary"; text: qsTr("App") }
-                            ConsoleTextField {
+                            RowLayout {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
-                                text: card.config.app
-                                placeholderText: card.slot === 0 ? "Desktop" : "Remote Monitor"
-                                onEditingFinished: if (text !== card.config.app) page.setSlotValue(card.slot, "app", text)
+                                spacing: Style.px(8, page.Window.window)
+                                readonly property var choices: page.appChoices(card.config.app)
+                                AutoResizingComboBox {
+                                    Layout.fillWidth: true
+                                    // The last entry switches to typing a name.
+                                    model: parent.choices.concat([qsTr("Other…")])
+                                    currentIndex: card.customApp ? parent.choices.length
+                                                                 : Math.max(0, parent.choices.indexOf(card.config.app))
+                                    onActivated: function(i) {
+                                        if (i === parent.choices.length) {
+                                            card.customApp = true
+                                        } else {
+                                            card.customApp = false
+                                            page.setSlotValue(card.slot, "app", parent.choices[i])
+                                        }
+                                    }
+                                }
+                                ConsoleTextField {
+                                    Layout.fillWidth: true
+                                    visible: card.customApp
+                                    text: card.config.app
+                                    placeholderText: qsTr("App name")
+                                    onVisibleChanged: if (visible) forceActiveFocus()
+                                    onEditingFinished: {
+                                        if (text.trim().length && text.trim() !== card.config.app) {
+                                            page.setSlotValue(card.slot, "app", text.trim())
+                                        }
+                                        card.customApp = false
+                                    }
+                                }
                             }
                             ConsoleText { role: "secondary"; text: qsTr("Screen") }
                             AutoResizingComboBox {

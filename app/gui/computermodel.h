@@ -54,6 +54,10 @@ public:
     // processes against it (multi-screen streaming).
     Q_INVOKABLE QString addressAt(int computerIndex) const;
 
+    // Names of the host's apps as Moonlight last fetched them, trimmed and
+    // without hidden ones, for the multi-screen panel's app choice.
+    Q_INVOKABLE QStringList appNamesAt(int computerIndex) const;
+
     QVariantList calibrationHosts() const;
     QStringList hostsMissingCalibrationProtocol() const;
 
