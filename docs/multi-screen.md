@@ -15,6 +15,9 @@ makes Vibepollo add a virtual display that extends the host desktop.
   Identities belong to positions in `--screens`, not to screen numbers, so
   moving a stream to another screen needs no new pairing.
 - `--screen N` places a stream window on screen `N` of `moonlight screens`.
+- `moonlight list` exits with 2 when the host does not accept the pairing and
+  with 3 when the host is unreachable, which the dialog uses for its live
+  pairing check.
 - Windows open borderless with absolute mouse mode, so the cursor moves
   between screens. Pass `--display-mode` or `--no-absolute-mouse` after `--`
   to change this.
@@ -23,9 +26,25 @@ makes Vibepollo add a virtual display that extends the host desktop.
 
 Right-click a paired host (or open its options) and choose **Stream on
 Multiple Screens**. The dialog shows the client's screens to scale: click them
-in the order you want, the first one shows the main app. Every screen needs
-its own pairing once (**Pair**; Moonlight then shows the PIN to enter in the
-Vibepollo web interface). **Start** runs `moonlight multi` in the background.
+in the order you want, the first one shows the main app.
+
+- **Pairing state** is asked from the host live (the same request a stream
+  makes), so a screen the host no longer accepts shows *Not paired*.
+  **Check again** repeats the query.
+- **Pair** pairs a screen that has no pairing yet; Moonlight then shows the PIN
+  to enter in the Vibepollo web interface. **Pair again** (click twice) throws
+  the screen's client identity away and pairs a new one: use it when the host
+  has lost the pairing. Remove the old entry in Vibepollo under Devices.
+- Every screen pairs under its own name, `<computer> screen <n>`, so the
+  screens are separate entries in Vibepollo's device list.
+- **Resolution** and **Frame rate** are set per screen. *Like this screen*
+  (the default) asks for the screen's own size and refresh rate, so the host
+  creates a matching virtual display.
+- **Scaling** (Windows DPI) of a screen's virtual display is set on the host:
+  per device with the `dd_virtual_display_scale` override under Devices, or in
+  Windows display settings while it streams (Vibepollo keeps that choice).
+
+**Start** runs `moonlight multi` in the background.
 
 ## Setup from the command line
 
@@ -70,6 +89,8 @@ Recommended host settings:
 | `--pair`, `--pin <pin>` | Pair every identity, then exit. |
 | `--delay <s>` | Seconds before the monitor streams start. Default: 3. |
 | `--keep-monitors` | Keep monitor streams when the main stream ends. |
+| `--resolutions native,2560x1440` | Resolution per screen. Default: `native` (the screen's own). |
+| `--fps native,120` | Frame rate per screen. Default: `native` (the screen's refresh rate). |
 
 `--config-dir <dir>` (or `MOONLIGHT_CONFIG_DIR`) also works on its own with
 every Moonlight command: it keeps settings, the pairing identity and caches in

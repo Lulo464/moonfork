@@ -33,6 +33,10 @@ struct Options
     int startDelaySeconds = 3;
     // Keep monitor streams running after the main stream ends.
     bool keepMonitors = false;
+    // Per slot: "native" (the screen's own size and refresh rate) or a
+    // value. Missing entries count as "native".
+    QStringList resolutions;
+    QStringList fps;
     // Passed on to every `moonlight stream` child.
     QStringList streamArgs;
 };

@@ -1377,6 +1377,56 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Like this screen (%1×%2)</source>
+        <translation>Wie dieser Bildschirm (%1×%2)</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Like this screen</source>
+        <translation>Wie dieser Bildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Like this screen (%1 Hz)</source>
+        <translation>Wie dieser Bildschirm (%1 Hz)</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>%1 FPS</source>
+        <translation>%1 FPS</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Checking…</source>
+        <translation>Wird geprüft…</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Pairing…</source>
+        <translation>Wird gekoppelt…</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Paired</source>
+        <translation>Gekoppelt</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Not paired</source>
+        <translation>Nicht gekoppelt</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Host not reachable</source>
+        <translation>Host nicht erreichbar</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Check failed</source>
+        <translation>Prüfung fehlgeschlagen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
         <source>Choose the screens for %1 in the order you want them. The first screen shows %2, every further screen becomes an extra display on the host.</source>
         <translation>Wähle die Bildschirme für %1 in der gewünschten Reihenfolge. Der erste Bildschirm zeigt %2, jeder weitere wird ein zusätzlicher Bildschirm auf dem Host.</translation>
     </message>
@@ -1397,18 +1447,13 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
-        <source>Pairing…</source>
-        <translation>Wird gekoppelt…</translation>
+        <source>%1 of %2 screens paired with the host</source>
+        <translation>%1 von %2 Bildschirmen mit dem Host gekoppelt</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
-        <source>Paired</source>
-        <translation>Gekoppelt</translation>
-    </message>
-    <message>
-        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
-        <source>Not paired</source>
-        <translation>Nicht gekoppelt</translation>
+        <source>Check again</source>
+        <translation>Erneut prüfen</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
@@ -1417,8 +1462,33 @@
     </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Really pair again?</source>
+        <translation>Wirklich neu koppeln?</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Pair again</source>
+        <translation>Neu koppeln</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
         <source>Make main</source>
         <translation>Als Hauptbildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Frame rate</source>
+        <translation>Bildrate</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>This screen gets a new client identity and pairs again. Remove the old &quot;%1&quot; entry in Vibepollo under Devices afterwards.</source>
+        <translation>Dieser Bildschirm bekommt eine neue Client-Identität und wird neu gekoppelt. Entferne danach den alten Eintrag „%1“ in Vibepollo unter Devices.</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
@@ -1434,6 +1504,11 @@
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
         <source>Keep extra screens running when screen 1 ends</source>
         <translation>Weitere Bildschirme offen lassen, wenn Bildschirm 1 endet</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenDialog.qml" line="0"/>
+        <source>Scaling: each screen is its own device in Vibepollo (named as shown above). Set its scale under Devices with the dd_virtual_display_scale override, or in Windows display settings while it streams; Vibepollo keeps the choice.</source>
+        <translation>Skalierung: Jeder Bildschirm ist in Vibepollo ein eigenes Gerät (Name wie oben angezeigt). Stelle seine Skalierung unter Devices mit der Einstellung dd_virtual_display_scale ein oder während des Streams in den Windows-Anzeigeeinstellungen; Vibepollo merkt sich die Wahl.</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenDialog.qml" line="0"/>
@@ -1470,6 +1545,11 @@
         <location filename="../gui/multiscreencontroller.cpp" line="0"/>
         <source>Moonlight could not start the streams.</source>
         <translation>Moonlight konnte die Streams nicht starten.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>%1 screen %2</source>
+        <translation>%1 Bildschirm %2</translation>
     </message>
 </context>
 </TS>
