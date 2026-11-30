@@ -2202,6 +2202,16 @@ bool Session::startConnectionAsync()
                 SDL_Delay(busyRetryStepMs);
                 continue;
             }
+            if (e.getStatusCode() == 409 &&
+                    QString::fromUtf8(e.getStatusMessage()).contains("Remote session action conflicts")) {
+                // Vibepollo gives every client paired after the first one only
+                // view and list rights, so a newly paired multi-screen client
+                // cannot start Remote Monitor until it gets launch rights.
+                emit displayLaunchError(tr("Host returned error: %1").arg(e.toQString()) + "\n\n" +
+                                        tr("This client may not start this app on the host. In the Vibepollo web interface, open Devices, "
+                                           "select this client and allow Launch as well as mouse and keyboard input."));
+                return false;
+            }
             emit displayLaunchError(tr("Host returned error: %1").arg(e.toQString()));
             return false;
         } catch (const QtNetworkReplyException& e) {
