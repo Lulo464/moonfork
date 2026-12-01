@@ -232,7 +232,8 @@ public:
 
     QString generatePinString();
 
-    void pairHost(NvComputer* computer, QString pin);
+    // otpPassphrase: see NvPairingManager::pair().
+    void pairHost(NvComputer* computer, QString pin, QString otpPassphrase = QString());
 
     void quitRunningApp(NvComputer* computer);
 

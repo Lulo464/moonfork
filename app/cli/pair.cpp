@@ -75,7 +75,12 @@ public:
         // Occurs when searched computer is found
         case Event::ComputerFound:
             if (m_State == StateSeekComputer) {
-                if (event.computer->pairState == NvComputer::PS_PAIRED) {
+                if (event.computer->pairState == NvComputer::PS_PAIRED && !m_OtpPassphrase.isEmpty()) {
+                    // Nothing left to do for an automatic pairing.
+                    m_State = StateComplete;
+                    emit q->alreadyPaired();
+                }
+                else if (event.computer->pairState == NvComputer::PS_PAIRED) {
                     m_State = StateFailure;
                     QString msg = QObject::tr("%1 is already paired").arg(event.computer->name);
                     emit q->failed(msg);
@@ -84,7 +89,7 @@ public:
                     Q_ASSERT(!m_PredefinedPin.isEmpty());
 
                     m_State = StatePairing;
-                    m_ComputerManager->pairHost(event.computer, m_PredefinedPin);
+                    m_ComputerManager->pairHost(event.computer, m_PredefinedPin, m_OtpPassphrase);
                     emit q->pairing(event.computer->name, m_PredefinedPin);
                 }
             }
@@ -115,6 +120,7 @@ public:
     Launcher *q_ptr;
     QString m_ComputerName;
     QString m_PredefinedPin;
+    QString m_OtpPassphrase;
     ComputerManager *m_ComputerManager;
     ComputerSeeker *m_ComputerSeeker;
     NvComputer *m_Computer;
@@ -122,13 +128,14 @@ public:
     QTimer *m_TimeoutTimer;
 };
 
-Launcher::Launcher(QString computer, QString predefinedPin, QObject *parent)
+Launcher::Launcher(QString computer, QString predefinedPin, QString otpPassphrase, QObject *parent)
     : QObject(parent),
       m_DPtr(new LauncherPrivate(this))
 {
     Q_D(Launcher);
     d->m_ComputerName = computer;
     d->m_PredefinedPin = predefinedPin;
+    d->m_OtpPassphrase = otpPassphrase;
     d->m_State = StateInit;
     d->m_TimeoutTimer = new QTimer(this);
     d->m_TimeoutTimer->setSingleShot(true);

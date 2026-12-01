@@ -1372,6 +1372,94 @@
     <name>MultiScreenController</name>
     <message>
         <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Could not wait for the sign-in: %1</source>
+        <translation>Konnte nicht auf die Anmeldung warten: %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>The sign-in in the browser did not finish in time.</source>
+        <translation>Die Anmeldung im Browser wurde nicht rechtzeitig abgeschlossen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Sign in in the browser window…</source>
+        <translation>Melde dich im Browserfenster an …</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Could not open the browser for %1</source>
+        <translation>Der Browser für %1 konnte nicht geöffnet werden</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Sign-in failed: %1</source>
+        <translation>Anmeldung fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Signed in. Moonlight pairs your streams now; you can close this tab.</source>
+        <translation>Angemeldet. Moonlight koppelt jetzt deine Streams; du kannst diesen Tab schließen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>This link is not valid (any more).</source>
+        <translation>Dieser Link ist (nicht mehr) gültig.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Pairing stream %1…</source>
+        <translation>Kopple Stream %1 …</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>The pairing service refused stream %1: %2</source>
+        <translation>Der Kopplungsdienst hat Stream %1 abgelehnt: %2</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>The pairing service sent no one-time PIN.</source>
+        <translation>Der Kopplungsdienst hat keine Einmal-PIN geschickt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Stream %1 could not pair.</source>
+        <translation>Stream %1 konnte nicht gekoppelt werden.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Stream %1 could not pair: %2</source>
+        <translation>Stream %1 konnte nicht gekoppelt werden: %2</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Giving stream %1 its permissions…</source>
+        <translation>Stream %1 bekommt seine Rechte …</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Stream %1 is paired, but its permissions could not be set: %2. Give it Launch and input under Devices in Vibepollo.</source>
+        <translation>Stream %1 ist gekoppelt, aber seine Rechte konnten nicht gesetzt werden: %2. Gib ihm in Vibepollo unter Devices „Launch“ und Eingaberechte.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Canceled</source>
+        <translation>Abgebrochen</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Every stream is paired already.</source>
+        <translation>Alle Streams sind schon gekoppelt.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>%n stream(s) paired.</source>
+        <translation>
+            <numerusform>%n Stream gekoppelt.</numerusform>
+            <numerusform>%n Streams gekoppelt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
         <source>This Moonlight's pairing</source>
         <translation>Kopplung dieses Moonlight</translation>
     </message>
@@ -1393,6 +1481,31 @@
 </context>
 <context>
     <name>MultiScreenView</name>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Pair automatically</source>
+        <translation>Automatisch koppeln</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Sign in once in the browser; every stream that is not paired yet pairs and gets its permissions</source>
+        <translation>Einmal im Browser anmelden; jeder noch nicht gekoppelte Stream wird gekoppelt und bekommt seine Rechte</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>e.g. http://10.8.0.2:47900</source>
+        <translation>z. B. http://10.8.0.2:47900</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Enter the address of the pairing service, e.g. http://10.8.0.2:47900</source>
+        <translation>Gib die Adresse des Kopplungsdienstes ein, z. B. http://10.8.0.2:47900</translation>
+    </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Multi-screen</source>

@@ -216,7 +216,8 @@ NvPairingManager::saltPin(const QByteArray& salt, QString pin)
 }
 
 NvPairingManager::PairState
-NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverCert)
+NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverCert,
+                       const QString& otpPassphrase)
 {
     int serverMajorVersion = NvHTTP::parseQuad(appVersion).at(0);
     qInfo() << "Pairing with server generation:" << serverMajorVersion;
@@ -242,10 +243,19 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     QByteArray aesKey = QCryptographicHash::hash(saltedPin, hashAlgo).constData();
     aesKey.truncate(16);
 
+    QString getCertArgs = "devicename=" + pairingDeviceName() + "&updateState=1&phrase=getservercert&salt=" +
+                          salt.toHex() + "&clientcert=" + IdentityManager::get()->getCertificate().toHex();
+    if (!otpPassphrase.isEmpty()) {
+        // The host compares HEX(SHA256(pin + salt as sent + passphrase)), in
+        // upper case, and answers at once instead of waiting for a typed PIN.
+        const QByteArray otpAuth = QCryptographicHash::hash(pin.toUtf8() + salt.toHex() + otpPassphrase.toUtf8(),
+                                                            QCryptographicHash::Sha256).toHex().toUpper();
+        getCertArgs += "&otpauth=" + QString::fromLatin1(otpAuth);
+    }
+
     QString getCert = m_Http.openConnectionToString(m_Http.m_BaseUrlHttp,
                                                     "pair",
-                                                    "devicename=" + pairingDeviceName() + "&updateState=1&phrase=getservercert&salt=" +
-                                                    salt.toHex() + "&clientcert=" + IdentityManager::get()->getCertificate().toHex(),
+                                                    getCertArgs,
                                                     0);
     NvHTTP::verifyResponseStatus(getCert);
     if (NvHTTP::getXmlString(getCert, "paired") != "1")

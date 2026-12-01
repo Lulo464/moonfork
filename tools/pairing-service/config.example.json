@@ -1,0 +1,25 @@
+{
+  "listen": "10.8.0.2:47900",
+  "public_url": "http://10.8.0.2:47900",
+  "tls_cert": "",
+  "tls_key": "",
+
+  "oidc": {
+    "issuer": "https://id.example.com",
+    "client_id": "paste the client ID from Pocket ID",
+    "client_secret": "",
+    "allowed_groups": ["streaming"],
+    "allowed_emails": [],
+    "allowed_subjects": []
+  },
+
+  "vibepollo": {
+    "url": "https://localhost:47990",
+    "token": "paste a Vibepollo API token",
+    "username": "",
+    "password": "",
+    "cert_sha256": ""
+  },
+
+  "permissions": ["list", "view", "launch", "controller", "touch", "pen", "mouse", "keyboard"]
+}

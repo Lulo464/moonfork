@@ -53,9 +53,10 @@ and its settings in four tabs. Changes apply the next time the stream starts.
   pacing, VRR.
 - **Sound & input**: sound, audio channels, system key combos, multiple
   controllers, performance overlay.
-- **Pairing**: live pairing state and **Check again**, **Pair** / **Pair
-  again** (further streams only), **All Moonlight settings** for every other
-  setting, and notes on Vibepollo permissions and scaling.
+- **Pairing**: live pairing state and **Check again**, **Pair
+  automatically** (see below), **Pair** / **Pair again** (further streams
+  only), **All Moonlight settings** for every other setting, and notes on
+  Vibepollo permissions and scaling.
 
 *Settings* / *From this stream's settings* leaves a value to the stream's own
 Moonlight settings. Every stream pairs under its own name,
@@ -68,11 +69,29 @@ Under the hood each stream runs `moonlight [--config-dir <identity>] stream …`
 with `--control-file`, a small INI file (`muted=true|false`) the panel writes
 and the stream reads twice a second.
 
+## Automatic pairing
+
+With the pairing service (`tools/pairing-service`, see its README) running
+next to Vibepollo, nobody needs to read or type a PIN:
+
+1. Enter the service's address under **Pairing → Pair automatically**, for
+   example `http://10.8.0.2:47900`, and click the button.
+2. Sign in in the browser (OpenID Connect, e.g. Pocket ID).
+3. Moonlight pairs every stream that is not paired yet, one after another,
+   with a one-time PIN from Vibepollo; the service gives each new device its
+   permissions (Launch, mouse, keyboard, …).
+
+Pairing with a one-time PIN also works by hand:
+`MOONLIGHT_OTP_PASSPHRASE=<passphrase> moonlight pair <host> --pin <otp>`
+pairs without a window and exits with 0 (paired), 1 (failed) or 4 (paired
+before).
+
 ## Building a release
 
 The **Windows Release** workflow (Actions → Windows Release → Run workflow)
-builds Windows x64 and publishes `MoonlightSetup-<version>.exe` and
-`MoonlightPortable-x64-<version>.zip` as a GitHub release tagged
+builds Windows x64 and publishes `MoonlightSetup-<version>.exe`,
+`MoonlightPortable-x64-<version>.zip` and
+`MoonlightPairingService-<version>.zip` as a GitHub release tagged
 `v<version>`, with notes generated from the commits since the previous
 release. Running it again with the same version replaces the files of that
 release. **Build - Windows** still builds without publishing.

@@ -1,12 +1,17 @@
 #pragma once
 
 #include <QList>
+
+#include <functional>
 #include <QObject>
 #include <QVariantList>
 #include <QStringList>
 #include <QVariantMap>
 
+class QNetworkAccessManager;
 class QProcess;
+class QTcpServer;
+class QTimer;
 
 // Backs the multi-screen panel (MultiScreenView.qml). Every stream ("slot")
 // runs as its own `moonlight stream` process, because moonlight-common-c
@@ -27,12 +32,17 @@ class MultiScreenController : public QObject
     Q_PROPERTY(QVariantList slotStates READ slotStates NOTIFY slotStatesChanged)
     // Per slot: whether its stream process runs.
     Q_PROPERTY(QVariantList runningSlots READ runningSlots NOTIFY runningSlotsChanged)
+    // Whether automatic pairing (autoPair) runs, and what it does right now.
+    Q_PROPERTY(bool autoPairing READ autoPairing NOTIFY autoPairChanged)
+    Q_PROPERTY(QString autoPairStatus READ autoPairStatus NOTIFY autoPairChanged)
 
 public:
     explicit MultiScreenController(QObject* parent = nullptr);
     ~MultiScreenController() override;
 
     int pairingSlot() const { return m_PairingSlot; }
+    bool autoPairing() const { return m_AutoPair.active; }
+    QString autoPairStatus() const { return m_AutoPair.status; }
     QVariantList slotStates() const { return m_SlotStates; }
     QVariantList runningSlots() const;
 
@@ -66,6 +76,18 @@ public:
     // Throws the slot's identity away and pairs a new one.
     Q_INVOKABLE bool repairSlot(const QString& hostAddress, int slot);
 
+    // Automatic pairing through the pairing service (tools/pairing-service):
+    // the user signs in once in the browser (OIDC, e.g. Pocket ID), the
+    // service gets a one-time PIN from Vibepollo per identity and gives the
+    // new device its permissions. Pairs every slot below slotCount that is
+    // not paired yet. Progress: autoPairStatus; the end: autoPairFinished.
+    Q_INVOKABLE bool autoPair(const QString& hostAddress, const QString& serviceUrl,
+                              const QString& hostName, int slotCount);
+    Q_INVOKABLE void cancelAutoPair();
+    // The pairing service URL stored for a host, or the last one used.
+    Q_INVOKABLE QString pairServiceUrl(const QString& hostUuid) const;
+    Q_INVOKABLE void setPairServiceUrl(const QString& hostUuid, const QString& url);
+
     Q_INVOKABLE bool startStream(const QString& hostAddress, int slot, const QVariantMap& config);
     Q_INVOKABLE void stopStream(int slot);
     Q_INVOKABLE void stopAll();
@@ -87,8 +109,33 @@ signals:
     void runningSlotsChanged();
     void streamFinished(int slot, int exitCode);
     void streamFailed(int slot, const QString& message);
+    void autoPairChanged();
+    // error is empty on success.
+    void autoPairFinished(const QString& error);
 
 private:
+    struct AutoPair {
+        bool active = false;
+        QString status;
+        QString serviceUrl;
+        QString hostAddress;
+        QString hostName;
+        QString loginState;
+        QString token;
+        QString pairingId;
+        QList<int> queue;
+        int paired = 0;
+    };
+
+    void setAutoPairStatus(const QString& status);
+    void finishAutoPair(const QString& error);
+    void onLoginConnection();
+    void autoPairNext();
+    void autoPairFinishSlot(int slot);
+    // POSTs JSON to the pairing service with the session token.
+    void servicePost(const QString& path, const QVariantMap& body,
+                     const std::function<void(const QVariantMap&, const QString&)>& done);
+
     void setSlotState(int slot, const QString& state);
     QString slotDir(int slot) const;
     QString settingsFile(int slot) const;
@@ -104,4 +151,9 @@ private:
     int m_CheckGeneration = 0;
     QList<QProcess*> m_CheckProcesses;
     QList<QProcess*> m_Streams;
+
+    AutoPair m_AutoPair;
+    QTcpServer* m_LoginServer = nullptr;
+    QTimer* m_LoginTimer = nullptr;
+    QNetworkAccessManager* m_Network = nullptr;
 };

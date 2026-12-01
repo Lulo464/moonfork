@@ -21,8 +21,12 @@ public:
 
     ~NvPairingManager();
 
+    // With otpPassphrase, pin is a one-time PIN the host made through its
+    // /api/otp endpoint (Vibepollo/Apollo): the host then pairs without
+    // anyone typing the PIN.
     PairState
-    pair(QString appVersion, QString pin, QSslCertificate& serverCert);
+    pair(QString appVersion, QString pin, QSslCertificate& serverCert,
+         const QString& otpPassphrase = QString());
 
 private:
     QByteArray
