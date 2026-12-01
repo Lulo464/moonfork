@@ -13,6 +13,16 @@ anyone reading or typing a PIN:
 3. The service then finds the new device in Vibepollo and gives it the
    configured permissions (Launch, mouse, keyboard, …), so streams do not fail
    with error 409.
+4. Last, Moonlight sends where its screens sit relative to each other, and
+   the service stores that as Vibepollo's display arrangement (Devices →
+   Arrange client displays). **Arrange displays** in the panel does only
+   this step, for example after moving a stream to another screen.
+
+The service's address defaults to the host itself on port 47900, so with
+the service on the Vibepollo PC there is nothing to type. Opening that
+address in a browser shows a status page: whether the OIDC provider and
+Vibepollo answer, how to pair, the redirect URI to register and the latest
+pairings.
 
 The Vibepollo credentials stay in this service's configuration; Moonlight
 only ever sees a one-time PIN that is valid for three minutes.
@@ -75,6 +85,7 @@ and create a token with only these routes:
 - `/api/otp`: POST
 - `/api/clients/list`: GET
 - `/api/clients/update`: POST
+- `/api/clients/display-layout`: GET and PUT (for arranging displays)
 
 ## Endpoints
 
@@ -84,6 +95,8 @@ and create a token with only these routes:
 | `POST /api/pair/start` `{"device_name"}` | Makes a one-time PIN: `{"pairing_id", "pin", "passphrase", "expires_in"}`. One pairing at a time. |
 | `POST /api/pair/finish` `{"pairing_id"}` | Finds the newly paired device and sets its permissions. |
 | `POST /api/pair/cancel` `{"pairing_id"}` | Drops an unused one-time PIN. |
+| `POST /api/layout` `{"devices": [{"uuid", "name"}], "placements": [{"device", "anchor", "edge", "alignment"}]}` | Places each stream's display next to another (`edge`: left, right, above, below; `alignment`: start, center, end). Devices are found by UUID, else by name; placements of other devices stay. Answers the devices' UUIDs. |
+| `GET /` | Status page. |
 
 The `/api` endpoints need `Authorization: Bearer <token>` from the sign-in;
 the token is valid for 15 minutes.

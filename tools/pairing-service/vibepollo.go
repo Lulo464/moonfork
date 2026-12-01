@@ -159,3 +159,22 @@ func clientName(device map[string]any) string {
 	value, _ := device["name"].(string)
 	return value
 }
+
+// DisplayLayout is Vibepollo's arrangement of client displays (Devices →
+// Arrange client displays): {"version": 1, "placements": {uuid: {...}}}.
+func (v *Vibepollo) DisplayLayout() (map[string]any, error) {
+	var answer struct {
+		Layout map[string]any `json:"layout"`
+	}
+	if err := v.call(http.MethodGet, "/api/clients/display-layout", nil, &answer); err != nil {
+		return nil, err
+	}
+	if answer.Layout == nil {
+		answer.Layout = map[string]any{}
+	}
+	return answer.Layout, nil
+}
+
+func (v *Vibepollo) SetDisplayLayout(layout map[string]any) error {
+	return v.call(http.MethodPut, "/api/clients/display-layout", layout, nil)
+}

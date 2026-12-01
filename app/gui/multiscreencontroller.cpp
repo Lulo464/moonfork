@@ -3,6 +3,7 @@
 #include "cli/multistream.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -22,6 +23,8 @@
 #include <QTcpSocket>
 #include <QTimer>
 #include <QUrlQuery>
+
+#include <limits>
 
 #define SER_MULTISCREEN "multiscreen"
 
@@ -502,6 +505,10 @@ bool MultiScreenController::openSlotSettings(int slot)
 namespace {
 // How long the browser sign-in may take.
 constexpr int LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
+// The service keeps a sign-in for 15 minutes; reuse it a little shorter.
+constexpr qint64 SESSION_REUSE_MS = 14 * 60 * 1000;
+// The pairing service's default port.
+constexpr int PAIR_SERVICE_PORT = 47900;
 
 QString randomHex(int bytes)
 {
@@ -520,14 +527,126 @@ QString trimmedServiceUrl(QString url)
     }
     return url;
 }
+
+// Where a slot's stream window goes on this client.
+QRect slotScreenRect(const QVariantMap& config)
+{
+    const QList<QScreen*> screens = QGuiApplication::screens();
+    const int index = config.value("screen", -1).toInt();
+    QScreen* screen = index >= 0 && index < screens.size() ? screens.at(index) : QGuiApplication::primaryScreen();
+    if (screen == nullptr) {
+        return {};
+    }
+    // Physical pixels: the host's displays use the streams' pixel sizes.
+    const QRect logical = screen->geometry();
+    const qreal ratio = screen->devicePixelRatio();
+    return QRect(qRound(logical.x() * ratio), qRound(logical.y() * ratio),
+                 qRound(logical.width() * ratio), qRound(logical.height() * ratio));
 }
 
-QString MultiScreenController::pairServiceUrl(const QString& hostUuid) const
+struct Placement {
+    int slot;
+    int anchor;
+    QString edge;
+    QString alignment;
+};
+
+// Places every further slot next to an already placed one, the nearest
+// first, starting from slot 0: on which side of it (edge) and how its edges
+// line up (alignment), as Vibepollo's display layout describes it.
+QList<Placement> computePlacements(const QVariantList& slotList)
+{
+    QList<QRect> rects;
+    for (const QVariant& config : slotList) {
+        rects.append(slotScreenRect(config.toMap()));
+    }
+
+    QList<int> placed {0};
+    QList<int> open;
+    for (int slot = 1; slot < rects.size(); slot++) {
+        if (!rects.at(slot).isEmpty()) {
+            open.append(slot);
+        }
+    }
+
+    QList<Placement> result;
+    while (!open.isEmpty()) {
+        Placement best {-1, -1, QString(), QString()};
+        qint64 bestDistance = std::numeric_limits<qint64>::max();
+        for (int slot : std::as_const(open)) {
+            const QRect r = rects.at(slot);
+            for (int anchor : std::as_const(placed)) {
+                const QRect a = rects.at(anchor);
+                if (a.isEmpty()) {
+                    continue;
+                }
+                // Gap between the rectangles on each side; the side with the
+                // smallest non-negative gap wins (negative: they overlap).
+                struct Side { QString edge; qint64 gap; };
+                const QList<Side> sides {
+                    {"right", qint64(r.left()) - (a.left() + a.width())},
+                    {"left", qint64(a.left()) - (r.left() + r.width())},
+                    {"below", qint64(r.top()) - (a.top() + a.height())},
+                    {"above", qint64(a.top()) - (r.top() + r.height())},
+                };
+                QString edge;
+                qint64 gap = std::numeric_limits<qint64>::max();
+                for (const Side& side : sides) {
+                    if (side.gap >= -2 && side.gap < gap) {
+                        edge = side.edge;
+                        gap = std::max<qint64>(side.gap, 0);
+                    }
+                }
+                if (edge.isEmpty()) {
+                    // Same screen as the anchor: put it to the right.
+                    edge = "right";
+                    gap = std::numeric_limits<qint64>::max() / 2;
+                }
+                // Far apart along the other axis counts as farther away.
+                const bool horizontal = edge == "left" || edge == "right";
+                const qint64 offset = horizontal ? qAbs(qint64(r.center().y()) - a.center().y())
+                                                 : qAbs(qint64(r.center().x()) - a.center().x());
+                const qint64 distance = gap * 4 + offset;
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    const int startDiff = horizontal ? qAbs(r.top() - a.top()) : qAbs(r.left() - a.left());
+                    const int endDiff = horizontal ? qAbs((r.top() + r.height()) - (a.top() + a.height()))
+                                                   : qAbs((r.left() + r.width()) - (a.left() + a.width()));
+                    const int centerDiff = horizontal ? qAbs(r.center().y() - a.center().y())
+                                                      : qAbs(r.center().x() - a.center().x());
+                    const QString alignment = startDiff <= endDiff && startDiff <= centerDiff ? "start"
+                                              : endDiff <= centerDiff ? "end" : "center";
+                    best = {slot, anchor, edge, alignment};
+                }
+            }
+        }
+        if (best.slot < 0) {
+            break;
+        }
+        result.append(best);
+        placed.append(best.slot);
+        open.removeAll(best.slot);
+    }
+    return result;
+}
+}
+
+QString MultiScreenController::pairServiceUrl(const QString& hostUuid, const QString& hostAddress) const
 {
     QSettings settings;
     settings.beginGroup(SER_MULTISCREEN);
-    const QString url = settings.value(hostUuid + "/pairService").toString();
-    return url.isEmpty() ? settings.value("lastPairService").toString() : url;
+    const QString stored = settings.value(hostUuid + "/pairService").toString();
+    if (!stored.isEmpty() || hostAddress.isEmpty()) {
+        return stored;
+    }
+    // The service runs next to Vibepollo, so the host's own address is the
+    // natural default.
+    const QUrl address(QStringLiteral("http://") + hostAddress);
+    QUrl url;
+    url.setScheme("http");
+    url.setHost(address.host().isEmpty() ? hostAddress : address.host());
+    url.setPort(PAIR_SERVICE_PORT);
+    return url.toString();
 }
 
 void MultiScreenController::setPairServiceUrl(const QString& hostUuid, const QString& url)
@@ -535,9 +654,20 @@ void MultiScreenController::setPairServiceUrl(const QString& hostUuid, const QSt
     QSettings settings;
     settings.beginGroup(SER_MULTISCREEN);
     settings.setValue(hostUuid + "/pairService", trimmedServiceUrl(url));
-    if (!url.trimmed().isEmpty()) {
-        settings.setValue("lastPairService", trimmedServiceUrl(url));
-    }
+}
+
+QString MultiScreenController::slotDeviceUuid(const QString& hostUuid, int slot) const
+{
+    QSettings settings;
+    settings.beginGroup(SER_MULTISCREEN);
+    return settings.value(QString("%1/deviceUuid%2").arg(hostUuid).arg(slot)).toString();
+}
+
+void MultiScreenController::setSlotDeviceUuid(const QString& hostUuid, int slot, const QString& uuid)
+{
+    QSettings settings;
+    settings.beginGroup(SER_MULTISCREEN);
+    settings.setValue(QString("%1/deviceUuid%2").arg(hostUuid).arg(slot), uuid);
 }
 
 void MultiScreenController::setAutoPairStatus(const QString& status)
@@ -546,8 +676,20 @@ void MultiScreenController::setAutoPairStatus(const QString& status)
     emit autoPairChanged();
 }
 
-bool MultiScreenController::autoPair(const QString& hostAddress, const QString& serviceUrl,
-                                     const QString& hostName, int slotCount)
+bool MultiScreenController::autoPair(const QString& hostAddress, const QString& hostUuid,
+                                     const QString& serviceUrl, const QVariantList& slotList)
+{
+    return startServiceTask(hostAddress, hostUuid, serviceUrl, slotList, true);
+}
+
+bool MultiScreenController::arrangeDisplays(const QString& hostAddress, const QString& hostUuid,
+                                            const QString& serviceUrl, const QVariantList& slotList)
+{
+    return startServiceTask(hostAddress, hostUuid, serviceUrl, slotList, false);
+}
+
+bool MultiScreenController::startServiceTask(const QString& hostAddress, const QString& hostUuid, const QString& serviceUrl,
+                                             const QVariantList& slotList, bool pair)
 {
     const QString url = trimmedServiceUrl(serviceUrl);
     const QUrl parsed(url);
@@ -557,10 +699,12 @@ bool MultiScreenController::autoPair(const QString& hostAddress, const QString& 
     }
 
     QList<int> queue;
-    for (int slot = 0; slot < slotCount; slot++) {
-        const QString state = m_SlotStates.value(slot).toString();
-        if (m_Streams.value(slot) == nullptr && state != "paired" && state != "offline") {
-            queue.append(slot);
+    if (pair) {
+        for (int slot = 0; slot < slotList.size(); slot++) {
+            const QString state = m_SlotStates.value(slot).toString();
+            if (m_Streams.value(slot) == nullptr && state != "paired" && state != "offline") {
+                queue.append(slot);
+            }
         }
     }
 
@@ -568,12 +712,21 @@ bool MultiScreenController::autoPair(const QString& hostAddress, const QString& 
     m_AutoPair.active = true;
     m_AutoPair.serviceUrl = url;
     m_AutoPair.hostAddress = hostAddress;
-    m_AutoPair.hostName = hostName;
+    m_AutoPair.hostUuid = hostUuid;
+    m_AutoPair.slotList = slotList;
     m_AutoPair.queue = queue;
+    // One stream has nothing to arrange.
+    m_AutoPair.arrange = slotList.size() > 1;
 
-    if (queue.isEmpty()) {
-        // Every stream is paired already (or the host cannot be reached).
+    if (queue.isEmpty() && !m_AutoPair.arrange) {
         finishAutoPair(QString());
+        return true;
+    }
+
+    if (m_ServiceTokenUrl == url && !m_ServiceToken.isEmpty() &&
+            QDateTime::currentMSecsSinceEpoch() < m_ServiceTokenExpiry) {
+        m_AutoPair.token = m_ServiceToken;
+        QTimer::singleShot(0, this, &MultiScreenController::autoPairNext);
         return true;
     }
 
@@ -633,6 +786,9 @@ void MultiScreenController::onLoginConnection()
                 }
                 else if (!query.queryItemValue("token").isEmpty()) {
                     m_AutoPair.token = query.queryItemValue("token", QUrl::FullyDecoded);
+                    m_ServiceToken = m_AutoPair.token;
+                    m_ServiceTokenUrl = m_AutoPair.serviceUrl;
+                    m_ServiceTokenExpiry = QDateTime::currentMSecsSinceEpoch() + SESSION_REUSE_MS;
                     accepted = true;
                     pageText = tr("Signed in. Moonlight pairs your streams now; you can close this tab.");
                 }
@@ -668,10 +824,14 @@ void MultiScreenController::servicePost(const QString& path, const QVariantMap& 
     request.setRawHeader("Authorization", "Bearer " + m_AutoPair.token.toUtf8());
     request.setTransferTimeout(30000);
     QNetworkReply* reply = m_Network->post(request, QJsonDocument(QJsonObject::fromVariantMap(body)).toJson(QJsonDocument::Compact));
-    connect(reply, &QNetworkReply::finished, this, [reply, done] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, done] {
         reply->deleteLater();
         const QVariantMap answer = QJsonDocument::fromJson(reply->readAll()).object().toVariantMap();
         if (reply->error() != QNetworkReply::NoError) {
+            if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 401) {
+                // The sign-in ran out: the next attempt signs in again.
+                m_ServiceToken.clear();
+            }
             const QString message = answer.value("error").toString();
             done(answer, message.isEmpty() ? reply->errorString() : message);
             return;
@@ -686,7 +846,12 @@ void MultiScreenController::autoPairNext()
         return;
     }
     if (m_AutoPair.queue.isEmpty()) {
-        finishAutoPair(QString());
+        if (m_AutoPair.arrange) {
+            sendLayout();
+        }
+        else {
+            finishAutoPair(QString());
+        }
         return;
     }
 
@@ -774,7 +939,7 @@ void MultiScreenController::autoPairNext()
 void MultiScreenController::autoPairFinishSlot(int slot)
 {
     setAutoPairStatus(tr("Giving stream %1 its permissions…").arg(slot + 1));
-    servicePost("/api/pair/finish", {{"pairing_id", m_AutoPair.pairingId}}, [this, slot](const QVariantMap&, const QString& error) {
+    servicePost("/api/pair/finish", {{"pairing_id", m_AutoPair.pairingId}}, [this, slot](const QVariantMap& answer, const QString& error) {
         if (!m_AutoPair.active) {
             return;
         }
@@ -784,9 +949,58 @@ void MultiScreenController::autoPairFinishSlot(int slot)
                               "Give it Launch and input under Devices in Vibepollo.").arg(slot + 1).arg(error));
             return;
         }
+        // Remember which host device this identity is, for the display layout.
+        setSlotDeviceUuid(m_AutoPair.hostUuid, slot, answer.value("uuid").toString());
         m_AutoPair.queue.removeFirst();
         m_AutoPair.paired++;
         autoPairNext();
+    });
+}
+
+void MultiScreenController::sendLayout()
+{
+    setAutoPairStatus(tr("Arranging the displays…"));
+
+    // Each stream's device on the host: its UUID when known, else the name
+    // it pairs under (stream 1: this computer's name).
+    QVariantList devices;
+    for (int slot = 0; slot < m_AutoPair.slotList.size(); slot++) {
+        QVariantMap device;
+        device["uuid"] = slotDeviceUuid(m_AutoPair.hostUuid, slot);
+        device["name"] = slot == 0 ? QSysInfo::machineHostName() : deviceName(slot);
+        devices.append(device);
+    }
+    QVariantList placements;
+    for (const Placement& placement : computePlacements(m_AutoPair.slotList)) {
+        placements.append(QVariantMap {
+            {"device", placement.slot},
+            {"anchor", placement.anchor},
+            {"edge", placement.edge},
+            {"alignment", placement.alignment},
+        });
+    }
+    if (placements.isEmpty()) {
+        finishAutoPair(QString());
+        return;
+    }
+
+    servicePost("/api/layout", {{"devices", devices}, {"placements", placements}},
+                [this](const QVariantMap& answer, const QString& error) {
+        if (!m_AutoPair.active) {
+            return;
+        }
+        if (!error.isEmpty()) {
+            finishAutoPair(tr("The displays could not be arranged: %1").arg(error));
+            return;
+        }
+        const QVariantList uuids = answer.value("uuids").toList();
+        for (int slot = 0; slot < uuids.size(); slot++) {
+            if (!uuids.at(slot).toString().isEmpty()) {
+                setSlotDeviceUuid(m_AutoPair.hostUuid, slot, uuids.at(slot).toString());
+            }
+        }
+        m_AutoPair.arranged = true;
+        finishAutoPair(QString());
     });
 }
 
@@ -814,12 +1028,18 @@ void MultiScreenController::finishAutoPair(const QString& error)
         m_LoginServer->deleteLater();
         m_LoginServer = nullptr;
     }
-    if (error.isEmpty()) {
-        m_AutoPair.status = m_AutoPair.paired > 0 ? tr("%n stream(s) paired.", "", m_AutoPair.paired)
-                                                  : tr("Every stream is paired already.");
+    if (!error.isEmpty()) {
+        m_AutoPair.status = error;
+    }
+    else if (m_AutoPair.paired > 0) {
+        m_AutoPair.status = m_AutoPair.arranged
+            ? tr("%n stream(s) paired; displays arranged in Vibepollo.", "", m_AutoPair.paired)
+            : tr("%n stream(s) paired.", "", m_AutoPair.paired);
     }
     else {
-        m_AutoPair.status = error;
+        m_AutoPair.status = m_AutoPair.arranged
+            ? tr("Every stream is paired; displays arranged in Vibepollo.")
+            : tr("Every stream is paired already.");
     }
     emit autoPairChanged();
     emit autoPairFinished(error);

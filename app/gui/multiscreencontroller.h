@@ -79,13 +79,21 @@ public:
     // Automatic pairing through the pairing service (tools/pairing-service):
     // the user signs in once in the browser (OIDC, e.g. Pocket ID), the
     // service gets a one-time PIN from Vibepollo per identity and gives the
-    // new device its permissions. Pairs every slot below slotCount that is
-    // not paired yet. Progress: autoPairStatus; the end: autoPairFinished.
-    Q_INVOKABLE bool autoPair(const QString& hostAddress, const QString& serviceUrl,
-                              const QString& hostName, int slotCount);
+    // new device its permissions. Pairs every slot that is not paired yet,
+    // then sends the display arrangement (see arrangeDisplays). slotList is
+    // the panel's slot configuration. Progress: autoPairStatus; the end:
+    // autoPairFinished.
+    Q_INVOKABLE bool autoPair(const QString& hostAddress, const QString& hostUuid,
+                              const QString& serviceUrl, const QVariantList& slotList);
+    // Tells Vibepollo where each stream's display sits relative to the
+    // others (Devices → Arrange client displays), as the client's screens
+    // are arranged. Signs in first unless a recent sign-in is still valid.
+    Q_INVOKABLE bool arrangeDisplays(const QString& hostAddress, const QString& hostUuid,
+                                     const QString& serviceUrl, const QVariantList& slotList);
     Q_INVOKABLE void cancelAutoPair();
-    // The pairing service URL stored for a host, or the last one used.
-    Q_INVOKABLE QString pairServiceUrl(const QString& hostUuid) const;
+    // The pairing service URL stored for a host; without one, the service on
+    // the host itself: http://<host address>:47900.
+    Q_INVOKABLE QString pairServiceUrl(const QString& hostUuid, const QString& hostAddress) const;
     Q_INVOKABLE void setPairServiceUrl(const QString& hostUuid, const QString& url);
 
     Q_INVOKABLE bool startStream(const QString& hostAddress, int slot, const QVariantMap& config);
@@ -119,19 +127,29 @@ private:
         QString status;
         QString serviceUrl;
         QString hostAddress;
-        QString hostName;
+        QString hostUuid;
+        QVariantList slotList;
         QString loginState;
         QString token;
         QString pairingId;
         QList<int> queue;
+        bool arrange = false;
+        bool arranged = false;
         int paired = 0;
     };
 
+    bool startServiceTask(const QString& hostAddress, const QString& hostUuid, const QString& serviceUrl,
+                          const QVariantList& slotList, bool pair);
     void setAutoPairStatus(const QString& status);
     void finishAutoPair(const QString& error);
     void onLoginConnection();
     void autoPairNext();
     void autoPairFinishSlot(int slot);
+    void sendLayout();
+    // The host's device UUID for a slot's identity, as the pairing service
+    // reported it, or empty.
+    QString slotDeviceUuid(const QString& hostUuid, int slot) const;
+    void setSlotDeviceUuid(const QString& hostUuid, int slot, const QString& uuid);
     // POSTs JSON to the pairing service with the session token.
     void servicePost(const QString& path, const QVariantMap& body,
                      const std::function<void(const QVariantMap&, const QString&)>& done);
@@ -153,6 +171,11 @@ private:
     QList<QProcess*> m_Streams;
 
     AutoPair m_AutoPair;
+    // A sign-in stays usable for a while, so arranging displays after
+    // pairing needs no second sign-in.
+    QString m_ServiceToken;
+    QString m_ServiceTokenUrl;
+    qint64 m_ServiceTokenExpiry = 0;
     QTcpServer* m_LoginServer = nullptr;
     QTimer* m_LoginTimer = nullptr;
     QNetworkAccessManager* m_Network = nullptr;
