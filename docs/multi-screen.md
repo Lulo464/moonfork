@@ -45,6 +45,11 @@ therefore need one extra pairing.
   picture. Each stream opens its own window on its screen. Closing the main
   window ends all streams. Streams after the first start muted.
 - **+ Add stream / Remove last**.
+- **Start all** (top right) starts every stream that does not run yet, one
+  after another: the next one only once the previous shows a picture (the
+  stream reports its first decoded frame in `stream-status.ini` next to its
+  control file). If a stream ends first or shows no picture within 90
+  seconds, the rest is not started. **Stop all** also cancels it.
 
 **Right side**: the selected stream, with sound and Start/Stop in its header
 and its settings in four tabs. Changes apply the next time the stream starts.
@@ -119,13 +124,14 @@ Release versions are `x.y.z` and must grow, starting above 6.2.0 (for
 example 6.3.0): the version becomes the Windows installer version and the
 updater compares it. The workflow refuses anything else.
 
-The **Windows Release** workflow (Actions → Windows Release → Run workflow)
-builds Windows x64 and publishes `MoonlightSetup-<version>.exe`,
-`MoonlightPortable-x64-<version>.zip` and
-`MoonlightPairingService-<version>.zip` as a GitHub release tagged
+The **Release** workflow (Actions → Release → Run workflow) builds Windows
+x64 and Linux x64 and publishes `MoonlightSetup-<version>.exe`,
+`MoonlightPortable-x64-<version>.zip`, `Moonlight-<version>-x86_64.AppImage`
+and `MoonlightPairingService-<version>.zip` as a GitHub release tagged
 `v<version>`, with notes generated from the commits since the previous
 release. Running it again with the same version replaces the files of that
-release. **Build - Windows** still builds without publishing.
+release. **Build - Windows** and **Build - Linux AppImage** still build
+without publishing.
 
 ## Setup from the command line
 

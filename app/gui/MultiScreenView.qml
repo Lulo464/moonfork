@@ -482,11 +482,34 @@ FocusScope {
                 enabled: !page.checking && MultiScreen.pairingSlot < 0
                 onClicked: page.refresh()
             }
+            // One after another, each only once the previous shows a picture.
+            ConsoleButton {
+                text: MultiScreen.startingAll ? qsTr("Cancel start") : qsTr("Start all")
+                enabled: MultiScreen.startingAll || (page.runningCount < page.slots.length && MultiScreen.pairingSlot < 0
+                                                     && !MultiScreen.autoPairing)
+                onClicked: {
+                    if (MultiScreen.startingAll) {
+                        MultiScreen.cancelStartAll()
+                        return
+                    }
+                    page.errorText = ""
+                    MultiScreen.startAll(page.hostAddress, page.slots)
+                }
+            }
             ConsoleButton {
                 text: qsTr("Stop all")
                 enabled: page.runningCount > 0
-                onClicked: MultiScreen.stopAll()
+                onClicked: { MultiScreen.cancelStartAll(); MultiScreen.stopAll() }
             }
+        }
+
+        ConsoleText {
+            Layout.fillWidth: true
+            visible: MultiScreen.startAllStatus.length > 0
+            role: "secondary"
+            color: MultiScreen.startingAll ? Style.text : Style.muted
+            wrapMode: Text.Wrap
+            text: MultiScreen.startAllStatus
         }
 
         ConsoleText {

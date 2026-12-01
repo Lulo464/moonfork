@@ -37,6 +37,8 @@ const (
 var version = "dev"
 
 type login struct {
+	// A sign-in for the status page (cookie) instead of for Moonlight.
+	web            bool
 	clientRedirect string
 	clientState    string
 	nonce          string
@@ -76,6 +78,8 @@ type server struct {
 	events  []event
 	started time.Time
 	state   *State
+	// A newer release of the service, if any.
+	update *releaseInfo
 }
 
 func main() {
@@ -125,17 +129,9 @@ func main() {
 		os.Exit(s.selfCheck())
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", s.handleIndex)
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
-	mux.HandleFunc("GET /login", s.handleLogin)
-	mux.HandleFunc("GET /oidc/callback", s.handleCallback)
-	mux.HandleFunc("POST /api/pair/start", s.withSession(s.handlePairStart))
-	mux.HandleFunc("POST /api/pair/finish", s.withSession(s.handlePairFinish))
-	mux.HandleFunc("POST /api/pair/cancel", s.withSession(s.handlePairCancel))
-	mux.HandleFunc("POST /api/layout", s.withDevice(s.handleLayout))
-	mux.HandleFunc("POST /api/device-token", s.withSession(s.handleDeviceToken))
-	mux.HandleFunc("POST /api/checkin", s.withDevice(s.handleCheckin))
+	mux := s.routes()
+	s.cleanupUpdate()
+	go s.watchUpdates()
 
 	go s.cleanup()
 
@@ -157,6 +153,28 @@ func main() {
 		err = httpServer.ListenAndServe()
 	}
 	log.Fatal(err)
+}
+
+// routes is every endpoint of the service.
+func (s *server) routes() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", s.handleIndex)
+	mux.HandleFunc("GET /status.json", s.handleStatusJSON)
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
+	mux.HandleFunc("GET /login", s.handleLogin)
+	mux.HandleFunc("GET /oidc/callback", s.handleCallback)
+	mux.HandleFunc("POST /api/pair/start", s.withSession(s.handlePairStart))
+	mux.HandleFunc("POST /api/pair/finish", s.withSession(s.handlePairFinish))
+	mux.HandleFunc("POST /api/pair/cancel", s.withSession(s.handlePairCancel))
+	mux.HandleFunc("POST /api/layout", s.withDevice(s.handleLayout))
+	mux.HandleFunc("POST /api/device-token", s.withSession(s.handleDeviceToken))
+	mux.HandleFunc("POST /api/checkin", s.withDevice(s.handleCheckin))
+	// The status page's actions, for a signed-in browser.
+	mux.HandleFunc("POST /web/logout", s.withWeb(s.handleWebLogout))
+	mux.HandleFunc("POST /web/stop-all", s.withWeb(s.handleWebStopAll))
+	mux.HandleFunc("POST /web/fix-settings", s.withWeb(s.handleWebFixSettings))
+	mux.HandleFunc("POST /web/update", s.withWeb(s.handleWebUpdate))
+	return mux
 }
 
 func (s *server) selfCheck() int {
@@ -231,18 +249,23 @@ func validClientRedirect(raw string) bool {
 }
 
 func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	redirect := r.URL.Query().Get("redirect_uri")
-	state := r.URL.Query().Get("state")
-	if !validClientRedirect(redirect) || len(state) < 16 || len(state) > 128 {
-		page(w, r, http.StatusBadRequest, "error", "Ungültige Anfrage", "Invalid request", "Starte die Kopplung in Moonlight.", "Start the pairing from Moonlight.")
-		return
-	}
 	l := &login{
-		clientRedirect: redirect,
-		clientState:    state,
-		nonce:          randomToken(16),
-		verifier:       randomToken(32),
-		created:        time.Now(),
+		nonce:    randomToken(16),
+		verifier: randomToken(32),
+		created:  time.Now(),
+	}
+	if r.URL.Query().Get("web") == "1" {
+		// Sign-in for the status page; it comes back to "/".
+		l.web = true
+	} else {
+		redirect := r.URL.Query().Get("redirect_uri")
+		state := r.URL.Query().Get("state")
+		if !validClientRedirect(redirect) || len(state) < 16 || len(state) > 128 {
+			page(w, r, http.StatusBadRequest, "error", "Ungültige Anfrage", "Invalid request", "Starte die Kopplung in Moonlight.", "Start the pairing from Moonlight.")
+			return
+		}
+		l.clientRedirect = redirect
+		l.clientState = state
 	}
 	key := randomToken(16)
 	target, err := s.oidc.AuthURL(key, l.nonce, l.verifier)
@@ -257,7 +280,16 @@ func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, target, http.StatusFound)
 }
 
-func backToClient(w http.ResponseWriter, r *http.Request, l *login, values url.Values) {
+func (s *server) backToClient(w http.ResponseWriter, r *http.Request, l *login, values url.Values) {
+	if l.web {
+		if token := values.Get("token"); token != "" {
+			s.setWebCookie(w, token)
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		page(w, r, http.StatusForbidden, "error", "Anmeldung fehlgeschlagen", "Sign-in failed", values.Get("error"), values.Get("error"))
+		return
+	}
 	values.Set("state", l.clientState)
 	target, _ := url.Parse(l.clientRedirect)
 	query := target.Query()
@@ -283,19 +315,19 @@ func (s *server) handleCallback(w http.ResponseWriter, r *http.Request) {
 		if d := query.Get("error_description"); d != "" {
 			message += ": " + d
 		}
-		backToClient(w, r, l, url.Values{"error": {message}})
+		s.backToClient(w, r, l, url.Values{"error": {message}})
 		return
 	}
 	identity, err := s.oidc.Exchange(query.Get("code"), l.nonce, l.verifier)
 	if err != nil {
 		s.event(eventError, "Anmeldung fehlgeschlagen", "Sign-in failed", err.Error())
-		backToClient(w, r, l, url.Values{"error": {"sign-in failed"}})
+		s.backToClient(w, r, l, url.Values{"error": {"sign-in failed"}})
 		return
 	}
 	if !s.oidc.Allowed(identity) {
 		log.Printf("sign-in refused: %s (%s) may not pair", identity.Name, identity.Subject)
 		s.event(eventError, "Anmeldung abgelehnt (nicht berechtigt)", "Sign-in refused (not allowed)", "")
-		backToClient(w, r, l, url.Values{"error": {fmt.Sprintf("%s may not pair devices", identity.Name)}})
+		s.backToClient(w, r, l, url.Values{"error": {fmt.Sprintf("%s may not pair devices", identity.Name)}})
 		return
 	}
 	token := randomToken(32)
@@ -304,7 +336,7 @@ func (s *server) handleCallback(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	log.Printf("signed in: %s (%s)", identity.Name, identity.Subject)
 	s.event(eventInfo, "Angemeldet", "Signed in", "")
-	backToClient(w, r, l, url.Values{"token": {token}})
+	s.backToClient(w, r, l, url.Values{"token": {token}})
 }
 
 // ---- Pairing API -----------------------------------------------------------

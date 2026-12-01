@@ -1,11 +1,19 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -22,6 +30,8 @@ type fakeVibepollo struct {
 	updates     []map[string]any
 	layout      map[string]any
 	disconnects []string
+	config      map[string]any
+	patches     []map[string]any
 }
 
 func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
@@ -57,6 +67,29 @@ func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
 		}
 		f.mu.Unlock()
 		json.NewEncoder(w).Encode(map[string]any{"status": true})
+	})
+	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		answer := map[string]any{"status": true, "platform": "windows"}
+		for k, v := range f.config {
+			answer[k] = v
+		}
+		json.NewEncoder(w).Encode(answer)
+	})
+	mux.HandleFunc("PATCH /api/config", func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		json.NewDecoder(r.Body).Decode(&body)
+		f.mu.Lock()
+		f.patches = append(f.patches, body)
+		if f.config == nil {
+			f.config = map[string]any{}
+		}
+		for k, v := range body {
+			f.config[k] = v
+		}
+		f.mu.Unlock()
+		json.NewEncoder(w).Encode(map[string]any{"status": true, "restartRequired": true})
 	})
 	mux.HandleFunc("POST /api/clients/disconnect", func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]string
@@ -145,16 +178,9 @@ func newTestServer(t *testing.T, vp *fakeVibepollo, groups []string) (*httptest.
 		t.Fatal(err)
 	}
 	s := &server{cfg: cfg, vibepollo: vibepollo, perm: perm, logins: map[string]*login{}, sessions: map[string]*session{}, state: state}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /login", s.handleLogin)
-	mux.HandleFunc("GET /oidc/callback", s.handleCallback)
-	mux.HandleFunc("POST /api/pair/start", s.withSession(s.handlePairStart))
-	mux.HandleFunc("POST /api/pair/finish", s.withSession(s.handlePairFinish))
-	mux.HandleFunc("POST /api/pair/cancel", s.withSession(s.handlePairCancel))
-	mux.HandleFunc("POST /api/layout", s.withDevice(s.handleLayout))
-	mux.HandleFunc("POST /api/device-token", s.withSession(s.handleDeviceToken))
-	mux.HandleFunc("POST /api/checkin", s.withDevice(s.handleCheckin))
+	mux := s.routes()
 	srv := httptest.NewServer(mux)
+	cfg.PublicURL = srv.URL
 	s.oidc = newOIDC(cfg.OIDC, srv.URL+"/oidc/callback")
 	return srv, func() { srv.Close(); vpServer.Close(); provider.Close() }
 }
@@ -501,5 +527,172 @@ func TestCheckinBlockedWhileAnotherStreams(t *testing.T) {
 	}
 	if vp.clients[0]["enabled"] != false || len(vp.disconnects) == 0 {
 		t.Fatalf("desk still on: %v %v", vp.clients, vp.disconnects)
+	}
+}
+
+// browser follows redirects and keeps cookies, like the status page's user.
+func browser(t *testing.T) *http.Client {
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{Jar: jar}
+}
+
+func webPost(t *testing.T, c *http.Client, base, path, origin string) int {
+	req, _ := http.NewRequest(http.MethodPost, base+path, nil)
+	if origin != "" {
+		req.Header.Set("Origin", origin)
+	}
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	defer func() { c.CheckRedirect = nil }()
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+func getPage(t *testing.T, c *http.Client, url string) string {
+	req, _ := http.NewRequest(http.MethodGet, url, nil)
+	req.Header.Set("Accept-Language", "de")
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	return string(body)
+}
+
+func TestStatusPageSignInAndActions(t *testing.T) {
+	vp := &fakeVibepollo{
+		clients: []map[string]any{
+			{"uuid": "d1", "name": "desk", "enabled": true, "connected": true},
+			{"uuid": "d2", "name": "desk screen 2", "enabled": true, "connected": true},
+			{"uuid": "p", "name": "Pixel", "enabled": true},
+		},
+		config: map[string]any{"virtual_display_layout": "exclusive"},
+	}
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	c := browser(t)
+
+	page := getPage(t, c, base.URL+"/")
+	for _, want := range []string{"Anmelden", "desk screen 2", "weicht ab: exclusive", "remote_monitor_mute_audio"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("signed-out page lacks %q", want)
+		}
+	}
+	if strings.Contains(page, "Alle Streams beenden") {
+		t.Error("stop button shown while signed out")
+	}
+	// Signed out: actions go to the sign-in.
+	if code := webPost(t, c, base.URL, "/web/stop-all", base.URL); code != http.StatusSeeOther || len(vp.disconnects) != 0 {
+		t.Fatalf("signed-out stop: %d %v", code, vp.disconnects)
+	}
+
+	// Sign in through the OIDC provider; the cookie comes back with "/".
+	page = getPage(t, c, base.URL+"/login?web=1")
+	if !strings.Contains(page, "Angemeldet als") || !strings.Contains(page, "Alle Streams beenden") || !strings.Contains(page, "Korrigieren") {
+		t.Fatalf("signed-in page: %s", page)
+	}
+
+	// Another site cannot trigger actions.
+	if code := webPost(t, c, base.URL, "/web/stop-all", "https://evil.example"); code != http.StatusForbidden {
+		t.Fatalf("cross-site stop: %d", code)
+	}
+	if code := webPost(t, c, base.URL, "/web/stop-all", ""); code != http.StatusForbidden {
+		t.Fatalf("stop without origin: %d", code)
+	}
+	if len(vp.disconnects) != 0 {
+		t.Fatalf("refused action disconnected: %v", vp.disconnects)
+	}
+
+	if code := webPost(t, c, base.URL, "/web/stop-all", base.URL); code != http.StatusSeeOther || len(vp.disconnects) != 2 {
+		t.Fatalf("stop all: %d %v", code, vp.disconnects)
+	}
+
+	if code := webPost(t, c, base.URL, "/web/fix-settings", base.URL); code != http.StatusSeeOther || len(vp.patches) != 1 {
+		t.Fatalf("fix: %d %v", code, vp.patches)
+	}
+	patch := vp.patches[0]
+	if patch["virtual_display_layout"] != "extended" || patch["remote_monitor_mute_audio"] != "true" || patch["virtual_display_max_clients"] != nil {
+		t.Fatalf("patch: %v", patch)
+	}
+	page = getPage(t, c, base.URL+"/")
+	if strings.Contains(page, "weicht ab") || !strings.Contains(page, "neu starten") {
+		t.Fatalf("after fix: %s", page)
+	}
+
+	// Live view.
+	resp, err := c.Get(base.URL + "/status.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var live struct {
+		Running []runningStream `json:"running"`
+	}
+	json.NewDecoder(resp.Body).Decode(&live)
+	resp.Body.Close()
+	if len(live.Running) != 2 || live.Running[0].Name != "desk" {
+		t.Fatalf("status.json: %v", live)
+	}
+
+	if code := webPost(t, c, base.URL, "/web/logout", base.URL); code != http.StatusSeeOther {
+		t.Fatalf("logout: %d", code)
+	}
+	if page := getPage(t, c, base.URL+"/"); strings.Contains(page, "Angemeldet als") {
+		t.Fatal("still signed in after logout")
+	}
+}
+
+func TestUpdateHelpers(t *testing.T) {
+	if !newerVersion("v6.3.1", "6.3.0") || newerVersion("v6.3.0", "6.3.0") || newerVersion("v6.2.9", "6.3.0") || newerVersion("v7.0.0", "dev") {
+		t.Fatal("version comparison")
+	}
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	f, _ := zw.Create("pairing-service.exe")
+	f.Write([]byte("NEW PROGRAM"))
+	f, _ = zw.Create("LIESMICH.txt")
+	f.Write([]byte("text"))
+	zw.Close()
+	pkg := buf.Bytes()
+	sum := sha256.Sum256(pkg)
+	digest := "sha256:" + hex.EncodeToString(sum[:])
+
+	release := fmt.Sprintf(`{"tag_name":"v6.4.0","html_url":"https://github.com/Lulo464/moonfork/releases/tag/v6.4.0","draft":false,"prerelease":false,
+		"assets":[{"name":"MoonlightSetup-6.4.0.exe","state":"uploaded","browser_download_url":"https://github.com/x","digest":"sha256:00"},
+		          {"name":"MoonlightPairingService-6.4.0.zip","state":"uploaded","browser_download_url":"https://github.com/Lulo464/moonfork/releases/download/v6.4.0/MoonlightPairingService-6.4.0.zip","digest":%q}]}`, digest)
+	info, err := pickRelease([]byte(release), "6.3.0")
+	if err != nil || info == nil || info.Version != "6.4.0" || info.Digest != digest {
+		t.Fatalf("pick: %v %v", info, err)
+	}
+	if info, _ := pickRelease([]byte(release), "6.4.0"); info != nil {
+		t.Fatal("same version offered")
+	}
+	if info, _ := pickRelease([]byte(strings.Replace(release, digest, "", 1)), "6.3.0"); info != nil {
+		t.Fatal("release without digest offered")
+	}
+
+	if !digestOK(pkg, digest) || digestOK(append(pkg, 0), digest) {
+		t.Fatal("digest check")
+	}
+	exe, err := exeFromPackage(pkg)
+	if err != nil || string(exe) != "NEW PROGRAM" {
+		t.Fatalf("exe from package: %q %v", exe, err)
+	}
+
+	dir := t.TempDir()
+	current := dir + "/pairing-service.exe"
+	os.WriteFile(current, []byte("OLD"), 0o755)
+	if err := replaceExecutableAt(current, exe); err != nil {
+		t.Fatal(err)
+	}
+	if now, _ := os.ReadFile(current); string(now) != "NEW PROGRAM" {
+		t.Fatalf("replaced: %q", now)
+	}
+	if old, _ := os.ReadFile(current + ".old"); string(old) != "OLD" {
+		t.Fatalf("kept old: %q", old)
 	}
 }

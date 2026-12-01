@@ -30,6 +30,15 @@ type Config struct {
 	// pairing-service-state.json next to the configuration file.
 	StateFile string `json:"state_file"`
 
+	// Vibepollo settings the status page checks and can fix. Default:
+	// virtual_display_layout = extended, remote_monitor_mute_audio = true,
+	// virtual_display_max_clients >= 2. An empty object checks nothing.
+	HostSettings map[string]string `json:"host_settings"`
+
+	// The GitHub repository whose releases update the service. Default:
+	// Lulo464/moonfork; "" turns update checks off.
+	UpdateRepo *string `json:"update_repo"`
+
 	// Permissions a newly paired device gets. Names: list, view, launch,
 	// controller, touch, pen, mouse, keyboard, clipboard_set, clipboard_read,
 	// file_upload, file_download, server_cmd.
