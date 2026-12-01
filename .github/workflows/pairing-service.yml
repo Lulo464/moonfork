@@ -32,9 +32,39 @@ jobs:
           go vet ./...
           go test ./...
 
-      - name: Build for Windows x64
-        env:
-          GOOS: windows
-          GOARCH: amd64
-          CGO_ENABLED: "0"
-        run: go build -trimpath -o pairing-service.exe .
+      - name: Check the Windows package files
+        run: |
+          set -euo pipefail
+          cd windows
+          # Windows PowerShell 5.1 reads files without a BOM as ANSI.
+          if grep -nP '[^\x00-\x7F]' *.ps1; then echo "install scripts must be ASCII" >&2; exit 1; fi
+          # cmd.exe needs CRLF.
+          for f in *.cmd; do
+            if grep -qv $'\r$' "$f"; then echo "$f needs CRLF line endings" >&2; exit 1; fi
+          done
+          python3 -m json.tool pairing-service.json > /dev/null
+          grep -q 'HIER_' pairing-service.json
+          pwsh -NoProfile -Command '
+            $failed = $false
+            foreach ($f in Get-ChildItem *.ps1) {
+              $errors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors) | Out-Null
+              foreach ($e in $errors) { Write-Host "$($f.Name):$($e.Extent.StartLineNumber): $($e.Message)"; $failed = $true }
+            }
+            if ($failed) { exit 1 }
+            Write-Host "PowerShell syntax ok"'
+
+      - name: Build the Windows installation package
+        id: package
+        run: |
+          set -euo pipefail
+          sha="${GITHUB_SHA::7}"
+          ./package.sh "$sha" "MoonlightPairingService-$sha.zip"
+          echo "name=MoonlightPairingService-$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: tools/pairing-service/${{ steps.package.outputs.name }}.zip
+          retention-days: 30
+          if-no-files-found: error

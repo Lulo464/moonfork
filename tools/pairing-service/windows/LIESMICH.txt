@@ -1,0 +1,39 @@
+Moonlight-Kopplungsdienst - Installation auf einem weiteren PC
+==============================================================
+
+Der Dienst gehoert auf den PC, auf dem Vibepollo laeuft.
+
+1. Diesen Ordner auf den PC kopieren (z. B. auf den Desktop).
+
+2. pairing-service.json mit dem Editor oeffnen und alle HIER_... ersetzen:
+   - HIER_IP_DIESES_PCS   IP-Adresse dieses PCs im LAN, z. B. 10.10.10.87
+   - HIER_ISSUER_URL      Adresse von Pocket ID, z. B. https://id.example.com
+   - HIER_CLIENT_ID       Client-ID aus Pocket ID
+   - HIER_CLIENT_SECRET   Client-Secret aus Pocket ID
+                          (bei einem Public Client: leer lassen, also "")
+   - HIER_VIBEPOLLO_TOKEN API-Token aus dem Vibepollo DIESES PCs:
+                          https://localhost:47990/api-tokens
+     Das Token braucht diese Rechte:
+       /api/otp                     POST
+       /api/clients/list            GET
+       /api/clients/update          POST
+       /api/clients/disconnect      POST
+       /api/clients/display-layout  GET und PUT
+
+3. In Pocket ID beim OIDC-Client diese Callback-URL zusaetzlich eintragen:
+       http://<IP dieses PCs>:47900/oidc/callback
+
+4. Doppelklick auf "Installieren.cmd" und die Adminabfrage bestaetigen.
+   Das Skript prueft zuerst die Konfiguration. Schlaegt die Pruefung fehl,
+   wird nichts installiert.
+
+Danach laeuft der Dienst und startet mit Windows:
+   Programm:     C:\Program Files\MoonlightPairingService
+   Statusseite:  http://<IP dieses PCs>:47900/
+   Firewall:     TCP 47900 nur aus 10.10.10.0/24 und 10.50.10.0/24
+                 (anpassbar oben in install.ps1)
+
+Konfiguration spaeter aendern: pairing-service.json in DIESEM Ordner
+bearbeiten und Installieren.cmd erneut ausfuehren.
+
+Entfernen: Doppelklick auf "Deinstallieren.cmd".
