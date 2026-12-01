@@ -34,6 +34,9 @@ class MultiScreenController : public QObject
     Q_PROPERTY(QVariantList slotStates READ slotStates NOTIFY slotStatesChanged)
     // Per slot: whether its stream process runs.
     Q_PROPERTY(QVariantList runningSlots READ runningSlots NOTIFY runningSlotsChanged)
+    // Whether "Start all" runs, and what it does right now.
+    Q_PROPERTY(bool startingAll READ startingAll NOTIFY startAllChanged)
+    Q_PROPERTY(QString startAllStatus READ startAllStatus NOTIFY startAllChanged)
     // Whether automatic pairing (autoPair) runs, and what it does right now.
     Q_PROPERTY(bool autoPairing READ autoPairing NOTIFY autoPairChanged)
     Q_PROPERTY(QString autoPairStatus READ autoPairStatus NOTIFY autoPairChanged)
@@ -50,6 +53,8 @@ public:
 
     int pairingSlot() const { return m_PairingSlot; }
     bool autoPairing() const { return m_AutoPair.active; }
+    bool startingAll() const { return m_StartAll.active; }
+    QString startAllStatus() const { return m_StartAll.status; }
     QString autoPairStatus() const { return m_AutoPair.status; }
     QString deviceState() const { return m_DeviceState; }
     QString deviceStatus() const { return m_DeviceStatus; }
@@ -124,6 +129,11 @@ public:
 
     Q_INVOKABLE bool startStream(const QString& hostAddress, int slot, const QVariantMap& config);
     Q_INVOKABLE void stopStream(int slot);
+    // Starts every stream that does not run yet, one after another: the next
+    // only once the previous shows a picture (stream-status.ini written by
+    // the stream), so the host is never asked for two at once.
+    Q_INVOKABLE bool startAll(const QString& hostAddress, const QVariantList& slotList);
+    Q_INVOKABLE void cancelStartAll();
     Q_INVOKABLE void stopAll();
     // Takes effect within about a second, also while the stream runs.
     Q_INVOKABLE void setMuted(int slot, bool muted);
@@ -144,6 +154,7 @@ signals:
     void streamFinished(int slot, int exitCode);
     void streamFailed(int slot, const QString& message);
     void autoPairChanged();
+    void startAllChanged();
     void deviceStatusChanged();
     // error is empty on success.
     void autoPairFinished(const QString& error);
@@ -208,6 +219,23 @@ private:
     QList<QProcess*> m_Streams;
 
     AutoPair m_AutoPair;
+
+    struct StartAll {
+        bool active = false;
+        QString status;
+        QString hostAddress;
+        QVariantList slotList;
+        QList<int> queue;
+        int current = -1;
+        qint64 deadline = 0;
+        int started = 0;
+    };
+    StartAll m_StartAll;
+    QTimer* m_StartAllTimer = nullptr;
+    void startAllNext();
+    void pollStartAll();
+    void finishStartAll(const QString& status);
+    QString statusFile(int slot) const;
     // A sign-in stays usable for a while, so arranging displays after
     // pairing needs no second sign-in.
     QString m_ServiceToken;
