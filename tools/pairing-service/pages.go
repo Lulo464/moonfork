@@ -52,7 +52,15 @@ type check struct {
 	Detail string
 }
 
+type deviceRow struct {
+	Label    string
+	Active   bool
+	Displays []string
+	LastSeen time.Time
+}
+
 type pageData struct {
+	Devices []deviceRow
 	DE      bool
 	Title   string
 	Lead    string
@@ -196,6 +204,21 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2
 </section>
 
 <section>
+  <h2>{{.T "Geräte" "Devices"}}</h2>
+  {{if .Devices}}
+  <ul class="events">
+    {{range .Devices}}
+    <li><div class="dot{{if .Active}} ok{{end}}"{{if not .Active}} style="background:var(--muted);box-shadow:none"{{end}}></div>
+      <div><b>{{.Label}}</b> {{if .Active}}<span class="chip">{{$.T "aktiv" "active"}}</span>{{else}}<span class="detail" style="display:inline">{{$.T "deaktiviert" "disabled"}}</span>{{end}}
+        <span class="detail">{{if .Displays}}{{range $i, $d := .Displays}}{{if $i}} · {{end}}{{$d}}{{end}}{{else}}{{$.T "noch keine Bildschirme gekoppelt" "no displays paired yet"}}{{end}}</span>
+        {{if not .LastSeen.IsZero}}<span class="detail">{{$.T "zuletzt gemeldet" "last check-in"}} {{$.Ago .LastSeen}}</span>{{end}}</div></li>
+    {{end}}
+  </ul>
+  <p class="detail" style="margin-top:10px">{{.T "Das Gerät, das sich zuletzt meldet (beim Öffnen des Panels), ist aktiv. Die Bildschirme der anderen sind in Vibepollo deaktiviert, bleiben aber gekoppelt." "The device that checked in last (when its panel opened) is active. The other devices' displays are disabled in Vibepollo but stay paired."}}</p>
+  {{else}}<p class="empty">{{.T "Noch kein Gerät hat sich gemeldet." "No device has checked in yet."}}</p>{{end}}
+</section>
+
+<section>
   <h2>{{.T "Letzte Ereignisse" "Recent activity"}}</h2>
   {{if .Events}}
   <ul class="events">
@@ -257,7 +280,8 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		d.Checks = append(d.Checks, check{OK: true, Title: d.T("Anmeldung (OIDC)", "Sign-in (OIDC)"), Value: s.cfg.OIDC.Issuer})
 	}
 
-	if clients, err := s.vibepollo.Clients(); err != nil {
+	clients, err := s.vibepollo.Clients()
+	if err != nil {
 		d.Checks = append(d.Checks, check{Title: "Vibepollo", Value: s.cfg.Vibepollo.URL, Detail: err.Error()})
 	} else {
 		d.Checks = append(d.Checks, check{OK: true, Title: "Vibepollo",
@@ -276,6 +300,26 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		d.Checks = append(d.Checks, check{OK: true, Title: d.T("Kopplung", "Pairing"), Value: d.T("bereit", "ready")})
 	}
 
+	if s.state != nil {
+		names := map[string]string{}
+		for _, c := range clients {
+			names[clientUUID(c)] = clientName(c)
+		}
+		installations, active := s.state.List()
+		for _, inst := range installations {
+			row := deviceRow{Label: inst.Label, Active: inst.ID == active, LastSeen: inst.LastSeen}
+			if row.Label == "" {
+				row.Label = inst.ID[:min(8, len(inst.ID))]
+			}
+			for _, u := range inst.UUIDs {
+				if name := names[u]; name != "" {
+					row.Displays = append(row.Displays, name)
+				}
+			}
+			d.Devices = append(d.Devices, row)
+		}
+	}
+
 	d.Steps = []string{
 		d.T("Moonlight öffnen und auf deinen PC klicken.", "Open Moonlight and click your PC."),
 		d.T("Rechts den Reiter „Kopplung“ wählen. Die Adresse dieses Dienstes ist dort schon eingetragen.",
@@ -283,13 +327,15 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		d.T("„Automatisch koppeln“ klicken und im Browser anmelden.", "Click Pair automatically and sign in in the browser."),
 		d.T("Fertig: Moonlight koppelt jeden Stream, gibt ihm seine Rechte und überträgt die Anordnung deiner Bildschirme.",
 			"Done: Moonlight pairs every stream, gives it its permissions and sends your screen arrangement."),
+		d.T("Ab dann meldet sich das Gerät bei jedem Öffnen des Panels von selbst und wird zum aktiven Gerät – ohne Browser.",
+			"From then on the device checks in by itself whenever its panel opens and becomes the active device – no browser needed."),
 	}
 
 	d.Setup = [][2]string{
 		{d.T("Redirect-URI beim OIDC-Anbieter", "Redirect URI at the OIDC provider"), s.cfg.PublicURL + "/oidc/callback"},
 		{d.T("OIDC-Client", "OIDC client"), s.cfg.OIDC.ClientID},
 		{d.T("Vibepollo-Token braucht", "Vibepollo token needs"),
-			"POST /api/otp · GET /api/clients/list · POST /api/clients/update · GET+PUT /api/clients/display-layout"},
+			"POST /api/otp · GET /api/clients/list · POST /api/clients/update · POST /api/clients/disconnect · GET+PUT /api/clients/display-layout"},
 	}
 	d.Perms = s.cfg.Permissions
 	render(w, http.StatusOK, d)

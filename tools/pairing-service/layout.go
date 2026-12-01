@@ -54,18 +54,20 @@ func resolveDevice(clients []map[string]any, d layoutDevice) (string, error) {
 	return found, nil
 }
 
-// mergeLayout replaces the placements of the placed devices and drops any
-// placement of their anchors that points back at them (which would make a
-// cycle). Placements of other devices stay.
-func mergeLayout(current map[string]any, placed map[string]map[string]any) map[string]any {
+// mergeLayout replaces the placements of the placed devices, drops those
+// of removed devices and every placement anchored to a placed or removed
+// device that is not itself placed (an anchor of ours pointing back would
+// make a cycle; one pointing at a removed device would dangle). Placements
+// of other devices stay.
+func mergeLayout(current map[string]any, placed map[string]map[string]any, removed map[string]bool) map[string]any {
 	placements := map[string]any{}
 	if existing, ok := current["placements"].(map[string]any); ok {
 		for uuid, placement := range existing {
-			if _, replaced := placed[uuid]; replaced {
+			if _, replaced := placed[uuid]; replaced || removed[uuid] {
 				continue
 			}
 			if p, ok := placement.(map[string]any); ok && p["anchor_kind"] == "client" {
-				if anchor, _ := p["anchor_id"].(string); placed[anchor] != nil {
+				if anchor, _ := p["anchor_id"].(string); placed[anchor] != nil || removed[anchor] {
 					continue
 				}
 			}
@@ -135,7 +137,7 @@ func (s *server) handleLayout(w http.ResponseWriter, r *http.Request, sess *sess
 		apiError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if err := s.vibepollo.SetDisplayLayout(mergeLayout(current, placed)); err != nil {
+	if err := s.vibepollo.SetDisplayLayout(mergeLayout(current, placed, nil)); err != nil {
 		log.Printf("layout: %v", err)
 		s.event(eventError, "Anordnung fehlgeschlagen", "Arrangement failed", err.Error())
 		apiError(w, http.StatusBadGateway, err.Error())

@@ -715,8 +715,9 @@ bool MultiScreenController::startServiceTask(const QString& hostAddress, const Q
     m_AutoPair.hostUuid = hostUuid;
     m_AutoPair.slotList = slotList;
     m_AutoPair.queue = queue;
-    // One stream has nothing to arrange.
-    m_AutoPair.arrange = slotList.size() > 1;
+    // Always end with a check-in: it makes this device the active one (and
+    // arranges its displays when there are several).
+    m_AutoPair.arrange = !slotList.isEmpty();
 
     if (queue.isEmpty() && !m_AutoPair.arrange) {
         finishAutoPair(QString());
@@ -726,6 +727,12 @@ bool MultiScreenController::startServiceTask(const QString& hostAddress, const Q
     if (m_ServiceTokenUrl == url && !m_ServiceToken.isEmpty() &&
             QDateTime::currentMSecsSinceEpoch() < m_ServiceTokenExpiry) {
         m_AutoPair.token = m_ServiceToken;
+        QTimer::singleShot(0, this, &MultiScreenController::fetchDeviceToken);
+        return true;
+    }
+    if (queue.isEmpty() && !deviceToken(hostUuid, url).isEmpty()) {
+        // Arranging needs no browser: the device token is enough.
+        m_AutoPair.token = deviceToken(hostUuid, url);
         QTimer::singleShot(0, this, &MultiScreenController::autoPairNext);
         return true;
     }
@@ -807,36 +814,191 @@ void MultiScreenController::onLoginConnection()
             if (accepted) {
                 m_LoginTimer->stop();
                 m_LoginServer->close();
-                QTimer::singleShot(0, this, &MultiScreenController::autoPairNext);
+                QTimer::singleShot(0, this, &MultiScreenController::fetchDeviceToken);
             }
         });
     }
 }
 
-void MultiScreenController::servicePost(const QString& path, const QVariantMap& body,
-                                        const std::function<void(const QVariantMap&, const QString&)>& done)
+void MultiScreenController::postService(const QString& serviceUrl, const QString& token, const QString& path,
+                                        const QVariantMap& body,
+                                        const std::function<void(const QVariantMap&, const QString&, int)>& done)
 {
     if (m_Network == nullptr) {
         m_Network = new QNetworkAccessManager(this);
     }
-    QNetworkRequest request(QUrl(m_AutoPair.serviceUrl + path));
+    QNetworkRequest request(QUrl(serviceUrl + path));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    request.setRawHeader("Authorization", "Bearer " + m_AutoPair.token.toUtf8());
+    request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
     request.setTransferTimeout(30000);
     QNetworkReply* reply = m_Network->post(request, QJsonDocument(QJsonObject::fromVariantMap(body)).toJson(QJsonDocument::Compact));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, done] {
+    connect(reply, &QNetworkReply::finished, this, [reply, done] {
         reply->deleteLater();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const QVariantMap answer = QJsonDocument::fromJson(reply->readAll()).object().toVariantMap();
         if (reply->error() != QNetworkReply::NoError) {
-            if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 401) {
-                // The sign-in ran out: the next attempt signs in again.
-                m_ServiceToken.clear();
-            }
             const QString message = answer.value("error").toString();
-            done(answer, message.isEmpty() ? reply->errorString() : message);
+            done(answer, message.isEmpty() ? reply->errorString() : message, status);
             return;
         }
-        done(answer, QString());
+        done(answer, QString(), status);
+    });
+}
+
+void MultiScreenController::servicePost(const QString& path, const QVariantMap& body,
+                                        const std::function<void(const QVariantMap&, const QString&)>& done)
+{
+    const QString token = m_AutoPair.token;
+    postService(m_AutoPair.serviceUrl, token, path, body, [this, token, done](const QVariantMap& answer, const QString& error, int status) {
+        if (status == 401) {
+            // The sign-in ran out: the next attempt signs in again.
+            if (token == m_ServiceToken) {
+                m_ServiceToken.clear();
+            }
+            if (token == deviceToken(m_AutoPair.hostUuid, m_AutoPair.serviceUrl)) {
+                setDeviceToken(m_AutoPair.hostUuid, m_AutoPair.serviceUrl, QString());
+            }
+        }
+        done(answer, error);
+    });
+}
+
+QString MultiScreenController::installationId()
+{
+    QSettings settings;
+    QString id = settings.value(SER_MULTISCREEN "/installationId").toString();
+    if (id.isEmpty()) {
+        id = randomHex(16);
+        settings.setValue(SER_MULTISCREEN "/installationId", id);
+    }
+    return id;
+}
+
+QString MultiScreenController::deviceToken(const QString& hostUuid, const QString& serviceUrl) const
+{
+    QSettings settings;
+    settings.beginGroup(SER_MULTISCREEN);
+    settings.beginGroup(hostUuid);
+    // A token belongs to the service that issued it.
+    if (settings.value("deviceTokenService").toString() != trimmedServiceUrl(serviceUrl)) {
+        return QString();
+    }
+    return settings.value("deviceToken").toString();
+}
+
+void MultiScreenController::setDeviceToken(const QString& hostUuid, const QString& serviceUrl, const QString& token)
+{
+    QSettings settings;
+    settings.beginGroup(SER_MULTISCREEN);
+    settings.beginGroup(hostUuid);
+    if (token.isEmpty()) {
+        settings.remove("deviceToken");
+        settings.remove("deviceTokenService");
+    }
+    else {
+        settings.setValue("deviceToken", token);
+        settings.setValue("deviceTokenService", trimmedServiceUrl(serviceUrl));
+    }
+}
+
+void MultiScreenController::fetchDeviceToken()
+{
+    if (!m_AutoPair.active) {
+        return;
+    }
+    if (!deviceToken(m_AutoPair.hostUuid, m_AutoPair.serviceUrl).isEmpty()) {
+        autoPairNext();
+        return;
+    }
+    // After this one sign-in the device checks in by itself whenever the
+    // panel opens.
+    servicePost("/api/device-token", {{"installation_id", installationId()}, {"label", QSysInfo::machineHostName()}},
+                [this](const QVariantMap& answer, const QString& error) {
+        if (!m_AutoPair.active) {
+            return;
+        }
+        if (error.isEmpty()) {
+            setDeviceToken(m_AutoPair.hostUuid, m_AutoPair.serviceUrl, answer.value("device_token").toString());
+        }
+        // Without a device token pairing still works; only the automatic
+        // check-in waits for the next sign-in.
+        autoPairNext();
+    });
+}
+
+void MultiScreenController::setDeviceStatus(const QString& state, const QString& text)
+{
+    m_DeviceState = state;
+    m_DeviceStatus = text;
+    emit deviceStatusChanged();
+}
+
+QVariantMap MultiScreenController::checkinBody(const QString& hostUuid, const QVariantList& slotList) const
+{
+    // Each stream's device on the host: its UUID when known, else the name
+    // it pairs under (stream 1: this computer's name).
+    QVariantList devices;
+    for (int slot = 0; slot < slotList.size(); slot++) {
+        devices.append(QVariantMap {
+            {"uuid", slotDeviceUuid(hostUuid, slot)},
+            {"name", slot == 0 ? QSysInfo::machineHostName() : deviceName(slot)},
+        });
+    }
+    QVariantList placements;
+    for (const Placement& placement : computePlacements(slotList)) {
+        placements.append(QVariantMap {
+            {"device", placement.slot},
+            {"anchor", placement.anchor},
+            {"edge", placement.edge},
+            {"alignment", placement.alignment},
+        });
+    }
+    return {
+        {"installation_id", installationId()},
+        {"label", QSysInfo::machineHostName()},
+        {"devices", devices},
+        {"placements", placements},
+    };
+}
+
+void MultiScreenController::applyCheckinAnswer(const QString& hostUuid, const QVariantMap& answer)
+{
+    const QVariantList uuids = answer.value("uuids").toList();
+    for (int slot = 0; slot < uuids.size(); slot++) {
+        if (!uuids.at(slot).toString().isEmpty()) {
+            setSlotDeviceUuid(hostUuid, slot, uuids.at(slot).toString());
+        }
+    }
+    const int disabled = answer.value("disabled").toList().size();
+    if (disabled > 0) {
+        setDeviceStatus("switched", tr("This device is active now; %n display(s) of other devices were disabled in Vibepollo.", "", disabled));
+    }
+    else {
+        setDeviceStatus("active", tr("This device is the active one."));
+    }
+}
+
+void MultiScreenController::checkIn(const QString& hostAddress, const QString& hostUuid,
+                                    const QString& serviceUrl, const QVariantList& slotList)
+{
+    const QString url = trimmedServiceUrl(serviceUrl.isEmpty() ? pairServiceUrl(hostUuid, hostAddress) : serviceUrl);
+    const QString token = deviceToken(hostUuid, url);
+    if (url.isEmpty() || token.isEmpty()) {
+        setDeviceStatus("signin", tr("Sign in once with Pair automatically; afterwards this device takes over by itself when you open this page."));
+        return;
+    }
+    postService(url, token, "/api/checkin", checkinBody(hostUuid, slotList),
+                [this, hostUuid, url](const QVariantMap& answer, const QString& error, int status) {
+        if (status == 401) {
+            setDeviceToken(hostUuid, url, QString());
+            setDeviceStatus("signin", tr("The sign-in of this device ran out. Sign in again with Pair automatically."));
+            return;
+        }
+        if (!error.isEmpty()) {
+            setDeviceStatus("error", tr("The pairing service did not answer: %1").arg(error));
+            return;
+        }
+        applyCheckinAnswer(hostUuid, answer);
     });
 }
 
@@ -862,7 +1024,7 @@ void MultiScreenController::autoPairNext()
     setAutoPairStatus(tr("Pairing stream %1…").arg(slot + 1));
     setSlotState(slot, "pairing");
 
-    servicePost("/api/pair/start", {{"device_name", name}}, [this, slot, name](const QVariantMap& answer, const QString& error) {
+    servicePost("/api/pair/start", {{"device_name", name}, {"installation_id", installationId()}}, [this, slot, name](const QVariantMap& answer, const QString& error) {
         if (!m_AutoPair.active) {
             return;
         }
@@ -960,31 +1122,8 @@ void MultiScreenController::autoPairFinishSlot(int slot)
 void MultiScreenController::sendLayout()
 {
     setAutoPairStatus(tr("Arranging the displays…"));
-
-    // Each stream's device on the host: its UUID when known, else the name
-    // it pairs under (stream 1: this computer's name).
-    QVariantList devices;
-    for (int slot = 0; slot < m_AutoPair.slotList.size(); slot++) {
-        QVariantMap device;
-        device["uuid"] = slotDeviceUuid(m_AutoPair.hostUuid, slot);
-        device["name"] = slot == 0 ? QSysInfo::machineHostName() : deviceName(slot);
-        devices.append(device);
-    }
-    QVariantList placements;
-    for (const Placement& placement : computePlacements(m_AutoPair.slotList)) {
-        placements.append(QVariantMap {
-            {"device", placement.slot},
-            {"anchor", placement.anchor},
-            {"edge", placement.edge},
-            {"alignment", placement.alignment},
-        });
-    }
-    if (placements.isEmpty()) {
-        finishAutoPair(QString());
-        return;
-    }
-
-    servicePost("/api/layout", {{"devices", devices}, {"placements", placements}},
+    // The check-in makes this device the active one and sets its arrangement.
+    servicePost("/api/checkin", checkinBody(m_AutoPair.hostUuid, m_AutoPair.slotList),
                 [this](const QVariantMap& answer, const QString& error) {
         if (!m_AutoPair.active) {
             return;
@@ -993,12 +1132,7 @@ void MultiScreenController::sendLayout()
             finishAutoPair(tr("The displays could not be arranged: %1").arg(error));
             return;
         }
-        const QVariantList uuids = answer.value("uuids").toList();
-        for (int slot = 0; slot < uuids.size(); slot++) {
-            if (!uuids.at(slot).toString().isEmpty()) {
-                setSlotDeviceUuid(m_AutoPair.hostUuid, slot, uuids.at(slot).toString());
-            }
-        }
+        applyCheckinAnswer(m_AutoPair.hostUuid, answer);
         m_AutoPair.arranged = true;
         finishAutoPair(QString());
     });

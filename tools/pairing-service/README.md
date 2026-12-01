@@ -18,6 +18,32 @@ anyone reading or typing a PIN:
    Arrange client displays). **Arrange displays** in the panel does only
    this step, for example after moving a stream to another screen.
 
+## Several Moonlight devices
+
+When more than one computer streams from the same host (a desktop and a
+laptop, say), their displays get in each other's way in Vibepollo's
+arrangement. So the device in use wins:
+
+- After the first sign-in, Moonlight gets a **device token** (valid 90 days,
+  stored on the client; the service keeps only its hash). It lets the
+  device check in and arrange its displays, but not pair.
+- Whenever the multi-screen panel opens, Moonlight checks in
+  (`POST /api/checkin`). The service then:
+  1. remembers which Vibepollo devices belong to this installation,
+  2. disconnects and **disables** the devices of every other Moonlight
+     installation (they stay paired),
+  3. enables this installation's devices,
+  4. drops the other installations' placements from the display
+     arrangement and sets this installation's.
+- Opening the panel on the other computer switches back, without pairing.
+- Devices paired by hand (a phone, another Moonlight) belong to no
+  installation and are never touched.
+
+The status page lists the installations, their displays and which one is
+active. `pairing-service -revoke <computer name or ID>` withdraws a device
+token. Installations and tokens are kept in `state_file` (default
+`pairing-service-state.json` next to the configuration).
+
 The service's address defaults to the host itself on port 47900, so with
 the service on the Vibepollo PC there is nothing to type. Opening that
 address in a browser shows a status page: whether the OIDC provider and
@@ -65,6 +91,7 @@ Moonlight comes from, for example the WireGuard subnet.
 | `vibepollo.url` | Default `https://localhost:47990`. |
 | `vibepollo.token` | A Vibepollo API token (recommended), or `username` and `password` of the web UI. |
 | `vibepollo.cert_sha256` | Optional fingerprint of Vibepollo's web certificate. Empty skips the check, which is only safe for `localhost`. |
+| `state_file` | Where installations and device tokens are kept. Default: `pairing-service-state.json` next to the configuration. |
 | `permissions` | What a newly paired device may do: `list`, `view`, `launch`, `controller`, `touch`, `pen`, `mouse`, `keyboard`, `clipboard_set`, `clipboard_read`, `file_upload`, `file_download`, `server_cmd`. |
 
 ### Pocket ID
@@ -86,6 +113,7 @@ and create a token with only these routes:
 - `/api/clients/list`: GET
 - `/api/clients/update`: POST
 - `/api/clients/display-layout`: GET and PUT (for arranging displays)
+- `/api/clients/disconnect`: POST (for switching between devices)
 
 ## Endpoints
 
@@ -96,10 +124,13 @@ and create a token with only these routes:
 | `POST /api/pair/finish` `{"pairing_id"}` | Finds the newly paired device and sets its permissions. |
 | `POST /api/pair/cancel` `{"pairing_id"}` | Drops an unused one-time PIN. |
 | `POST /api/layout` `{"devices": [{"uuid", "name"}], "placements": [{"device", "anchor", "edge", "alignment"}]}` | Places each stream's display next to another (`edge`: left, right, above, below; `alignment`: start, center, end). Devices are found by UUID, else by name; placements of other devices stay. Answers the devices' UUIDs. |
+| `POST /api/device-token` `{"installation_id", "label"}` | After a browser sign-in: a device token for check-ins (90 days). |
+| `POST /api/checkin` `{"installation_id", "label", "devices", "placements"}` | Makes this installation the active one (see above). Takes the device token. Answers `{"uuids", "disabled", "switched"}`. |
 | `GET /` | Status page. |
 
-The `/api` endpoints need `Authorization: Bearer <token>` from the sign-in;
-the token is valid for 15 minutes.
+The `/api` endpoints need `Authorization: Bearer <token>`: the session token
+from the sign-in (15 minutes) or, for `/api/checkin` and `/api/layout`, the
+device token.
 
 ## Build
 

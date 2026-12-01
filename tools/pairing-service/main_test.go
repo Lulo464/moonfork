@@ -14,13 +14,14 @@ import (
 
 // fakeVibepollo answers the admin API like Vibepollo does.
 type fakeVibepollo struct {
-	mu         sync.Mutex
-	clients    []map[string]any
-	otpName    string
-	otp        string
-	passphrase string
-	updates    []map[string]any
-	layout     map[string]any
+	mu          sync.Mutex
+	clients     []map[string]any
+	otpName     string
+	otp         string
+	passphrase  string
+	updates     []map[string]any
+	layout      map[string]any
+	disconnects []string
 }
 
 func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
@@ -47,6 +48,21 @@ func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
 		json.NewDecoder(r.Body).Decode(&body)
 		f.mu.Lock()
 		f.updates = append(f.updates, body)
+		if enabled, ok := body["enabled"].(bool); ok {
+			for _, c := range f.clients {
+				if c["uuid"] == body["uuid"] {
+					c["enabled"] = enabled
+				}
+			}
+		}
+		f.mu.Unlock()
+		json.NewEncoder(w).Encode(map[string]any{"status": true})
+	})
+	mux.HandleFunc("POST /api/clients/disconnect", func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]string
+		json.NewDecoder(r.Body).Decode(&body)
+		f.mu.Lock()
+		f.disconnects = append(f.disconnects, body["uuid"])
 		f.mu.Unlock()
 		json.NewEncoder(w).Encode(map[string]any{"status": true})
 	})
@@ -124,14 +140,20 @@ func newTestServer(t *testing.T, vp *fakeVibepollo, groups []string) (*httptest.
 	}
 	vibepollo, _ := newVibepollo(cfg.Vibepollo)
 	perm, _ := cfg.permissionMask()
-	s := &server{cfg: cfg, vibepollo: vibepollo, perm: perm, logins: map[string]*login{}, sessions: map[string]*session{}}
+	state, err := loadState(t.TempDir() + "/state.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &server{cfg: cfg, vibepollo: vibepollo, perm: perm, logins: map[string]*login{}, sessions: map[string]*session{}, state: state}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /login", s.handleLogin)
 	mux.HandleFunc("GET /oidc/callback", s.handleCallback)
 	mux.HandleFunc("POST /api/pair/start", s.withSession(s.handlePairStart))
 	mux.HandleFunc("POST /api/pair/finish", s.withSession(s.handlePairFinish))
 	mux.HandleFunc("POST /api/pair/cancel", s.withSession(s.handlePairCancel))
-	mux.HandleFunc("POST /api/layout", s.withSession(s.handleLayout))
+	mux.HandleFunc("POST /api/layout", s.withDevice(s.handleLayout))
+	mux.HandleFunc("POST /api/device-token", s.withSession(s.handleDeviceToken))
+	mux.HandleFunc("POST /api/checkin", s.withDevice(s.handleCheckin))
 	srv := httptest.NewServer(mux)
 	s.oidc = newOIDC(cfg.OIDC, srv.URL+"/oidc/callback")
 	return srv, func() { srv.Close(); vpServer.Close(); provider.Close() }
@@ -325,5 +347,118 @@ func TestStatusPage(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("status page lacks %q", want)
 		}
+	}
+}
+
+func deviceTokenFor(t *testing.T, base, session, installation, label string) string {
+	code, answer := post(t, base, "/api/device-token", session, map[string]string{"installation_id": installation, "label": label})
+	if code != 200 || answer["device_token"] == "" {
+		t.Fatalf("device token: %d %v", code, answer)
+	}
+	return answer["device_token"].(string)
+}
+
+func TestCheckinSwitchesActiveDevice(t *testing.T) {
+	vp := &fakeVibepollo{
+		clients: []map[string]any{
+			{"uuid": "d1", "name": "desk", "enabled": true, "connected": true},
+			{"uuid": "d2", "name": "desk screen 2", "enabled": true},
+			{"uuid": "l1", "name": "laptop", "enabled": true},
+			{"uuid": "l2", "name": "laptop screen 2", "enabled": true},
+			{"uuid": "phone", "name": "Pixel", "enabled": true},
+		},
+		layout: map[string]any{"version": float64(1), "placements": map[string]any{
+			"d2":    map[string]any{"anchor_kind": "client", "anchor_id": "d1", "edge": "right", "alignment": "start", "gap_px": float64(0)},
+			"phone": map[string]any{"anchor_kind": "physical", "anchor_id": "DISPLAY1", "edge": "left", "alignment": "center", "gap_px": float64(0)},
+		}},
+	}
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	session := signIn(t, base.URL).Get("token")
+	desk := "00112233445566778899aabbccddeeff"
+	laptop := "ffeeddccbbaa99887766554433221100"
+	deskToken := deviceTokenFor(t, base.URL, session, desk, "DESK")
+	laptopToken := deviceTokenFor(t, base.URL, session, laptop, "LAPTOP")
+
+	checkin := func(token, installation, main, second string) map[string]any {
+		code, answer := post(t, base.URL, "/api/checkin", token, map[string]any{
+			"installation_id": installation, "label": strings.ToUpper(main),
+			"devices":    []map[string]string{{"name": main}, {"name": second}},
+			"placements": []map[string]any{{"device": 1, "anchor": 0, "edge": "right", "alignment": "start"}},
+		})
+		if code != 200 {
+			t.Fatalf("check-in %s: %d %v", installation, code, answer)
+		}
+		return answer
+	}
+	enabled := func(uuid string) bool {
+		for _, c := range vp.clients {
+			if c["uuid"] == uuid {
+				return c["enabled"].(bool)
+			}
+		}
+		t.Fatalf("no client %s", uuid)
+		return false
+	}
+
+	// The desk checks in first: nothing else is known yet.
+	if answer := checkin(deskToken, desk, "desk", "desk screen 2"); len(answer["disabled"].([]any)) != 0 {
+		t.Fatalf("first check-in disabled something: %v", answer)
+	}
+	// The laptop checks in: the desk's displays go.
+	answer := checkin(laptopToken, laptop, "laptop", "laptop screen 2")
+	if answer["switched"] != true || len(answer["disabled"].([]any)) != 2 {
+		t.Fatalf("laptop check-in: %v", answer)
+	}
+	if enabled("d1") || enabled("d2") || !enabled("l1") || !enabled("phone") {
+		t.Fatalf("enabled after laptop: %v", vp.clients)
+	}
+	if len(vp.disconnects) == 0 || vp.disconnects[0] == "phone" {
+		t.Fatalf("disconnects: %v", vp.disconnects)
+	}
+	placements := vp.layout["placements"].(map[string]any)
+	if _, ok := placements["d2"]; ok {
+		t.Fatal("desk placement kept")
+	}
+	if p, ok := placements["l2"].(map[string]any); !ok || p["anchor_id"] != "l1" {
+		t.Fatalf("laptop placement: %v", placements)
+	}
+	if _, ok := placements["phone"]; !ok {
+		t.Fatal("phone placement (paired by hand) dropped")
+	}
+
+	// Back to the desk: enabled again without pairing, the laptop disabled.
+	checkin(deskToken, desk, "desk", "desk screen 2")
+	if !enabled("d1") || !enabled("d2") || enabled("l1") || enabled("l2") || !enabled("phone") {
+		t.Fatalf("enabled after desk: %v", vp.clients)
+	}
+
+	// A device token checks in only for its own installation and cannot pair.
+	if code, _ := post(t, base.URL, "/api/checkin", deskToken, map[string]any{"installation_id": laptop, "devices": []map[string]string{{"name": "laptop"}}}); code != 403 {
+		t.Fatalf("foreign check-in: %d", code)
+	}
+	if code, _ := post(t, base.URL, "/api/pair/start", deskToken, map[string]string{"device_name": "x"}); code != 403 {
+		t.Fatalf("device token paired: %d", code)
+	}
+}
+
+func TestStatePersistsAndRevokes(t *testing.T) {
+	path := t.TempDir() + "/state.json"
+	st, _ := loadState(path)
+	token, err := st.IssueDeviceToken("00112233445566778899aabbccddeeff", "DESK", &Identity{Subject: "u1", Name: "Lu"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.AddDevice("00112233445566778899aabbccddeeff", "d1")
+
+	again, err := loadState(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.DeviceSession(token) == nil || len(again.Installations["00112233445566778899aabbccddeeff"].UUIDs) != 1 {
+		t.Fatal("state lost across a restart")
+	}
+	if n, _ := again.Revoke("DESK"); n != 1 || again.DeviceSession(token) != nil {
+		t.Fatalf("revoke: %d", n)
 	}
 }
