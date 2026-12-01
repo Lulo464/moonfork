@@ -738,3 +738,38 @@ func TestStatusPageReferrerPolicy(t *testing.T) {
 		t.Fatalf("Referrer-Policy %q", got)
 	}
 }
+
+// The client's leftmost stream loses its placement, so Vibepollo puts it
+// right of the physical monitors and the other streams cannot overlap them.
+func TestCheckinUnplacesTheLeftmostStream(t *testing.T) {
+	vp := &fakeVibepollo{
+		clients: []map[string]any{
+			{"uuid": "d1", "name": "desk", "enabled": true},
+			{"uuid": "d2", "name": "desk screen 2", "enabled": true},
+		},
+		layout: map[string]any{"version": float64(1), "placements": map[string]any{
+			// From an older Moonfork: stream 2 left of stream 1.
+			"d2": map[string]any{"anchor_kind": "client", "anchor_id": "d1", "edge": "left", "alignment": "start", "gap_px": float64(0)},
+		}},
+	}
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	session := signIn(t, base.URL).Get("token")
+	token := deviceTokenFor(t, base.URL, session, "00112233445566778899aabbccddeeff", "DESK")
+	code, answer := post(t, base.URL, "/api/checkin", token, map[string]any{
+		"installation_id": "00112233445566778899aabbccddeeff", "label": "DESK",
+		"devices":    []map[string]string{{"name": "desk"}, {"name": "desk screen 2"}},
+		"placements": []map[string]any{{"device": 0, "anchor": 1, "edge": "right", "alignment": "start"}},
+		"unplaced":   []int{1},
+	})
+	if code != 200 {
+		t.Fatalf("check-in: %d %v", code, answer)
+	}
+	placements := vp.layout["placements"].(map[string]any)
+	if _, ok := placements["d2"]; ok {
+		t.Fatalf("leftmost stream kept a placement: %v", placements)
+	}
+	if p, ok := placements["d1"].(map[string]any); !ok || p["anchor_id"] != "d2" || p["edge"] != "right" {
+		t.Fatalf("stream 1: %v", placements)
+	}
+}

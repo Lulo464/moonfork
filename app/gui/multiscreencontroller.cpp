@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -703,23 +704,69 @@ struct Placement {
     QString alignment;
 };
 
-// Places every further slot next to an already placed one, the nearest
-// first, starting from slot 0: on which side of it (edge) and how its edges
-// line up (alignment), as Vibepollo's display layout describes it.
-QList<Placement> computePlacements(const QVariantList& slotList)
+// Vibepollo places a display that has no placement to the right of the
+// host's physical monitors; every other display goes where its placement
+// says. A placement reaching left of that first display would overlap the
+// physical monitors, and Windows refuses an overlapping topology (503 "The
+// composed display topology did not apply"). So the root is the leftmost
+// (then topmost) stream, and every placement is checked: one that would end
+// up left of the root is replaced by "right of the rightmost placed display".
+//
+// Returns placements for every slot but the root; root returns that slot.
+QList<Placement> computePlacements(const QVariantList& slotList, int* rootOut = nullptr)
 {
     QList<QRect> rects;
     for (const QVariant& config : slotList) {
         rects.append(slotScreenRect(config.toMap()));
     }
 
-    QList<int> placed {0};
+    int root = -1;
+    for (int slot = 0; slot < rects.size(); slot++) {
+        const QRect r = rects.at(slot);
+        if (r.isEmpty()) {
+            continue;
+        }
+        if (root < 0 || r.left() < rects.at(root).left() ||
+                (r.left() == rects.at(root).left() && r.top() < rects.at(root).top())) {
+            root = slot;
+        }
+    }
+    if (rootOut != nullptr) {
+        *rootOut = root;
+    }
+    if (root < 0) {
+        return {};
+    }
+
+    // Where each placed display ends up on the host, relative to the root
+    // (the root at x = 0), as Vibepollo's place_relative computes it.
+    QHash<int, QRect> hostRect;
+    hostRect.insert(root, QRect(QPoint(0, 0), rects.at(root).size()));
+
+    QList<int> placed {root};
     QList<int> open;
-    for (int slot = 1; slot < rects.size(); slot++) {
-        if (!rects.at(slot).isEmpty()) {
+    for (int slot = 0; slot < rects.size(); slot++) {
+        if (slot != root && !rects.at(slot).isEmpty()) {
             open.append(slot);
         }
     }
+
+    auto placeRelative = [](const QRect& anchor, const QSize& size, const QString& edge, const QString& alignment) {
+        int x = anchor.x(), y = anchor.y();
+        if (edge == "left") x = anchor.x() - size.width();
+        if (edge == "right") x = anchor.x() + anchor.width();
+        if (edge == "above") y = anchor.y() - size.height();
+        if (edge == "below") y = anchor.y() + anchor.height();
+        if (edge == "left" || edge == "right") {
+            y = alignment == "start" ? anchor.y() : alignment == "end" ? anchor.y() + anchor.height() - size.height()
+                                                                         : anchor.y() + (anchor.height() - size.height()) / 2;
+        }
+        else {
+            x = alignment == "start" ? anchor.x() : alignment == "end" ? anchor.x() + anchor.width() - size.width()
+                                                                         : anchor.x() + (anchor.width() - size.width()) / 2;
+        }
+        return QRect(QPoint(x, y), size);
+    };
 
     QList<Placement> result;
     while (!open.isEmpty()) {
@@ -729,9 +776,6 @@ QList<Placement> computePlacements(const QVariantList& slotList)
             const QRect r = rects.at(slot);
             for (int anchor : std::as_const(placed)) {
                 const QRect a = rects.at(anchor);
-                if (a.isEmpty()) {
-                    continue;
-                }
                 // Gap between the rectangles on each side; the side with the
                 // smallest non-negative gap wins (negative: they overlap).
                 struct Side { QString edge; qint64 gap; };
@@ -775,6 +819,25 @@ QList<Placement> computePlacements(const QVariantList& slotList)
         if (best.slot < 0) {
             break;
         }
+
+        QRect host = placeRelative(hostRect.value(best.anchor), rects.at(best.slot).size(), best.edge, best.alignment);
+        bool overlaps = host.left() < 0;
+        for (auto it = hostRect.cbegin(); it != hostRect.cend() && !overlaps; ++it) {
+            overlaps = host.intersects(it.value());
+        }
+        if (overlaps) {
+            // Never left of the root (the physical monitors are there) and
+            // never on top of another stream: next to the rightmost one.
+            int rightmost = root;
+            for (auto it = hostRect.cbegin(); it != hostRect.cend(); ++it) {
+                if (it.value().right() > hostRect.value(rightmost).right()) rightmost = it.key();
+            }
+            best.anchor = rightmost;
+            best.edge = "right";
+            best.alignment = "start";
+            host = placeRelative(hostRect.value(rightmost), rects.at(best.slot).size(), best.edge, best.alignment);
+        }
+        hostRect.insert(best.slot, host);
         result.append(best);
         placed.append(best.slot);
         open.removeAll(best.slot);
@@ -1097,7 +1160,8 @@ QVariantMap MultiScreenController::checkinBody(const QString& hostUuid, const QV
         });
     }
     QVariantList placements;
-    for (const Placement& placement : computePlacements(slotList)) {
+    int root = -1;
+    for (const Placement& placement : computePlacements(slotList, &root)) {
         placements.append(QVariantMap {
             {"device", placement.slot},
             {"anchor", placement.anchor},
@@ -1110,6 +1174,9 @@ QVariantMap MultiScreenController::checkinBody(const QString& hostUuid, const QV
         {"label", QSysInfo::machineHostName()},
         {"devices", devices},
         {"placements", placements},
+        // The leftmost stream keeps no placement: Vibepollo then puts it right
+        // of the physical monitors and the others follow it.
+        {"unplaced", root >= 0 ? QVariantList {root} : QVariantList {}},
     };
 }
 

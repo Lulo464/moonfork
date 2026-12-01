@@ -38,6 +38,9 @@ type checkinRequest struct {
 	Placements     []layoutPlacement `json:"placements"`
 	// Take over even while another device streams.
 	Force bool `json:"force"`
+	// Devices whose placement is removed, so Vibepollo puts them right of
+	// the physical monitors (the client's leftmost stream).
+	Unplaced []int `json:"unplaced"`
 }
 
 // handleCheckin makes the calling installation the active one: the streams of
@@ -183,6 +186,13 @@ func (s *server) handleCheckin(w http.ResponseWriter, r *http.Request, sess *ses
 	removed := map[string]bool{}
 	for uuid := range others {
 		removed[uuid] = true
+	}
+	for _, index := range body.Unplaced {
+		if index >= 0 && index < len(uuids) && uuids[index] != "" {
+			if _, isPlaced := placed[uuids[index]]; !isPlaced {
+				removed[uuids[index]] = true
+			}
+		}
 	}
 	if len(placed) > 0 || len(removed) > 0 {
 		current, err := s.vibepollo.DisplayLayout()
