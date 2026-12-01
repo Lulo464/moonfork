@@ -199,5 +199,5 @@ GOOS=windows GOARCH=amd64 go build -o pairing-service.exe .
 `./package.sh <version> <file.zip>` builds the Windows installation package
 (`pairing-service.exe` plus `windows/`, flat). The **Release**
 workflow attaches it to the release as `MoonlightPairingService-<version>.zip`;
-the **Pairing service** workflow builds it on every change (and on
-*Run workflow*) as an artifact, `MoonlightPairingService-<commit>`.
+the **Pairing service** workflow (started by hand) checks the service and
+builds it as an artifact, `MoonlightPairingService-<commit>`.

@@ -1,8 +1,10 @@
 ---
-# Builds Moonlight for Windows and Linux and publishes the installer, the
-# portable ZIP, the AppImage and the pairing service (tools/pairing-service)
-# as a GitHub release of this repository, tagged v<version>. Running it
-# again with the same version replaces that release's files.
+# The one place builds happen: started by hand (Actions -> Release -> Run
+# workflow), it builds what is ticked - Windows (installer and portable
+# ZIP), Linux (AppImage), the pairing service - and publishes everything
+# that was built as a GitHub release of this repository, tagged v<version>.
+# Running it again with the same version adds or replaces that release's
+# files.
 name: Release
 permissions:
   contents: read
@@ -19,6 +21,18 @@ on:
         required: false
         type: boolean
         default: false
+      windows:
+        description: Build Windows (installer and portable ZIP)
+        type: boolean
+        default: true
+      linux:
+        description: Build Linux (AppImage)
+        type: boolean
+        default: true
+      pairing_service:
+        description: Build the pairing service package
+        type: boolean
+        default: true
 
 concurrency:
   group: windows-release-${{ inputs.version }}
@@ -39,21 +53,28 @@ jobs:
             echo "::error::Version must look like 6.3.0 (got '$VERSION')"
             exit 1
           fi
+          if [ "${{ inputs.windows }}" != "true" ] && [ "${{ inputs.linux }}" != "true" ] && [ "${{ inputs.pairing_service }}" != "true" ]; then
+            echo "::error::Tick at least one of Windows, Linux or the pairing service"
+            exit 1
+          fi
 
   build:
     needs: version
+    if: inputs.windows
     uses: ./.github/workflows/build-win-mac.yml
     with:
       ci_version: ${{ inputs.version }}
 
   appimage:
     needs: version
+    if: inputs.linux
     uses: ./.github/workflows/build-appimage.yml
     with:
       ci_version: ${{ inputs.version }}
 
   pairing-service:
     needs: version
+    if: inputs.pairing_service
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -81,6 +102,8 @@ jobs:
 
   release:
     needs: [build, appimage, pairing-service]
+    # Publish what was built: skipped parts are fine, failed ones are not.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -91,18 +114,21 @@ jobs:
       PRERELEASE: ${{ inputs.prerelease }}
     steps:
       - name: Download Windows packages
+        if: inputs.windows
         uses: actions/download-artifact@v6
         with:
           name: Moonlight-Windows-Release-${{ inputs.version }}
           path: release-assets
 
       - name: Download Linux AppImage
+        if: inputs.linux
         uses: actions/download-artifact@v6
         with:
           name: Moonlight-LinuxAppImage-${{ inputs.version }}
           path: release-assets
 
       - name: Download pairing service
+        if: inputs.pairing_service
         uses: actions/download-artifact@v6
         with:
           name: Moonlight-PairingService-${{ inputs.version }}
@@ -112,10 +138,11 @@ jobs:
         run: |
           set -euo pipefail
           tag="v${VERSION}"
+          mkdir -p release-assets
           ls -la release-assets
           mapfile -t assets < <(find release-assets -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.AppImage' \) | sort)
           if [ "${#assets[@]}" -eq 0 ]; then
-            echo "No installer or ZIP found in the build artifacts" >&2
+            echo "No package found in the build artifacts" >&2
             exit 1
           fi
           flags=()

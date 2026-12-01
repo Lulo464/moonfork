@@ -3,11 +3,9 @@ name: Build
 permissions:
   contents: read
 
+# Only by hand; releases come from the Release workflow.
 on:
-  push:
-  pull_request:
-    branches:
-      - master
+  workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}
