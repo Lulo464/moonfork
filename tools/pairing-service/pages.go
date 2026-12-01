@@ -60,19 +60,26 @@ type deviceRow struct {
 }
 
 type pageData struct {
-	Devices []deviceRow
-	DE      bool
-	Title   string
-	Lead    string
-	Kind    string // ok, error or empty, for message pages
-	Status  bool
-	Checks  []check
-	Service string
-	Steps   []string
-	Setup   [][2]string
-	Perms   []string
-	Events  []event
-	Version string
+	// Who signed in on the status page, or "".
+	User        string
+	Update      *releaseInfo
+	Running     []runningStream
+	Settings    []hostSetting
+	SettingsErr string
+	SettingsBad bool
+	Devices     []deviceRow
+	DE          bool
+	Title       string
+	Lead        string
+	Kind        string // ok, error or empty, for message pages
+	Status      bool
+	Checks      []check
+	Service     string
+	Steps       []string
+	Setup       [][2]string
+	Perms       []string
+	Events      []event
+	Version     string
 }
 
 func (d pageData) T(de, en string) string {
@@ -111,7 +118,7 @@ var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{{if .Status}}<meta http-equiv="refresh" content="20">{{end}}
+{{if .Status}}<meta http-equiv="refresh" content="60">{{end}}
 <title>{{.Title}}</title>
 <style>
 :root {
@@ -172,6 +179,17 @@ ul.events li:first-child { border-top: 0; }
 .message h1 { margin-bottom: 8px; }
 .message p { color: var(--muted); max-width: 520px; margin: 0 auto; }
 footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 24px; }
+.who { margin-left: auto; text-align: right; font-size: 13px; color: var(--muted); }
+.who form { display: inline; }
+button, a.button { font: inherit; font-size: 14px; border-radius: 10px; padding: 7px 14px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-block; }
+button.primary, a.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { border-color: var(--err); color: var(--err); }
+button.link { border: 0; background: none; color: var(--accent); padding: 0; }
+.row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.row .grow { flex: 1; min-width: 200px; }
+.banner { border-color: var(--accent); background: var(--info-bg); }
+.bad { color: var(--err); }
 </style>
 </head>
 <body>
@@ -182,6 +200,11 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2
     <h1>{{.T "Moonlight Kopplungsdienst" "Moonlight pairing service"}}</h1>
     <p class="sub">{{.T "Koppelt Moonlight mit Vibepollo – ohne PIN" "Pairs Moonlight with Vibepollo – no PIN needed"}}</p>
   </div>
+  {{if .Status}}<div class="who">
+    {{if .User}}{{.T "Angemeldet als" "Signed in as"}} <b>{{.User}}</b> ·
+      <form method="post" action="/web/logout"><button class="link">{{.T "Abmelden" "Sign out"}}</button></form>
+    {{else}}<a class="button" href="/login?web=1">{{.T "Anmelden" "Sign in"}}</a>{{end}}
+  </div>{{end}}
 </header>
 
 {{if .Status}}
@@ -193,6 +216,43 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2
       <div><b>{{.Title}}</b><span>{{.Value}}</span>{{if .Detail}}<span class="detail">{{.Detail}}</span>{{end}}</div></div>
     {{end}}
   </div>
+</section>
+
+{{if .Update}}
+<section class="banner">
+  <div class="row">
+    <div class="grow"><b>{{.T "Update verfügbar:" "Update available:"}} {{.Update.Version}}</b>
+      <span class="detail">{{.T "Läuft gerade:" "Running:"}} {{.Version}} · <a href="{{.Update.URL}}">{{.T "Was ist neu" "What's new"}}</a></span></div>
+    {{if .User}}<form method="post" action="/web/update"><button class="primary">{{.T "Jetzt installieren" "Install now"}}</button></form>
+    {{else}}<a class="button" href="/login?web=1">{{.T "Zum Installieren anmelden" "Sign in to install"}}</a>{{end}}
+  </div>
+</section>
+{{end}}
+
+<section>
+  <div class="row" style="margin-bottom:8px">
+    <h2 class="grow" style="margin:0">{{.T "Läuft gerade" "Streaming now"}}</h2>
+    {{if .User}}<form method="post" action="/web/stop-all" id="stop-all"{{if not .Running}} hidden{{end}}><button class="danger">{{.T "Alle Streams beenden" "Stop all streams"}}</button></form>{{end}}
+  </div>
+  <ul class="events" id="running">
+    {{range .Running}}<li><div class="dot ok"></div><div><b>{{.Name}}</b>{{if .Device}}<span class="detail">{{$.T "Gerät" "Device"}} {{.Device}}</span>{{end}}</div></li>{{end}}
+  </ul>
+  <p class="empty" id="running-empty"{{if .Running}} hidden{{end}}>{{.T "Gerade läuft kein Stream." "No stream is running."}}</p>
+</section>
+
+<section>
+  <div class="row" style="margin-bottom:8px">
+    <h2 class="grow" style="margin:0">{{.T "Host-Einstellungen" "Host settings"}}</h2>
+    {{if and .User .SettingsBad}}<form method="post" action="/web/fix-settings"><button class="primary">{{.T "Korrigieren" "Fix"}}</button></form>{{end}}
+  </div>
+  {{if .SettingsErr}}<p class="bad">{{.SettingsErr}}</p>
+  <p class="detail">{{.T "Das Vibepollo-Token braucht dafür GET und PATCH auf /api/config." "The Vibepollo token needs GET and PATCH on /api/config for this."}}</p>
+  {{else}}
+  <table>
+    {{range .Settings}}<tr><td><code>{{.Key}}</code></td><td>{{if .OK}}<span style="color:var(--ok)">✓</span> {{.Current}}{{else}}<span class="bad">{{$.T "weicht ab:" "differs:"}} {{.Current}}</span> → {{.Want}}{{end}}</td></tr>{{end}}
+  </table>
+  {{if .SettingsBad}}<p class="detail">{{if .User}}{{.T "„Korrigieren“ setzt die abweichenden Werte. Manche gelten erst nach einem Neustart von Vibepollo." "Fix sets the values that differ. Some apply only after Vibepollo restarts."}}{{else}}{{.T "Zum Korrigieren anmelden." "Sign in to fix."}}{{end}}</p>{{end}}
+  {{end}}
 </section>
 
 <section>
@@ -245,6 +305,31 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2
 </section>
 {{end}}
 <footer>pairing-service {{.Version}}</footer>
+{{if .Status}}<script>
+// Live view: who streams right now, every 5 seconds.
+(function () {
+  var device = {{.T "Gerät " "Device "}};
+  function refresh() {
+    fetch('/status.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (data) {
+      if (!data.running) return;
+      var list = document.getElementById('running');
+      list.textContent = '';
+      data.running.forEach(function (s) {
+        var li = document.createElement('li');
+        var dot = document.createElement('div'); dot.className = 'dot ok'; li.appendChild(dot);
+        var body = document.createElement('div');
+        var b = document.createElement('b'); b.textContent = s.name; body.appendChild(b);
+        if (s.device) { var d = document.createElement('span'); d.className = 'detail'; d.textContent = device + s.device; body.appendChild(d); }
+        li.appendChild(body); list.appendChild(li);
+      });
+      document.getElementById('running-empty').hidden = data.running.length > 0;
+      var stop = document.getElementById('stop-all');
+      if (stop) stop.hidden = data.running.length === 0;
+    }).catch(function () {});
+  }
+  setInterval(refresh, 5000);
+})();
+</script>{{end}}
 </main>
 </body>
 </html>
@@ -320,6 +405,24 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if sess := s.webSession(r); sess != nil {
+		d.User = sess.identity.Name
+	}
+	d.Update = s.availableUpdate()
+	if err == nil {
+		d.Running = s.running(clients)
+	}
+	if settings, serr := s.hostSettings(); serr != nil {
+		d.SettingsErr = serr.Error()
+	} else {
+		d.Settings = settings
+		for _, setting := range settings {
+			if !setting.OK {
+				d.SettingsBad = true
+			}
+		}
+	}
+
 	d.Steps = []string{
 		d.T("Moonlight öffnen und auf deinen PC klicken.", "Open Moonlight and click your PC."),
 		d.T("Rechts den Reiter „Kopplung“ wählen. Die Adresse dieses Dienstes ist dort schon eingetragen.",
@@ -335,7 +438,7 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		{d.T("Redirect-URI beim OIDC-Anbieter", "Redirect URI at the OIDC provider"), s.cfg.PublicURL + "/oidc/callback"},
 		{d.T("OIDC-Client", "OIDC client"), s.cfg.OIDC.ClientID},
 		{d.T("Vibepollo-Token braucht", "Vibepollo token needs"),
-			"POST /api/otp · GET /api/clients/list · POST /api/clients/update · POST /api/clients/disconnect · GET+PUT /api/clients/display-layout"},
+			"POST /api/otp · GET /api/clients/list · POST /api/clients/update · POST /api/clients/disconnect · GET+PUT /api/clients/display-layout · GET+PATCH /api/config"},
 	}
 	d.Perms = s.cfg.Permissions
 	render(w, http.StatusOK, d)

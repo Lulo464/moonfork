@@ -19,6 +19,7 @@ Der Dienst gehoert auf den PC, auf dem Vibepollo laeuft.
        /api/clients/update          POST
        /api/clients/disconnect      POST
        /api/clients/display-layout  GET und PUT
+       /api/config                  GET und PATCH
 
 3. In Pocket ID beim OIDC-Client diese Callback-URL zusaetzlich eintragen:
        http://<IP dieses PCs>:47900/oidc/callback
@@ -35,5 +36,10 @@ Danach laeuft der Dienst und startet mit Windows:
 
 Konfiguration spaeter aendern: pairing-service.json in DIESEM Ordner
 bearbeiten und Installieren.cmd erneut ausfuehren.
+
+Statusseite: Mit "Anmelden" (Pocket ID) lassen sich dort alle Streams
+beenden, abweichende Vibepollo-Einstellungen korrigieren und Updates des
+Dienstes installieren. Das Update holt die neue Version aus dem Release,
+prueft die Pruefsumme und startet den Dienst neu; die Konfiguration bleibt.
 
 Entfernen: Doppelklick auf "Deinstallieren.cmd".
