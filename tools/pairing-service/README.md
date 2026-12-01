@@ -57,6 +57,31 @@ only ever sees a one-time PIN that is valid for three minutes.
 
 Run it on the Vibepollo PC, so it reaches Vibepollo on `localhost`.
 
+### With the installation package (Windows)
+
+`MoonlightPairingService-<version>.zip` from the release (or the artifact of
+the **Pairing service** workflow) holds `pairing-service.exe` and the files
+of [`windows/`](windows):
+
+1. Unpack it on the Vibepollo PC and fill in `pairing-service.json`: replace
+   every `HIER_...` (see `LIESMICH.txt`).
+2. Double-click `Installieren.cmd` and confirm the admin prompt. The script
+   refuses while a placeholder is left and installs only if
+   `pairing-service.exe -check` passes. It then copies the service to
+   `C:\Program Files\MoonlightPairingService`, locks the configuration to
+   SYSTEM and Administrators, starts the service with Windows (scheduled task
+   as SYSTEM, restarted if it stops), allows TCP 47900 from the networks set
+   at the top of `install.ps1`, and starts it.
+3. To change the configuration later, edit `pairing-service.json` in the
+   unpacked folder and run `Installieren.cmd` again. `Deinstallieren.cmd`
+   removes everything.
+
+The scripts are plain ASCII (Windows PowerShell 5.1 reads files without a BOM
+as ANSI) and the `.cmd` files use CRLF; the **Pairing service** workflow
+checks both and parses the scripts.
+
+### By hand
+
 1. Copy `config.example.json` to `pairing-service.json` next to
    `pairing-service.exe` and fill it in (see below).
 2. Check the configuration:
@@ -139,5 +164,8 @@ go test ./...
 GOOS=windows GOARCH=amd64 go build -o pairing-service.exe .
 ```
 
-The **Windows Release** workflow builds it and attaches
-`MoonlightPairingService-<version>.zip` to the release.
+`./package.sh <version> <file.zip>` builds the Windows installation package
+(`pairing-service.exe` plus `windows/`, flat). The **Windows Release**
+workflow attaches it to the release as `MoonlightPairingService-<version>.zip`;
+the **Pairing service** workflow builds it on every change (and on
+*Run workflow*) as an artifact, `MoonlightPairingService-<commit>`.

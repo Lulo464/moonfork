@@ -1,0 +1,25 @@
+{
+  "listen": "HIER_IP_DIESES_PCS:47900",
+  "public_url": "http://HIER_IP_DIESES_PCS:47900",
+  "tls_cert": "",
+  "tls_key": "",
+
+  "oidc": {
+    "issuer": "HIER_ISSUER_URL",
+    "client_id": "HIER_CLIENT_ID",
+    "client_secret": "HIER_CLIENT_SECRET",
+    "allowed_groups": ["streaming"],
+    "allowed_emails": [],
+    "allowed_subjects": []
+  },
+
+  "vibepollo": {
+    "url": "https://localhost:47990",
+    "token": "HIER_VIBEPOLLO_TOKEN",
+    "username": "",
+    "password": "",
+    "cert_sha256": ""
+  },
+
+  "permissions": ["list", "view", "launch", "controller", "touch", "pen", "mouse", "keyboard"]
+}

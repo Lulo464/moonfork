@@ -45,17 +45,9 @@ jobs:
       - name: Test
         run: go test ./...
 
-      - name: Build for Windows x64
-        env:
-          GOOS: windows
-          GOARCH: amd64
-          CGO_ENABLED: "0"
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          go build -trimpath -ldflags "-s -w -X main.version=${{ inputs.version }}" -o dist/pairing-service.exe .
-          cp config.example.json README.md dist/
-          (cd dist && zip -q "../MoonlightPairingService-${{ inputs.version }}.zip" *)
+      - name: Build the Windows installation package
+        # pairing-service.exe plus tools/pairing-service/windows/, flat.
+        run: ./package.sh "${{ inputs.version }}" "MoonlightPairingService-${{ inputs.version }}.zip"
 
       - uses: actions/upload-artifact@v6
         with:
