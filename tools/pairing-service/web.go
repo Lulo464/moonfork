@@ -40,24 +40,28 @@ func (s *server) webSession(r *http.Request) *session {
 	return sess
 }
 
-// sameOrigin accepts only requests the status page itself sent.
+// sameOrigin accepts only requests the status page itself sent: their
+// Origin (or, when a browser sends none or "null", their Referer) is this
+// service, under its public URL or the address the page was opened on.
 func (s *server) sameOrigin(r *http.Request) bool {
-	public, err := url.Parse(s.cfg.PublicURL)
-	if err != nil {
-		return false
-	}
-	origin := r.Header.Get("Origin")
-	if origin == "" {
-		// Some browsers send no Origin on same-origin form posts; the
-		// Referer then has to come from this service.
-		ref, err := url.Parse(r.Header.Get("Referer"))
-		if err != nil || ref.Host == "" {
+	allowed := func(raw string) bool {
+		u, err := url.Parse(raw)
+		if err != nil || u.Host == "" {
 			return false
 		}
-		return ref.Scheme == public.Scheme && ref.Host == public.Host
+		if public, err := url.Parse(s.cfg.PublicURL); err == nil && u.Scheme == public.Scheme && u.Host == public.Host {
+			return true
+		}
+		scheme := "http"
+		if r.TLS != nil {
+			scheme = "https"
+		}
+		return u.Scheme == scheme && strings.EqualFold(u.Host, r.Host)
 	}
-	o, err := url.Parse(origin)
-	return err == nil && o.Scheme == public.Scheme && o.Host == public.Host
+	if origin := r.Header.Get("Origin"); origin != "" && origin != "null" {
+		return allowed(origin)
+	}
+	return allowed(r.Header.Get("Referer"))
 }
 
 func (s *server) withWeb(next apiHandler) http.HandlerFunc {
