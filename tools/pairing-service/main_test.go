@@ -696,3 +696,45 @@ func TestUpdateHelpers(t *testing.T) {
 		t.Fatalf("kept old: %q", old)
 	}
 }
+
+// Browsers send "Origin: null" on form posts under some referrer policies;
+// the Referer then decides. The address the page was opened on counts too.
+func TestSameOriginFallbacks(t *testing.T) {
+	s := &server{cfg: &Config{PublicURL: "http://10.8.0.2:47900"}}
+	req := func(host, origin, referer string) *http.Request {
+		r := httptest.NewRequest(http.MethodPost, "http://"+host+"/web/stop-all", nil)
+		if origin != "" {
+			r.Header.Set("Origin", origin)
+		}
+		if referer != "" {
+			r.Header.Set("Referer", referer)
+		}
+		return r
+	}
+	cases := []struct {
+		r    *http.Request
+		want bool
+	}{
+		{req("10.8.0.2:47900", "http://10.8.0.2:47900", ""), true},
+		{req("10.8.0.2:47900", "null", "http://10.8.0.2:47900/"), true},
+		{req("localhost:47900", "http://localhost:47900", ""), true},
+		{req("10.10.10.5:47900", "null", "http://10.10.10.5:47900/"), true},
+		{req("10.8.0.2:47900", "null", ""), false},
+		{req("10.8.0.2:47900", "https://evil.example", ""), false},
+		{req("10.8.0.2:47900", "null", "https://evil.example/"), false},
+		{req("10.8.0.2:47900", "http://10.8.0.2:47900.evil.example", ""), false},
+	}
+	for i, c := range cases {
+		if got := s.sameOrigin(c.r); got != c.want {
+			t.Errorf("case %d: got %v, want %v", i, got, c.want)
+		}
+	}
+}
+
+func TestStatusPageReferrerPolicy(t *testing.T) {
+	rec := httptest.NewRecorder()
+	securityHeaders(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if got := rec.Header().Get("Referrer-Policy"); got != "same-origin" {
+		t.Fatalf("Referrer-Policy %q", got)
+	}
+}
