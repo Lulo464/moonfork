@@ -13,6 +13,7 @@
 #include <QSysInfo>
 #include <QDir>
 #include "session.h"
+#include <QDateTime>
 #include "settings/streamingpreferences.h"
 #include "backend/systemproperties.h"
 #include "streaming/streamutils.h"
@@ -2500,6 +2501,18 @@ void Session::pollControlFile(bool force)
     }
 }
 
+void Session::reportStreamState(const char* state)
+{
+    if (m_Preferences->controlFile.isEmpty()) {
+        return;
+    }
+    const QString path = QFileInfo(m_Preferences->controlFile).dir().filePath("stream-status.ini");
+    QSettings status(path, QSettings::IniFormat);
+    status.setValue("state", QString::fromLatin1(state));
+    status.setValue("time", QDateTime::currentMSecsSinceEpoch());
+    status.sync();
+}
+
 void Session::interrupt()
 {
     // Stop any connection in progress
@@ -2714,8 +2727,17 @@ void Session::exec()
     }
 
     pollControlFile(true);
+    // PyroWave does not report decoded frames; it counts as streaming once
+    // the window has run for a moment.
+    const Uint32 streamingFallbackAt = SDL_GetTicks() + 3000;
     for (;;) {
         pollControlFile(false);
+        if (!m_StreamingReported &&
+                (m_FirstFrameDecoded.load(std::memory_order_relaxed) ||
+                 ((m_StreamConfig.supportedVideoFormats & VIDEO_FORMAT_MASK_PYROWAVE) && SDL_TICKS_PASSED(SDL_GetTicks(), streamingFallbackAt)))) {
+            m_StreamingReported = true;
+            reportStreamState("streaming");
+        }
         if (hostWarningVisible && std::chrono::steady_clock::now() >= hostWarningExpiresAt) {
             m_OverlayManager.setStatusMessage(Overlay::StatusSource::HostLaunch, "");
             hostWarningVisible = false;
