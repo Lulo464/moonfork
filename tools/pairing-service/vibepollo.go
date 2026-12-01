@@ -78,6 +78,13 @@ func (v *Vibepollo) call(method, path string, body any, out any) error {
 	}
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode == http.StatusForbidden && v.cfg.Token != "" {
+		// Vibepollo answers 403 for a token it does not know or that lacks
+		// this route. Tokens belong to the one Vibepollo that made them.
+		return fmt.Errorf("Vibepollo refused %s %s (403): the API token is not one of this Vibepollo's tokens, "+
+			"or it lacks %s %s (tokens only work on the Vibepollo that created them; see https://localhost:47990/api-tokens)",
+			method, path, method, path)
+	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		return fmt.Errorf("Vibepollo refused %s %s (%d): check the API token or login", method, path, resp.StatusCode)
 	}
