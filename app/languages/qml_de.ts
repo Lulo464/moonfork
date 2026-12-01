@@ -2,6 +2,24 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de_DE" sourcelanguage="en_GB">
 <context>
+    <name>AutoUpdateChecker</name>
+    <message>
+        <location filename="../backend/autoupdatechecker.cpp" line="0"/>
+        <source>The download does not match the checksum GitHub lists for it.</source>
+        <translation>Der Download passt nicht zur Prüfsumme, die GitHub dafür angibt.</translation>
+    </message>
+    <message>
+        <location filename="../backend/autoupdatechecker.cpp" line="0"/>
+        <source>Could not save the installer: %1</source>
+        <translation>Die Installation konnte nicht gespeichert werden: %1</translation>
+    </message>
+    <message>
+        <location filename="../backend/autoupdatechecker.cpp" line="0"/>
+        <source>Could not start the installer.</source>
+        <translation>Die Installation konnte nicht gestartet werden.</translation>
+    </message>
+</context>
+<context>
     <name>AppView</name>
     <message>
         <location filename="../gui/AppView.qml" line="143"/>
@@ -687,6 +705,11 @@
 <context>
     <name>SettingsView</name>
     <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Install update %1</source>
+        <translation>Update %1 installieren</translation>
+    </message>
+    <message>
         <location filename="../gui/SettingsView.qml" line="13"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
@@ -1292,6 +1315,36 @@
 </context>
 <context>
     <name>main</name>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Downloading update…</source>
+        <translation>Lade Update …</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Checking update…</source>
+        <translation>Prüfe Update …</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Starting installer…</source>
+        <translation>Starte Installation …</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Install update %1</source>
+        <translation>Update %1 installieren</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Update %1</source>
+        <translation>Update %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>The update could not be installed: %1</source>
+        <translation>Das Update konnte nicht installiert werden: %1</translation>
+    </message>
     <message>
         <location filename="../gui/main.qml" line="444"/>
         <source>Settings</source>

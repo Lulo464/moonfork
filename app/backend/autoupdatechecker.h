@@ -9,6 +9,11 @@ class AutoUpdateChecker : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool notifyPrereleases READ notifyPrereleases WRITE setNotifyPrereleases NOTIFY notifyPrereleasesChanged)
+    // Windows: the update can be installed from within Moonlight.
+    Q_PROPERTY(bool canInstall READ canInstall NOTIFY installStateChanged)
+    // "" (idle), "downloading", "verifying", "starting" or "failed".
+    Q_PROPERTY(QString installState READ installState NOTIFY installStateChanged)
+    Q_PROPERTY(QString installError READ installError NOTIFY installStateChanged)
 public:
     explicit AutoUpdateChecker(QObject *parent = nullptr);
 
@@ -17,10 +22,22 @@ public:
     void setNotifyPrereleases(bool enabled);
     Q_INVOKABLE void dismissUpdate(const QString& version);
 
+    bool canInstall() const { return !m_InstallerUrl.isEmpty(); }
+    QString installState() const { return m_InstallState; }
+    QString installError() const { return m_InstallError; }
+    // Downloads this fork's installer for the announced update, checks its
+    // SHA-256 against the digest GitHub lists for the asset, starts it
+    // (passive) and quits Moonlight.
+    Q_INVOKABLE void installUpdate();
+
+    // The repository updates come from.
+    static constexpr const char* Repository = "Lulo464/moonfork";
+
 
 signals:
     void onUpdateAvailable(QString newVersion, QString url);
     void notifyPrereleasesChanged();
+    void installStateChanged();
 
 private slots:
     void handleUpdateCheckRequestFinished(QNetworkReply* reply);
@@ -45,6 +62,11 @@ private:
     static bool validNightlyMetadata(const QJsonObject& release, const QJsonObject& metadata);
 
     QString getPlatform();
+    void setInstallState(const QString& state, const QString& error = QString());
+    // The Windows installer asset of a release: download URL and digest.
+    static bool installerAsset(const QJsonObject& release, QString& url, QString& digest, QString& name);
+    // Whether data matches a GitHub asset digest ("sha256:<hex>").
+    static bool digestMatches(const QByteArray& data, const QString& digest);
 
     QVector<int> m_CurrentVersionQuad;
     QNetworkAccessManager* m_Nam;
@@ -52,5 +74,11 @@ private:
     QJsonObject m_Candidate;
     int m_Page = 1;
     bool m_Checking = false;
+    QString m_InstallerUrl;
+    QString m_InstallerDigest;
+    QString m_InstallerName;
+    QString m_InstallState;
+    QString m_InstallError;
+    QNetworkAccessManager* m_DownloadNam = nullptr;
 
 };

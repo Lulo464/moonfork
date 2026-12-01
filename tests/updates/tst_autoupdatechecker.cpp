@@ -1,3 +1,4 @@
+#include <QCryptographicHash>
 #include "../../app/backend/autoupdatechecker.h"
 
 #include <QNetworkReply>
@@ -72,6 +73,39 @@ class AutoUpdateCheckerTest : public QObject
 
     QTemporaryDir settingsDirectory;
 private slots:
+    void forkReleaseInstaller() {
+        // This fork's Release workflow: tag v<x.y.z>, installer with a digest.
+        const QByteArray payload("installer bytes");
+        const QString digest = "sha256:" + QString::fromLatin1(QCryptographicHash::hash(payload, QCryptographicHash::Sha256).toHex());
+        QJsonObject fork{{"tag_name", "v6.3.0"}, {"draft", false}, {"prerelease", false},
+            {"assets", QJsonArray{
+                QJsonObject{{"name", "MoonlightPortable-x64-6.3.0.zip"}, {"state", "uploaded"}, {"size", 100}},
+                QJsonObject{{"name", "MoonlightSetup-6.3.0.exe"}, {"state", "uploaded"}, {"size", 100},
+                            {"digest", digest}, {"browser_download_url", "https://github.com/Lulo464/moonfork/releases/download/v6.3.0/MoonlightSetup-6.3.0.exe"}}}}};
+        QCOMPARE(AutoUpdateChecker::findUpdate({fork}, version("6.2.0"), "windows", "x86_64").value("tag_name").toString(), QString("v6.3.0"));
+        QVERIFY(AutoUpdateChecker::findUpdate({fork}, version("6.3.0"), "windows", "x86_64").isEmpty());
+
+        QString url, foundDigest, name;
+        QVERIFY(AutoUpdateChecker::installerAsset(fork, url, foundDigest, name));
+        QCOMPARE(name, QString("MoonlightSetup-6.3.0.exe"));
+        QVERIFY(AutoUpdateChecker::digestMatches(payload, foundDigest));
+        QVERIFY(!AutoUpdateChecker::digestMatches(payload + "x", foundDigest));
+        QVERIFY(!AutoUpdateChecker::digestMatches(payload, QString()));
+
+        // No digest, or a download from elsewhere: no in-app install.
+        QJsonObject noDigest = fork;
+        QJsonArray assets = fork.value("assets").toArray();
+        QJsonObject setup = assets[1].toObject();
+        setup.remove("digest");
+        assets[1] = setup;
+        noDigest["assets"] = assets;
+        QVERIFY(!AutoUpdateChecker::installerAsset(noDigest, url, foundDigest, name));
+        setup["digest"] = digest;
+        setup["browser_download_url"] = "https://example.com/MoonlightSetup-6.3.0.exe";
+        assets[1] = setup;
+        noDigest["assets"] = assets;
+        QVERIFY(!AutoUpdateChecker::installerAsset(noDigest, url, foundDigest, name));
+    }
     void initTestCase() {
         QCoreApplication::setOrganizationName("MoonlightUpdateTests");
         QCoreApplication::setApplicationName("IsolatedSettings");
@@ -304,7 +338,7 @@ private slots:
 #if defined(Q_OS_WIN)
         QCOMPARE(notifications.size(), 1);
         QCOMPARE(notifications[0][0].toString(), QString("6.1.0-vrr18"));
-        QCOMPARE(notifications[0][1].toString(), QString("https://github.com/Nonary/moonlight-qt/releases/tag/v6.1.0-vrr18"));
+        QCOMPARE(notifications[0][1].toString(), QString("https://github.com/Lulo464/moonfork/releases/tag/v6.1.0-vrr18"));
 #else
         QCOMPARE(notifications.size(), 0);
 #endif

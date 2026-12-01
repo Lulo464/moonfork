@@ -4,6 +4,13 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTimer>
 #include <limits>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -132,9 +139,9 @@ void AutoUpdateChecker::requestPage()
 {
     // The list includes published prereleases, which are used for VRR releases.
     // Never consult the upstream manifest or fall back to upstream releases.
-    QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/Nonary/moonlight-qt/releases?per_page=100&page=%1").arg(m_Page)));
+    QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/%1/releases?per_page=100&page=%2").arg(QLatin1String(Repository)).arg(m_Page)));
     request.setRawHeader("Accept", "application/vnd.github+json");
-    request.setRawHeader("User-Agent", "Moonlight-Nonary-UpdateChecker");
+    request.setRawHeader("User-Agent", "Moonfork-UpdateChecker");
 #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
     request.setAttribute(QNetworkRequest::Http2AllowedAttribute, true);
 #else
@@ -338,13 +345,19 @@ void AutoUpdateChecker::announce(const QJsonObject& update)
     const QString version = tag.startsWith('v') ? tag.mid(1) : tag;
     if (!notifyPrereleases() && update.value("prerelease").toBool()) return;
     if (QSettings().value("dismissedUpdates").toStringList().contains(version)) return;
-    emit onUpdateAvailable(version, QStringLiteral("https://github.com/Nonary/moonlight-qt/releases/tag/") + tag);
+    emit onUpdateAvailable(version, QStringLiteral("https://github.com/%1/releases/tag/").arg(QLatin1String(Repository)) + tag);
 }
 
 void AutoUpdateChecker::finishSelection()
 {
     m_Candidate = findUpdate(m_Releases, m_CurrentVersionQuad, getPlatform(), QSysInfo::buildCpuArchitecture(), notifyPrereleases());
     if (m_Candidate.isEmpty()) { stopCheck(); return; }
+#ifdef Q_OS_WIN
+    if (!installerAsset(m_Candidate, m_InstallerUrl, m_InstallerDigest, m_InstallerName)) {
+        m_InstallerUrl.clear();
+    }
+    emit installStateChanged();
+#endif
     announce(m_Candidate);
     stopCheck();
 }
@@ -368,4 +381,99 @@ void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
         return;
     }
     finishSelection();
+}
+
+bool AutoUpdateChecker::installerAsset(const QJsonObject& release, QString& url, QString& digest, QString& name)
+{
+    const QString tag = release.value("tag_name").toString();
+    const QString version = tag.startsWith('v') ? tag.mid(1) : tag;
+    const QString wanted = QStringLiteral("MoonlightSetup-%1.exe").arg(version);
+    for (const auto& entry : release.value("assets").toArray()) {
+        const auto asset = entry.toObject();
+        if (asset.value("name").toString() != wanted || asset.value("state").toString() != "uploaded") {
+            continue;
+        }
+        const QString assetUrl = asset.value("browser_download_url").toString();
+        const QString assetDigest = asset.value("digest").toString();
+        // Without a digest the download cannot be checked: offer the page only.
+        if (!assetUrl.startsWith(QStringLiteral("https://github.com/")) || !assetDigest.startsWith(QStringLiteral("sha256:"))) {
+            return false;
+        }
+        url = assetUrl;
+        digest = assetDigest;
+        name = wanted;
+        return true;
+    }
+    return false;
+}
+
+bool AutoUpdateChecker::digestMatches(const QByteArray& data, const QString& digest)
+{
+    if (!digest.startsWith(QStringLiteral("sha256:"))) {
+        return false;
+    }
+    const QByteArray expected = digest.mid(7).toLatin1().toLower();
+    return expected.size() == 64 && QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() == expected;
+}
+
+void AutoUpdateChecker::setInstallState(const QString& state, const QString& error)
+{
+    m_InstallState = state;
+    m_InstallError = error;
+    emit installStateChanged();
+}
+
+void AutoUpdateChecker::installUpdate()
+{
+#ifdef Q_OS_WIN
+    if (m_InstallerUrl.isEmpty() || m_InstallState == "downloading" || m_InstallState == "verifying" || m_InstallState == "starting") {
+        return;
+    }
+    if (m_DownloadNam == nullptr) {
+        m_DownloadNam = new QNetworkAccessManager(this);
+        m_DownloadNam->setStrictTransportSecurityEnabled(true);
+        // GitHub redirects release downloads to its storage host, over HTTPS.
+        m_DownloadNam->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
+    }
+    setInstallState("downloading");
+    QNetworkRequest request{QUrl(m_InstallerUrl)};
+    request.setRawHeader("User-Agent", "Moonfork-UpdateChecker");
+    request.setTransferTimeout(10 * 60 * 1000);
+    QNetworkReply* reply = m_DownloadNam->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            setInstallState("failed", reply->errorString());
+            return;
+        }
+        setInstallState("verifying");
+        const QByteArray data = reply->readAll();
+        if (!digestMatches(data, m_InstallerDigest)) {
+            setInstallState("failed", tr("The download does not match the checksum GitHub lists for it."));
+            return;
+        }
+        const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath("MoonforkUpdate");
+        QDir().mkpath(dir);
+        const QString path = QDir(dir).filePath(m_InstallerName);
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(data) != data.size()) {
+            setInstallState("failed", tr("Could not save the installer: %1").arg(file.errorString()));
+            return;
+        }
+        file.close();
+        setInstallState("starting");
+        // Start the installer a moment after Moonlight has quit, so no file
+        // is in use.
+        // cmd /c "ping ... & "<installer>" /passive": cmd drops the outer quotes.
+        QProcess installer;
+        installer.setProgram(QStringLiteral("cmd.exe"));
+        installer.setNativeArguments(QStringLiteral("/c \"ping -n 3 127.0.0.1 >nul & \"%1\" /passive\"")
+                                         .arg(QDir::toNativeSeparators(path)));
+        if (!installer.startDetached()) {
+            setInstallState("failed", tr("Could not start the installer."));
+            return;
+        }
+        QTimer::singleShot(300, QCoreApplication::instance(), [] { QCoreApplication::quit(); });
+    });
+#endif
 }

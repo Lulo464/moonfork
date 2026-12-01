@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version, for example 6.2.1 (the release is tagged v<version>)
+        description: Version x.y.z, higher than the last one, for example 6.3.0 (tagged v<version>; Moonlight's updater compares it)
         required: true
         type: string
       prerelease:
@@ -24,12 +24,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          # x.y.z only: it becomes the Windows installer version (major and
+          # minor up to 255, build up to 65535) and the updater compares it.
+          if ! [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] ||
+             [ "${BASH_REMATCH[1]}" -gt 255 ] || [ "${BASH_REMATCH[2]}" -gt 255 ] || [ "${BASH_REMATCH[3]}" -gt 65535 ]; then
+            echo "::error::Version must look like 6.3.0 (got '$VERSION')"
+            exit 1
+          fi
+
   build:
+    needs: version
     uses: ./.github/workflows/build-win-mac.yml
     with:
       ci_version: ${{ inputs.version }}
 
   pairing-service:
+    needs: version
     runs-on: ubuntu-latest
     defaults:
       run:

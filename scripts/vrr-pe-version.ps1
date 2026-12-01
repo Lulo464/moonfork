@@ -10,6 +10,17 @@ param(
     [string]$CiVersion
 )
 
+# A plain release version (this fork's Release workflow) is the PE/MSI
+# version as is. MSI allows major and minor up to 255 and build up to 65535.
+if ($CiVersion -match '^([0-9]+)\.([0-9]+)\.([0-9]+)$') {
+    if ([long]$Matches[1] -gt 255 -or [long]$Matches[2] -gt 255 -or [long]$Matches[3] -gt 65535) {
+        Write-Error "Release version '$CiVersion' does not fit a Windows PE/MSI version"
+        exit 1
+    }
+    Write-Output $CiVersion
+    exit 0
+}
+
 # Daily versions share the existing 6.2 MSI sequence. The allocator chooses
 # a build higher than every previously tagged VRR and daily version.
 if ($CiVersion -match '^6\.[12]\.0-daily\.([1-9][0-9]*)$') {

@@ -104,7 +104,20 @@ Pairing with a one-time PIN also works by hand:
 pairs without a window and exits with 0 (paired), 1 (failed) or 4 (paired
 before).
 
+## Updates
+
+Moonlight looks for newer releases of this fork (`Lulo464/moonfork`). When
+there is one, the toolbar shows **Install update x.y.z** (Windows): Moonlight
+downloads `MoonlightSetup-x.y.z.exe`, checks it against the SHA-256 that
+GitHub lists for the file, quits and runs the installer. Elsewhere the button
+opens the release page. **Settings → About** has the same action and
+**Dismiss update**.
+
 ## Building a release
+
+Release versions are `x.y.z` and must grow, starting above 6.2.0 (for
+example 6.3.0): the version becomes the Windows installer version and the
+updater compares it. The workflow refuses anything else.
 
 The **Windows Release** workflow (Actions → Windows Release → Run workflow)
 builds Windows x64 and publishes `MoonlightSetup-<version>.exe`,

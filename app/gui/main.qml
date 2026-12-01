@@ -407,6 +407,22 @@ ApplicationWindow {
                 Shortcut { sequences: [StandardKey.Preferences]; onActivated: settingsButton.clicked() }
             }
             Item { Layout.fillWidth: true }
+            // A newer release of this fork: install it (Windows) or open it.
+            ConsoleButton {
+                id: updateToolbarButton
+                visible: updateButton.available
+                enabled: AutoUpdateChecker.installState !== "downloading" && AutoUpdateChecker.installState !== "verifying"
+                         && AutoUpdateChecker.installState !== "starting"
+                text: AutoUpdateChecker.installState === "downloading" ? qsTr("Downloading update…")
+                    : AutoUpdateChecker.installState === "verifying" ? qsTr("Checking update…")
+                    : AutoUpdateChecker.installState === "starting" ? qsTr("Starting installer…")
+                    : AutoUpdateChecker.canInstall ? qsTr("Install update %1").arg(updateButton.updateVersion)
+                    : qsTr("Update %1").arg(updateButton.updateVersion)
+                onClicked: {
+                    if (AutoUpdateChecker.canInstall) AutoUpdateChecker.installUpdate()
+                    else Qt.openUrlExternally(updateButton.browserUrl)
+                }
+            }
             Rectangle { visible: window.selectedHostName.length > 0 && window.width >= 1100; Layout.preferredWidth: Style.px(8, window); Layout.preferredHeight: Style.px(8, window); radius: width/2; color: Style.ok }
             ConsoleText { text: window.selectedHostName; role: "secondary"; elide: Text.ElideRight; Layout.maximumWidth: window.width * 0.2; visible: window.width >= 1100 }
         }
@@ -461,6 +477,16 @@ ApplicationWindow {
         Component.onCompleted: { AutoUpdateChecker.onUpdateAvailable.connect(updateAvailable); AutoUpdateChecker.start() }
     }
     Connections { target: AutoUpdateChecker; function onNotifyPrereleasesChanged() { updateButton.available = false; AutoUpdateChecker.start() } }
+    Connections {
+        target: AutoUpdateChecker
+        function onInstallStateChanged() {
+            if (AutoUpdateChecker.installState === "failed") {
+                updateErrorDialog.text = qsTr("The update could not be installed: %1").arg(AutoUpdateChecker.installError)
+                updateErrorDialog.open()
+            }
+        }
+    }
+    ErrorMessageDialog { id: updateErrorDialog }
     Shortcut { sequences: [StandardKey.New]; onActivated: addPcDialog.open() }
     Shortcut {
         sequences: [StandardKey.HelpContents]
@@ -491,7 +517,7 @@ ApplicationWindow {
         standardButtons: Dialog.Ok | Dialog.Cancel
         text: qsTr("This version of Moonlight isn't optimized for your PC. Please download the '%1' version of Moonlight for the best streaming performance.").arg(SystemProperties.friendlyNativeArchName)
         onAccepted: {
-            Qt.openUrlExternally("https://github.com/Nonary/moonlight-qt/releases");
+            Qt.openUrlExternally("https://github.com/Lulo464/moonfork/releases");
         }
     }
 
