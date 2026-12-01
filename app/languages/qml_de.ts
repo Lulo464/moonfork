@@ -1372,6 +1372,29 @@
     <name>MultiScreenController</name>
     <message>
         <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Arranging the displays…</source>
+        <translation>Ordne die Bildschirme an …</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>The displays could not be arranged: %1</source>
+        <translation>Die Bildschirme konnten nicht angeordnet werden: %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Every stream is paired; displays arranged in Vibepollo.</source>
+        <translation>Alle Streams sind gekoppelt; die Bildschirme sind in Vibepollo angeordnet.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>%n stream(s) paired; displays arranged in Vibepollo.</source>
+        <translation>
+            <numerusform>%n Stream gekoppelt; Bildschirme in Vibepollo angeordnet.</numerusform>
+            <numerusform>%n Streams gekoppelt; Bildschirme in Vibepollo angeordnet.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
         <source>Could not wait for the sign-in: %1</source>
         <translation>Konnte nicht auf die Anmeldung warten: %1</translation>
     </message>
@@ -1483,13 +1506,28 @@
     <name>MultiScreenView</name>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Arrange displays</source>
+        <translation>Bildschirme anordnen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Places the streams' displays in Vibepollo as your screens sit here (Devices → Arrange client displays). Takes effect when the streams start next.</source>
+        <translation>Ordnet die Bildschirme der Streams in Vibepollo so an, wie deine Bildschirme hier stehen (Devices → Arrange client displays). Gilt beim nächsten Start der Streams.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Arrange</source>
+        <translation>Anordnen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Pair automatically</source>
         <translation>Automatisch koppeln</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
-        <source>Sign in once in the browser; every stream that is not paired yet pairs and gets its permissions</source>
-        <translation>Einmal im Browser anmelden; jeder noch nicht gekoppelte Stream wird gekoppelt und bekommt seine Rechte</translation>
+        <source>Sign in once in the browser; every stream that is not paired yet pairs, gets its permissions and its place next to the others</source>
+        <translation>Einmal im Browser anmelden; jeder noch nicht gekoppelte Stream wird gekoppelt, bekommt seine Rechte und seinen Platz neben den anderen</translation>
     </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>

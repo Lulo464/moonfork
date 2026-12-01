@@ -74,12 +74,18 @@ and the stream reads twice a second.
 With the pairing service (`tools/pairing-service`, see its README) running
 next to Vibepollo, nobody needs to read or type a PIN:
 
-1. Enter the service's address under **Pairing → Pair automatically**, for
-   example `http://10.8.0.2:47900`, and click the button.
+1. Under **Pairing → Pair automatically** the service's address is filled
+   in already: the host's address on port 47900. Change it only when the
+   service runs elsewhere. Click the button.
 2. Sign in in the browser (OpenID Connect, e.g. Pocket ID).
 3. Moonlight pairs every stream that is not paired yet, one after another,
    with a one-time PIN from Vibepollo; the service gives each new device its
    permissions (Launch, mouse, keyboard, …).
+4. Then Moonlight sends how its screens sit next to each other, and the
+   service stores it as Vibepollo's display arrangement (Devices → Arrange
+   client displays). **Arrange displays** repeats only this step, for
+   example after moving a stream to another screen; it applies when the
+   streams start next. A sign-in is reused for 14 minutes.
 
 Pairing with a one-time PIN also works by hand:
 `MOONLIGHT_OTP_PASSPHRASE=<passphrase> moonlight pair <host> --pin <otp>`

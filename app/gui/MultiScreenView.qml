@@ -1016,14 +1016,15 @@ FocusScope {
                                 // (tools/pairing-service) next to Vibepollo.
                                 ActionRow {
                                     label: qsTr("Pair automatically")
-                                    hint: qsTr("Sign in once in the browser; every stream that is not paired yet pairs and gets its permissions")
+                                    hint: qsTr("Sign in once in the browser; every stream that is not paired yet pairs, gets its permissions and its place next to the others")
                                     ConsoleTextField {
                                         id: serviceField
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: Style.px(260, Window.window)
                                         enabled: !MultiScreen.autoPairing
                                         placeholderText: qsTr("e.g. http://10.8.0.2:47900")
-                                        text: MultiScreen.pairServiceUrl(page.hostUuid)
+                                        // Defaults to the service on the host itself.
+                                        text: MultiScreen.pairServiceUrl(page.hostUuid, page.hostAddress)
                                         onEditingFinished: MultiScreen.setPairServiceUrl(page.hostUuid, text)
                                     }
                                     ConsoleButton {
@@ -1037,7 +1038,23 @@ FocusScope {
                                             }
                                             page.errorText = ""
                                             MultiScreen.setPairServiceUrl(page.hostUuid, serviceField.text)
-                                            if (!MultiScreen.autoPair(page.hostAddress, serviceField.text, page.hostName, page.slots.length)) {
+                                            if (!MultiScreen.autoPair(page.hostAddress, page.hostUuid, serviceField.text, page.slots)) {
+                                                page.errorText = qsTr("Enter the address of the pairing service, e.g. http://10.8.0.2:47900")
+                                            }
+                                        }
+                                    }
+                                }
+                                ActionRow {
+                                    visible: page.slots.length > 1
+                                    label: qsTr("Arrange displays")
+                                    hint: qsTr("Places the streams' displays in Vibepollo as your screens sit here (Devices → Arrange client displays). Takes effect when the streams start next.")
+                                    ConsoleButton {
+                                        text: qsTr("Arrange")
+                                        enabled: !MultiScreen.autoPairing && serviceField.text.trim().length > 0 && MultiScreen.pairingSlot < 0
+                                        onClicked: {
+                                            page.errorText = ""
+                                            MultiScreen.setPairServiceUrl(page.hostUuid, serviceField.text)
+                                            if (!MultiScreen.arrangeDisplays(page.hostAddress, page.hostUuid, serviceField.text, page.slots)) {
                                                 page.errorText = qsTr("Enter the address of the pairing service, e.g. http://10.8.0.2:47900")
                                             }
                                         }

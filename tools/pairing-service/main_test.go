@@ -20,6 +20,7 @@ type fakeVibepollo struct {
 	otp        string
 	passphrase string
 	updates    []map[string]any
+	layout     map[string]any
 }
 
 func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
@@ -48,6 +49,19 @@ func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
 		f.updates = append(f.updates, body)
 		f.mu.Unlock()
 		json.NewEncoder(w).Encode(map[string]any{"status": true})
+	})
+	mux.HandleFunc("GET /api/clients/display-layout", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		json.NewEncoder(w).Encode(map[string]any{"layout": f.layout})
+	})
+	mux.HandleFunc("PUT /api/clients/display-layout", func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		json.NewDecoder(r.Body).Decode(&body)
+		f.mu.Lock()
+		f.layout = body
+		f.mu.Unlock()
+		json.NewEncoder(w).Encode(map[string]any{"layout": body})
 	})
 	return mux
 }
@@ -117,6 +131,7 @@ func newTestServer(t *testing.T, vp *fakeVibepollo, groups []string) (*httptest.
 	mux.HandleFunc("POST /api/pair/start", s.withSession(s.handlePairStart))
 	mux.HandleFunc("POST /api/pair/finish", s.withSession(s.handlePairFinish))
 	mux.HandleFunc("POST /api/pair/cancel", s.withSession(s.handlePairCancel))
+	mux.HandleFunc("POST /api/layout", s.withSession(s.handleLayout))
 	srv := httptest.NewServer(mux)
 	s.oidc = newOIDC(cfg.OIDC, srv.URL+"/oidc/callback")
 	return srv, func() { srv.Close(); vpServer.Close(); provider.Close() }
@@ -230,5 +245,85 @@ func TestClientRedirectMustBeLoopback(t *testing.T) {
 	}
 	if !validClientRedirect("http://127.0.0.1:5555/callback") {
 		t.Error("loopback refused")
+	}
+}
+
+func TestLayout(t *testing.T) {
+	vp := &fakeVibepollo{
+		clients: []map[string]any{
+			{"uuid": "main", "name": "desk"},
+			{"uuid": "second", "name": "desk screen 2"},
+			{"uuid": "other", "name": "laptop"},
+		},
+		layout: map[string]any{"version": float64(1), "placements": map[string]any{
+			// Kept: another device.
+			"other": map[string]any{"anchor_kind": "physical", "anchor_id": "DISPLAY1", "edge": "left", "alignment": "center", "gap_px": float64(0)},
+			// Dropped: stream 1 anchored to stream 2 would make a cycle.
+			"main": map[string]any{"anchor_kind": "client", "anchor_id": "second", "edge": "left", "alignment": "center", "gap_px": float64(0)},
+		}},
+	}
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	token := signIn(t, base.URL).Get("token")
+
+	code, answer := post(t, base.URL, "/api/layout", token, map[string]any{
+		"devices":    []map[string]string{{"uuid": "main", "name": "x"}, {"uuid": "gone", "name": "desk screen 2"}},
+		"placements": []map[string]any{{"device": 1, "anchor": 0, "edge": "right", "alignment": "start"}},
+	})
+	if code != 200 {
+		t.Fatalf("layout: %d %v", code, answer)
+	}
+	if uuids := answer["uuids"].([]any); uuids[0] != "main" || uuids[1] != "second" {
+		t.Fatalf("uuids: %v", uuids)
+	}
+	placements := vp.layout["placements"].(map[string]any)
+	second := placements["second"].(map[string]any)
+	if second["anchor_id"] != "main" || second["edge"] != "right" || second["alignment"] != "start" || second["anchor_kind"] != "client" {
+		t.Fatalf("placement: %v", second)
+	}
+	if _, ok := placements["other"]; !ok {
+		t.Fatal("other device's placement was dropped")
+	}
+	if _, ok := placements["main"]; ok {
+		t.Fatal("cyclic placement of stream 1 kept")
+	}
+
+	if code, _ := post(t, base.URL, "/api/layout", token, map[string]any{
+		"devices":    []map[string]string{{"name": "nobody"}, {"name": "desk screen 2"}},
+		"placements": []map[string]any{{"device": 1, "anchor": 0, "edge": "right", "alignment": "start"}},
+	}); code != 404 {
+		t.Fatalf("unknown device: %d", code)
+	}
+	if code, _ := post(t, base.URL, "/api/layout", token, map[string]any{
+		"devices":    []map[string]string{{"uuid": "main"}, {"uuid": "second"}},
+		"placements": []map[string]any{{"device": 1, "anchor": 1, "edge": "right", "alignment": "start"}},
+	}); code != 400 {
+		t.Fatalf("self anchor: %d", code)
+	}
+}
+
+func TestStatusPage(t *testing.T) {
+	vp := &fakeVibepollo{}
+	vpServer := httptest.NewTLSServer(vp.handler(t))
+	defer vpServer.Close()
+	provider := fakeProvider(t, nil)
+	defer provider.Close()
+	cfg := &Config{PublicURL: "http://10.8.0.2:47900", OIDC: OIDCConfig{Issuer: provider.URL, ClientID: "moonlight"},
+		Vibepollo: VibepolloConfig{URL: vpServer.URL, Token: "vp-token"}}
+	if err := cfg.validate(); err != nil {
+		t.Fatal(err)
+	}
+	vibepollo, _ := newVibepollo(cfg.Vibepollo)
+	s := &server{cfg: cfg, vibepollo: vibepollo, oidc: newOIDC(cfg.OIDC, "x"), started: time.Now()}
+	s.event(eventOK, "desk gekoppelt", "desk paired", "")
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Accept-Language", "de-DE,de;q=0.9")
+	rec := httptest.NewRecorder()
+	s.handleIndex(rec, req)
+	body := rec.Body.String()
+	for _, want := range []string{"Kopplungsdienst", "0 gekoppelte Geräte", "desk gekoppelt", "http://10.8.0.2:47900/oidc/callback"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("status page lacks %q", want)
+		}
 	}
 }

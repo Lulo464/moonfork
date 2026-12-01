@@ -17,7 +17,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"html"
 	"log"
 	"net/http"
 	"net/url"
@@ -69,6 +68,9 @@ type server struct {
 	sessions map[string]*session
 	// Vibepollo holds one one-time PIN at a time, so pairings run one by one.
 	pending *pairing
+	// Recent activity for the status page, newest last.
+	events  []event
+	started time.Time
 }
 
 func main() {
@@ -97,6 +99,7 @@ func main() {
 		perm:      perm,
 		logins:    map[string]*login{},
 		sessions:  map[string]*session{},
+		started:   time.Now(),
 	}
 
 	if *check {
@@ -111,6 +114,7 @@ func main() {
 	mux.HandleFunc("POST /api/pair/start", s.withSession(s.handlePairStart))
 	mux.HandleFunc("POST /api/pair/finish", s.withSession(s.handlePairFinish))
 	mux.HandleFunc("POST /api/pair/cancel", s.withSession(s.handlePairCancel))
+	mux.HandleFunc("POST /api/layout", s.withSession(s.handleLayout))
 
 	go s.cleanup()
 
@@ -192,19 +196,6 @@ func (s *server) cleanup() {
 
 // ---- Pages -----------------------------------------------------------------
 
-func page(w http.ResponseWriter, status int, title, text string) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(status)
-	fmt.Fprintf(w, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width">`+
-		`<title>%s</title><body style="font-family:sans-serif;margin:3em;max-width:40em"><h2>%s</h2><p>%s</p></body>`,
-		html.EscapeString(title), html.EscapeString(title), html.EscapeString(text))
-}
-
-func (s *server) handleIndex(w http.ResponseWriter, _ *http.Request) {
-	page(w, http.StatusOK, "Moonlight pairing service",
-		"Pair from Moonlight: open the host, then Pairing → Pair automatically, with this address as the pairing service.")
-}
-
 // ---- Sign-in ---------------------------------------------------------------
 
 // The client opens /login?redirect_uri=http://127.0.0.1:<port>/callback&state=<x>
@@ -222,7 +213,7 @@ func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	redirect := r.URL.Query().Get("redirect_uri")
 	state := r.URL.Query().Get("state")
 	if !validClientRedirect(redirect) || len(state) < 16 || len(state) > 128 {
-		page(w, http.StatusBadRequest, "Invalid request", "Start the pairing from Moonlight.")
+		page(w, r, http.StatusBadRequest, "error", "Ungültige Anfrage", "Invalid request", "Starte die Kopplung in Moonlight.", "Start the pairing from Moonlight.")
 		return
 	}
 	l := &login{
@@ -236,7 +227,7 @@ func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	target, err := s.oidc.AuthURL(key, l.nonce, l.verifier)
 	if err != nil {
 		log.Printf("login: %v", err)
-		page(w, http.StatusBadGateway, "Sign-in unavailable", err.Error())
+		page(w, r, http.StatusBadGateway, "error", "Anmeldung nicht erreichbar", "Sign-in unavailable", err.Error(), err.Error())
 		return
 	}
 	s.mu.Lock()
@@ -263,7 +254,7 @@ func (s *server) handleCallback(w http.ResponseWriter, r *http.Request) {
 	delete(s.logins, query.Get("state"))
 	s.mu.Unlock()
 	if l == nil || time.Since(l.created) > loginLifetime {
-		page(w, http.StatusBadRequest, "Sign-in expired", "Start the pairing in Moonlight again.")
+		page(w, r, http.StatusBadRequest, "error", "Anmeldung abgelaufen", "Sign-in expired", "Starte die Kopplung in Moonlight noch einmal.", "Start the pairing in Moonlight again.")
 		return
 	}
 	if e := query.Get("error"); e != "" {
@@ -276,12 +267,13 @@ func (s *server) handleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	identity, err := s.oidc.Exchange(query.Get("code"), l.nonce, l.verifier)
 	if err != nil {
-		log.Printf("sign-in failed: %v", err)
+		s.event(eventError, "Anmeldung fehlgeschlagen", "Sign-in failed", err.Error())
 		backToClient(w, r, l, url.Values{"error": {"sign-in failed"}})
 		return
 	}
 	if !s.oidc.Allowed(identity) {
 		log.Printf("sign-in refused: %s (%s) may not pair", identity.Name, identity.Subject)
+		s.event(eventError, "Anmeldung abgelehnt (nicht berechtigt)", "Sign-in refused (not allowed)", "")
 		backToClient(w, r, l, url.Values{"error": {fmt.Sprintf("%s may not pair devices", identity.Name)}})
 		return
 	}
@@ -290,6 +282,7 @@ func (s *server) handleCallback(w http.ResponseWriter, r *http.Request) {
 	s.sessions[token] = &session{identity: identity, expires: time.Now().Add(sessionLifetime)}
 	s.mu.Unlock()
 	log.Printf("signed in: %s (%s)", identity.Name, identity.Subject)
+	s.event(eventInfo, "Angemeldet", "Signed in", "")
 	backToClient(w, r, l, url.Values{"token": {token}})
 }
 
@@ -398,6 +391,7 @@ func (s *server) handlePairStart(w http.ResponseWriter, r *http.Request, sess *s
 		return
 	}
 	log.Printf("one-time PIN made for %q (user %s)", name, sess.identity.Name)
+	s.event(eventInfo, "Einmal-PIN für "+name, "One-time PIN for "+name, "")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"pairing_id": p.id,
 		"pin":        pin,
@@ -445,6 +439,7 @@ func (s *server) handlePairFinish(w http.ResponseWriter, r *http.Request, sess *
 	device, err := findNewDevice(clients, p)
 	if err != nil {
 		log.Printf("pair finish: %v", err)
+		s.event(eventError, "Kopplung nicht gefunden", "Pairing not found", err.Error())
 		apiError(w, http.StatusNotFound, err.Error())
 		return
 	}
@@ -455,6 +450,7 @@ func (s *server) handlePairFinish(w http.ResponseWriter, r *http.Request, sess *
 		return
 	}
 	log.Printf("paired %q (%s) for %s, permissions 0x%x", clientName(device), clientUUID(device), sess.identity.Name, perm)
+	s.event(eventOK, clientName(device)+" gekoppelt, Rechte gesetzt", clientName(device)+" paired, permissions set", "")
 	writeJSON(w, http.StatusOK, map[string]any{"uuid": clientUUID(device), "name": clientName(device), "perm": perm})
 }
 
