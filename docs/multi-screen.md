@@ -109,15 +109,34 @@ Pairing with a one-time PIN also works by hand:
 pairs without a window and exits with 0 (paired), 1 (failed) or 4 (paired
 before).
 
+## Updates
+
+Moonlight looks for newer releases of this fork (`Lulo464/moonfork`). When
+there is one, the toolbar shows **Install update x.y.z** (Windows): Moonlight
+downloads `MoonlightSetup-x.y.z.exe`, checks it against the SHA-256 that
+GitHub lists for the file, quits and runs the installer. Elsewhere the button
+opens the release page. **Settings → About** has the same action and
+**Dismiss update**.
+
 ## Building a release
 
-The **Windows Release** workflow (Actions → Windows Release → Run workflow)
-builds Windows x64 and publishes `MoonlightSetup-<version>.exe`,
-`MoonlightPortable-x64-<version>.zip` and
-`MoonlightPairingService-<version>.zip` as a GitHub release tagged
-`v<version>`, with notes generated from the commits since the previous
-release. Running it again with the same version replaces the files of that
-release. **Build - Windows** still builds without publishing.
+Release versions are `x.y.z` and must grow, starting above 6.2.0 (for
+example 6.3.0): the version becomes the Windows installer version and the
+updater compares it. The workflow refuses anything else.
+
+Builds only run when you start them. **Actions → Release → Run workflow**
+asks for the version and what to build (all ticked by default):
+
+- **Windows**: `MoonlightSetup-<version>.exe` and
+  `MoonlightPortable-x64-<version>.zip`
+- **Linux**: `Moonlight-<version>-x86_64.AppImage`
+- **Pairing service**: `MoonlightPairingService-<version>.zip`
+
+Everything built goes into the GitHub release `v<version>`, with notes
+generated from the commits since the previous release; if a part fails,
+nothing is published. Running it again with the same version adds or
+replaces files of that release, so a missing part can be built later. No
+workflow runs on its own (no push, pull request or schedule triggers).
 
 ## Setup from the command line
 

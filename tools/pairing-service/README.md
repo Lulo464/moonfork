@@ -18,6 +18,30 @@ anyone reading or typing a PIN:
    Arrange client displays). **Arrange displays** in the panel does only
    this step, for example after moving a stream to another screen.
 
+## Status page
+
+`http://<PC>:47900/` shows whether the OIDC provider and Vibepollo answer,
+the streams running right now (refreshed every 5 seconds), the host
+settings multi-screen streaming needs, the Moonlight devices and recent
+activity. **Sign in** (same OIDC provider; the session lasts 15 minutes)
+unlocks the actions:
+
+- **Stop all streams** disconnects every running stream.
+- **Fix** sets the host settings that differ. Default checks:
+  `virtual_display_layout = extended` (Remote Monitor fails on the default
+  `exclusive`), `remote_monitor_mute_audio = true`,
+  `virtual_display_max_clients >= 2`; change them with `host_settings`
+  (`{"key": "value"}`, `">=n"` for a minimum, `{}` checks nothing). Some
+  settings apply only after Vibepollo restarts; the page says so.
+- **Install now** when a newer release exists (Windows, a released build):
+  the service downloads `MoonlightPairingService-<version>.zip` from the
+  release, checks its SHA-256 against the digest GitHub lists, swaps its
+  program file (keeping the configuration) and restarts its scheduled task.
+  It checks for releases at start and every 6 hours; `update_repo` names
+  the repository (default `Lulo464/moonfork`, `""` turns it off).
+
+Actions are POSTs that must come from the page itself (Origin check).
+
 ## Several Moonlight devices
 
 When more than one computer streams from the same host (a desktop and a
@@ -121,6 +145,8 @@ Moonlight comes from, for example the WireGuard subnet.
 | `vibepollo.url` | Default `https://localhost:47990`. |
 | `vibepollo.token` | A Vibepollo API token (recommended), or `username` and `password` of the web UI. |
 | `vibepollo.cert_sha256` | Optional fingerprint of Vibepollo's web certificate. Empty skips the check, which is only safe for `localhost`. |
+| `host_settings` | Vibepollo settings the status page checks and can fix (see above). |
+| `update_repo` | Repository whose releases update the service. Default `Lulo464/moonfork`; `""` turns updates off. |
 | `state_file` | Where installations and device tokens are kept. Default: `pairing-service-state.json` next to the configuration. |
 | `permissions` | What a newly paired device may do: `list`, `view`, `launch`, `controller`, `touch`, `pen`, `mouse`, `keyboard`, `clipboard_set`, `clipboard_read`, `file_upload`, `file_download`, `server_cmd`. |
 
@@ -144,6 +170,7 @@ and create a token with only these routes:
 - `/api/clients/update`: POST
 - `/api/clients/display-layout`: GET and PUT (for arranging displays)
 - `/api/clients/disconnect`: POST (for switching between devices)
+- `/api/config`: GET and PATCH (for checking and fixing host settings)
 
 ## Endpoints
 
@@ -170,7 +197,7 @@ GOOS=windows GOARCH=amd64 go build -o pairing-service.exe .
 ```
 
 `./package.sh <version> <file.zip>` builds the Windows installation package
-(`pairing-service.exe` plus `windows/`, flat). The **Windows Release**
+(`pairing-service.exe` plus `windows/`, flat). The **Release**
 workflow attaches it to the release as `MoonlightPairingService-<version>.zip`;
-the **Pairing service** workflow builds it on every change (and on
-*Run workflow*) as an artifact, `MoonlightPairingService-<commit>`.
+the **Pairing service** workflow (started by hand) checks the service and
+builds it as an artifact, `MoonlightPairingService-<commit>`.

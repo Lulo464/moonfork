@@ -2962,8 +2962,16 @@ FocusScope {
         ConsoleListRow { text: qsTr("Setup guide"); onClicked: Qt.openUrlExternally("https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"); visible: SystemProperties.hasBrowser }
         ConsoleListRow { text: qsTr("Community"); onClicked: Qt.openUrlExternally("https://moonlight-stream.org/discord"); visible: SystemProperties.hasBrowser }
         ConsoleListRow {
-            text: typeof updateButton !== "undefined" && updateButton.available ? qsTr("Download update %1").arg(updateButton.updateVersion) : qsTr("Check for updates")
-            onClicked: { if (typeof updateButton !== "undefined" && updateButton.available) Qt.openUrlExternally(updateButton.browserUrl); else AutoUpdateChecker.start() }
+            text: typeof updateButton !== "undefined" && updateButton.available
+                  ? (AutoUpdateChecker.canInstall ? qsTr("Install update %1").arg(updateButton.updateVersion) : qsTr("Download update %1").arg(updateButton.updateVersion))
+                  : qsTr("Check for updates")
+            onClicked: {
+                if (typeof updateButton !== "undefined" && updateButton.available) {
+                    if (AutoUpdateChecker.canInstall) AutoUpdateChecker.installUpdate()
+                    else Qt.openUrlExternally(updateButton.browserUrl)
+                }
+                else AutoUpdateChecker.start()
+            }
             visible: SystemProperties.hasBrowser
         }
         ConsoleListRow {

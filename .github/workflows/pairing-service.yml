@@ -4,12 +4,10 @@ name: Pairing service
 permissions:
   contents: read
 
+# Only by hand (Actions -> Pairing service -> Run workflow): checks the
+# service and builds its Windows package as an artifact. Releases come from
+# the Release workflow.
 on:
-  push:
-    branches: [main]
-    paths: ['tools/pairing-service/**', '.github/workflows/pairing-service.yml']
-  pull_request:
-    paths: ['tools/pairing-service/**', '.github/workflows/pairing-service.yml']
   workflow_dispatch:
 
 jobs:

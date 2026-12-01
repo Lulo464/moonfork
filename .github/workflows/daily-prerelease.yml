@@ -1,10 +1,7 @@
 name: Daily Windows and Linux prerelease
+# Only by hand: no nightly schedule in this fork; releases come from the
+# Release workflow.
 on:
-  # Explicit early-release commits trigger the same gated nightly as a dispatch.
-  push:
-    branches: [master]
-  schedule:
-    - cron: '47 6 * * *'
   workflow_dispatch:
     inputs:
       publish:

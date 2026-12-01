@@ -2,10 +2,8 @@ name: Build release artifacts
 permissions:
   contents: read
 
+# Only by hand; this fork publishes through the Release workflow.
 on:
-  push:
-    branches:
-      - 'release/**'
   workflow_dispatch:
     inputs:
       ci_version:
