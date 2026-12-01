@@ -36,6 +36,8 @@ type checkinRequest struct {
 	Label          string            `json:"label"`
 	Devices        []layoutDevice    `json:"devices"`
 	Placements     []layoutPlacement `json:"placements"`
+	// Take over even while another device streams.
+	Force bool `json:"force"`
 }
 
 // handleCheckin makes the calling installation the active one: the streams of
@@ -82,6 +84,30 @@ func (s *server) handleCheckin(w http.ResponseWriter, r *http.Request, sess *ses
 	}
 
 	s.state.mu.Lock()
+	// Another Moonlight device streaming right now keeps the host unless the
+	// user explicitly takes over.
+	if !body.Force {
+		claimed := map[string]bool{}
+		for _, u := range uuids {
+			claimed[u] = true
+		}
+		for id, other := range s.state.Installations {
+			if id == body.InstallationID {
+				continue
+			}
+			for _, u := range other.UUIDs {
+				if c := byUUID[u]; c != nil && !claimed[u] {
+					if connected, _ := c["connected"].(bool); connected {
+						s.state.mu.Unlock()
+						writeJSON(w, http.StatusConflict, map[string]any{
+							"error": "another device is streaming", "busy": true, "active_label": other.Label,
+						})
+						return
+					}
+				}
+			}
+		}
+	}
 	previous := s.state.Active
 	s.state.claim(body.InstallationID, uuids, false)
 	inst := s.state.installation(body.InstallationID)

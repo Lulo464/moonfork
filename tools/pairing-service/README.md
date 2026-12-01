@@ -36,6 +36,11 @@ arrangement. So the device in use wins:
   4. drops the other installations' placements from the display
      arrangement and sets this installation's.
 - Opening the panel on the other computer switches back, without pairing.
+- **Not while another installation streams:** then the check-in is refused
+  with `409 {"busy": true, "active_label"}` and nothing changes. Only a
+  check-in with `"force": true` (the panel's **Take over** button) ends those
+  streams and switches. A device token only exists after a sign-in with your
+  OIDC provider, so nobody who merely knows the address can switch.
 - Devices paired by hand (a phone, another Moonlight) belong to no
   installation and are never touched.
 

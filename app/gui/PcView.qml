@@ -26,14 +26,23 @@ CenteredGridView {
         openMultiScreen(row, host.name)
         return true
     }
-    function openMultiScreen(row, name) {
+    function openMultiScreen(row, name, tab) {
         startupRestorePending = false
         var component = Qt.createComponent("MultiScreenView.qml")
-        stackView.push(component.createObject(stackView, {
+        var properties = {
             "hostUuid": computerModel.uuidAt(row), "hostName": name,
             "hostAddress": computerModel.addressAt(row),
             "hostApps": computerModel.appNamesAt(row)
-        }))
+        }
+        if (tab) properties["tab"] = tab
+        stackView.push(component.createObject(stackView, properties))
+    }
+    // Pairing with a PIN typed into the host, without the pairing service.
+    function pairWithPin(row) {
+        var pin = computerModel.generatePinString()
+        computerModel.pairComputer(row, pin)
+        pairDialog.pin = pin
+        pairDialog.open()
     }
     function openRememberedHost() {
         var row = computerModel.indexOfUuid(StreamingPreferences.uiLastHostUuid)
@@ -253,8 +262,13 @@ CenteredGridView {
                 }
                 NavigableMenuItem {
                     text: qsTr("Stream on Multiple Screens")
-                    onTriggered: pcGrid.openMultiScreen(index, model.name)
-                    visible: model.online && model.paired
+                    onTriggered: pcGrid.openMultiScreen(index, model.name, model.paired ? "" : "pairing")
+                    visible: model.online && model.serverSupported
+                }
+                NavigableMenuItem {
+                    text: qsTr("Pair with PIN")
+                    onTriggered: pcGrid.pairWithPin(index)
+                    visible: model.online && !model.paired
                 }
                 NavigableMenuItem {
                     text: qsTr("Wake PC")
@@ -314,14 +328,9 @@ CenteredGridView {
                     pcGrid.openHost(index, false, false)
                 }
                 else {
-                    var pin = computerModel.generatePinString()
-
-                    // Kick off pairing in the background
-                    computerModel.pairComputer(index, pin)
-
-                    // Display the pairing dialog
-                    pairDialog.pin = pin
-                    pairDialog.open()
+                    // Not paired yet: the panel pairs every stream, stream 1
+                    // included, through the pairing service (or with a PIN).
+                    pcGrid.openMultiScreen(index, model.name, "pairing")
                 }
             } else if (!model.online) {
                 // Using open() here because it may be activated by keyboard

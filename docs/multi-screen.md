@@ -25,8 +25,11 @@ makes Vibepollo add a virtual display that extends the host desktop.
 ## In the Moonlight window: the multi-screen panel
 
 The main window has only **PCs** and **Settings**; there is no game library.
-Clicking a paired, online PC (or choosing **Stream on Multiple Screens** in
-its menu) opens the multi-screen panel in the main window.
+Clicking an online PC (or choosing **Stream on Multiple Screens** in its
+menu) opens the multi-screen panel in the main window. A PC that is not
+paired yet opens on the **Pairing** tab, where **Pair automatically** pairs
+every stream, stream 1 included; **Pair with PIN** there, or in the PC's
+menu, pairs stream 1 the classic way.
 
 Stream 1 uses this Moonlight's own pairing (and its normal Settings page);
 only every further stream pairs its own client identity. Two screens
@@ -91,8 +94,9 @@ With more than one Moonlight computer on the same host, the one in use
 wins: whenever the panel opens, Moonlight checks in with the service, which
 disables the displays of the other Moonlight computers in Vibepollo (they
 stay paired) and sets this computer's arrangement. Opening the panel on the
-other computer switches back. A line on the left of the panel shows the
-state. This needs one sign-in through **Pair automatically**; after it,
+other computer switches back, but not while the other computer streams:
+then the panel says so and offers **Take over**, which ends those streams.
+A line on the left of the panel shows the state. This needs one sign-in through **Pair automatically**; after it,
 check-ins need no browser for 90 days.
 
 Pairing with a one-time PIN also works by hand:

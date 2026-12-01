@@ -1,6 +1,7 @@
 #include "multiscreencontroller.h"
 
 #include "cli/multistream.h"
+#include "backend/computermanager.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -349,6 +350,62 @@ bool MultiScreenController::repairSlot(const QString& hostAddress, int slot)
     // A new directory means a new certificate, so the host sees a new client.
     QDir(slotDir(slot)).removeRecursively();
     return pairSlot(hostAddress, slot);
+}
+
+NvComputer* MultiScreenController::findComputer(const QString& hostUuid) const
+{
+    if (m_ComputerManager == nullptr) {
+        return nullptr;
+    }
+    for (NvComputer* computer : m_ComputerManager->getComputers()) {
+        QReadLocker lock(&computer->lock);
+        if (computer->uuid == hostUuid) {
+            return computer;
+        }
+    }
+    return nullptr;
+}
+
+bool MultiScreenController::pairMain(const QString& hostUuid, const QString& pin, const QString& otpPassphrase,
+                                     const std::function<void(const QString&)>& done)
+{
+    NvComputer* computer = findComputer(hostUuid);
+    if (computer == nullptr || m_PairProcess != nullptr || m_PairingSlot >= 0) {
+        return false;
+    }
+    m_PairingSlot = 0;
+    emit pairingSlotChanged();
+    setSlotState(0, "pairing");
+    // The PC list's own pairing: it stores the host's certificate, so
+    // stream 1 and the PC list agree that the host is paired.
+    m_MainPairing = connect(m_ComputerManager, &ComputerManager::pairingCompleted, this,
+                            [this, computer, done](NvComputer* paired, QString error) {
+        if (paired != computer) {
+            return;
+        }
+        disconnect(m_MainPairing);
+        m_PairingSlot = -1;
+        emit pairingSlotChanged();
+        setSlotState(0, error.isEmpty() ? "paired" : "unpaired");
+        done(error);
+    });
+    m_ComputerManager->pairHost(computer, pin, otpPassphrase);
+    return true;
+}
+
+QString MultiScreenController::pairMainWithPin(const QString& hostUuid)
+{
+    if (m_ComputerManager == nullptr) {
+        return QString();
+    }
+    const QString pin = m_ComputerManager->generatePinString();
+    const bool started = pairMain(hostUuid, pin, QString(), [this](const QString& error) {
+        if (!error.isEmpty()) {
+            emit streamFailed(0, error);
+        }
+        emit pairingFinished(0);
+    });
+    return started ? pin : QString();
 }
 
 void MultiScreenController::setMuted(int slot, bool muted)
@@ -979,7 +1036,7 @@ void MultiScreenController::applyCheckinAnswer(const QString& hostUuid, const QV
 }
 
 void MultiScreenController::checkIn(const QString& hostAddress, const QString& hostUuid,
-                                    const QString& serviceUrl, const QVariantList& slotList)
+                                    const QString& serviceUrl, const QVariantList& slotList, bool force)
 {
     const QString url = trimmedServiceUrl(serviceUrl.isEmpty() ? pairServiceUrl(hostUuid, hostAddress) : serviceUrl);
     const QString token = deviceToken(hostUuid, url);
@@ -987,8 +1044,15 @@ void MultiScreenController::checkIn(const QString& hostAddress, const QString& h
         setDeviceStatus("signin", tr("Sign in once with Pair automatically; afterwards this device takes over by itself when you open this page."));
         return;
     }
-    postService(url, token, "/api/checkin", checkinBody(hostUuid, slotList),
+    QVariantMap body = checkinBody(hostUuid, slotList);
+    body["force"] = force;
+    postService(url, token, "/api/checkin", body,
                 [this, hostUuid, url](const QVariantMap& answer, const QString& error, int status) {
+        if (status == 409 && answer.value("busy").toBool()) {
+            setDeviceStatus("busy", tr("%1 is streaming from this PC right now. Taking over ends its streams.")
+                                        .arg(answer.value("active_label").toString()));
+            return;
+        }
         if (status == 401) {
             setDeviceToken(hostUuid, url, QString());
             setDeviceStatus("signin", tr("The sign-in of this device ran out. Sign in again with Pair automatically."));
@@ -1039,6 +1103,23 @@ void MultiScreenController::autoPairNext()
         if (pin.length() != 4 || passphrase.isEmpty()) {
             setSlotState(slot, "unpaired");
             finishAutoPair(tr("The pairing service sent no one-time PIN."));
+            return;
+        }
+
+        if (slot == 0 && findComputer(m_AutoPair.hostUuid) != nullptr) {
+            // Stream 1 is this Moonlight's own pairing: pair it in this
+            // process, so the PC list stores the host's certificate.
+            pairMain(m_AutoPair.hostUuid, pin, passphrase, [this](const QString& error) {
+                if (!m_AutoPair.active) {
+                    return;
+                }
+                if (!error.isEmpty()) {
+                    servicePost("/api/pair/cancel", {{"pairing_id", m_AutoPair.pairingId}}, [](const QVariantMap&, const QString&) {});
+                    finishAutoPair(tr("Stream %1 could not pair: %2").arg(1).arg(error));
+                    return;
+                }
+                autoPairFinishSlot(0);
+            });
             return;
         }
 
@@ -1126,6 +1207,13 @@ void MultiScreenController::sendLayout()
     servicePost("/api/checkin", checkinBody(m_AutoPair.hostUuid, m_AutoPair.slotList),
                 [this](const QVariantMap& answer, const QString& error) {
         if (!m_AutoPair.active) {
+            return;
+        }
+        if (answer.value("busy").toBool()) {
+            // Paired, but another device streams: leave it to the user.
+            setDeviceStatus("busy", tr("%1 is streaming from this PC right now. Taking over ends its streams.")
+                                        .arg(answer.value("active_label").toString()));
+            finishAutoPair(QString());
             return;
         }
         if (!error.isEmpty()) {
