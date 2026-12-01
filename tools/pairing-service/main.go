@@ -47,14 +47,18 @@ type login struct {
 type session struct {
 	identity *Identity
 	expires  time.Time
+	// Set for a device token: the installation it belongs to. Such a session
+	// may check in and arrange displays, not pair.
+	installation string
 }
 
 type pairing struct {
-	id         string
-	deviceName string
-	user       string
-	before     map[string]bool
-	created    time.Time
+	id           string
+	installation string
+	deviceName   string
+	user         string
+	before       map[string]bool
+	created      time.Time
 }
 
 type server struct {
@@ -71,12 +75,14 @@ type server struct {
 	// Recent activity for the status page, newest last.
 	events  []event
 	started time.Time
+	state   *State
 }
 
 func main() {
 	configPath := flag.String("config", "pairing-service.json", "configuration file")
 	check := flag.Bool("check", false, "check the configuration and the connection to Vibepollo and the OIDC provider, then exit")
 	showVersion := flag.Bool("version", false, "print the version")
+	revoke := flag.String("revoke", "", "revoke the device token of an installation (its ID or computer name), then exit")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
@@ -91,6 +97,18 @@ func main() {
 	if err != nil {
 		log.Fatalf("configuration: %v", err)
 	}
+	state, err := loadState(cfg.StateFile)
+	if err != nil {
+		log.Fatalf("state %s: %v", cfg.StateFile, err)
+	}
+	if *revoke != "" {
+		n, err := state.Revoke(*revoke)
+		if err != nil {
+			log.Fatalf("revoke: %v", err)
+		}
+		fmt.Printf("%d device token(s) revoked\n", n)
+		return
+	}
 	perm, _ := cfg.permissionMask()
 	s := &server{
 		cfg:       cfg,
@@ -100,6 +118,7 @@ func main() {
 		logins:    map[string]*login{},
 		sessions:  map[string]*session{},
 		started:   time.Now(),
+		state:     state,
 	}
 
 	if *check {
@@ -114,7 +133,9 @@ func main() {
 	mux.HandleFunc("POST /api/pair/start", s.withSession(s.handlePairStart))
 	mux.HandleFunc("POST /api/pair/finish", s.withSession(s.handlePairFinish))
 	mux.HandleFunc("POST /api/pair/cancel", s.withSession(s.handlePairCancel))
-	mux.HandleFunc("POST /api/layout", s.withSession(s.handleLayout))
+	mux.HandleFunc("POST /api/layout", s.withDevice(s.handleLayout))
+	mux.HandleFunc("POST /api/device-token", s.withSession(s.handleDeviceToken))
+	mux.HandleFunc("POST /api/checkin", s.withDevice(s.handleCheckin))
 
 	go s.cleanup()
 
@@ -300,7 +321,17 @@ func apiError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
 }
 
+// withSession admits a browser sign-in only (needed to pair).
 func (s *server) withSession(next apiHandler) http.HandlerFunc {
+	return s.authorize(next, false)
+}
+
+// withDevice also admits an installation's device token.
+func (s *server) withDevice(next apiHandler) http.HandlerFunc {
+	return s.authorize(next, true)
+}
+
+func (s *server) authorize(next apiHandler, deviceTokens bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok || token == "" {
@@ -315,6 +346,15 @@ func (s *server) withSession(next apiHandler) http.HandlerFunc {
 			}
 		}
 		s.mu.Unlock()
+		if sess == nil && s.state != nil {
+			if device := s.state.DeviceSession(token); device != nil {
+				if !deviceTokens {
+					apiError(w, http.StatusForbidden, "sign in in the browser to pair")
+					return
+				}
+				sess = device
+			}
+		}
 		if sess == nil || time.Now().After(sess.expires) {
 			apiError(w, http.StatusUnauthorized, "sign-in expired, sign in again")
 			return
@@ -339,7 +379,8 @@ func cleanDeviceName(name string) string {
 
 func (s *server) handlePairStart(w http.ResponseWriter, r *http.Request, sess *session) {
 	var body struct {
-		DeviceName string `json:"device_name"`
+		DeviceName     string `json:"device_name"`
+		InstallationID string `json:"installation_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apiError(w, http.StatusBadRequest, "invalid request")
@@ -358,6 +399,9 @@ func (s *server) handlePairStart(w http.ResponseWriter, r *http.Request, sess *s
 		return
 	}
 	p := &pairing{id: randomToken(16), deviceName: name, user: sess.identity.Subject, created: time.Now()}
+	if installationIDPattern.MatchString(body.InstallationID) {
+		p.installation = body.InstallationID
+	}
 	s.pending = p
 	s.mu.Unlock()
 
@@ -451,6 +495,11 @@ func (s *server) handlePairFinish(w http.ResponseWriter, r *http.Request, sess *
 	}
 	log.Printf("paired %q (%s) for %s, permissions 0x%x", clientName(device), clientUUID(device), sess.identity.Name, perm)
 	s.event(eventOK, clientName(device)+" gekoppelt, Rechte gesetzt", clientName(device)+" paired, permissions set", "")
+	if p.installation != "" && s.state != nil {
+		if err := s.state.AddDevice(p.installation, clientUUID(device)); err != nil {
+			log.Printf("pair finish: saving state: %v", err)
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"uuid": clientUUID(device), "name": clientName(device), "perm": perm})
 }
 

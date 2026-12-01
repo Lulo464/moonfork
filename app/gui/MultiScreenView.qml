@@ -89,6 +89,9 @@ FocusScope {
     Component.onCompleted: {
         slots = MultiScreen.loadSlots(hostUuid)
         refresh()
+        // Take over from another Moonlight device: the pairing service
+        // disables the other devices' displays and sets this arrangement.
+        MultiScreen.checkIn(hostAddress, hostUuid, "", slots)
     }
 
     function refresh() { MultiScreen.checkSlots(hostAddress, slots.length) }
@@ -658,6 +661,40 @@ FocusScope {
                             text: qsTr("Remove last")
                             enabled: page.slots.length > 1 && !page.isRunning(page.slots.length - 1)
                             onClicked: page.removeLastSlot()
+                        }
+                    }
+
+                    // Which Moonlight device is in use (see MultiScreen.checkIn).
+                    Rectangle {
+                        Layout.fillWidth: true
+                        visible: MultiScreen.deviceStatus.length > 0
+                        implicitHeight: deviceText.implicitHeight + 2 * Style.px(14, Window.window)
+                        radius: Style.px(12, Window.window)
+                        color: Style.surface
+                        border.width: MultiScreen.deviceState === "switched" ? 1 : 0
+                        border.color: Style.ok
+                        Rectangle {
+                            id: deviceDot
+                            width: Style.px(10, Window.window)
+                            height: width
+                            radius: width / 2
+                            anchors.left: parent.left
+                            anchors.leftMargin: Style.px(14, Window.window)
+                            anchors.top: parent.top
+                            anchors.topMargin: Style.px(18, Window.window)
+                            color: MultiScreen.deviceState === "active" || MultiScreen.deviceState === "switched" ? Style.ok
+                                 : MultiScreen.deviceState === "error" ? Style.error : Style.warning
+                        }
+                        ConsoleText {
+                            id: deviceText
+                            anchors.left: deviceDot.right
+                            anchors.leftMargin: Style.px(10, Window.window)
+                            anchors.right: parent.right
+                            anchors.rightMargin: Style.px(14, Window.window)
+                            anchors.verticalCenter: parent.verticalCenter
+                            role: "caption"
+                            wrapMode: Text.Wrap
+                            text: MultiScreen.deviceStatus
                         }
                     }
 

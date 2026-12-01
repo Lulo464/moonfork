@@ -178,3 +178,23 @@ func (v *Vibepollo) DisplayLayout() (map[string]any, error) {
 func (v *Vibepollo) SetDisplayLayout(layout map[string]any) error {
 	return v.call(http.MethodPut, "/api/clients/display-layout", layout, nil)
 }
+
+// SetEnabled enables or disables a paired device without touching its other
+// settings; a disabled device cannot stream.
+func (v *Vibepollo) SetEnabled(uuid string, enabled bool) error {
+	var answer struct {
+		Status bool `json:"status"`
+	}
+	if err := v.call(http.MethodPost, "/api/clients/update", map[string]any{"uuid": uuid, "enabled": enabled}, &answer); err != nil {
+		return err
+	}
+	if !answer.Status {
+		return fmt.Errorf("Vibepollo did not change device %s", uuid)
+	}
+	return nil
+}
+
+// Disconnect ends a device's running streams.
+func (v *Vibepollo) Disconnect(uuid string) error {
+	return v.call(http.MethodPost, "/api/clients/disconnect", map[string]string{"uuid": uuid}, nil)
+}

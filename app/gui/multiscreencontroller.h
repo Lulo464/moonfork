@@ -35,6 +35,11 @@ class MultiScreenController : public QObject
     // Whether automatic pairing (autoPair) runs, and what it does right now.
     Q_PROPERTY(bool autoPairing READ autoPairing NOTIFY autoPairChanged)
     Q_PROPERTY(QString autoPairStatus READ autoPairStatus NOTIFY autoPairChanged)
+    // The last check-in with the pairing service: "" (none yet), "active",
+    // "switched" (this device took over), "signin" (needs one sign-in) or
+    // "error"; deviceStatus says it in words.
+    Q_PROPERTY(QString deviceState READ deviceState NOTIFY deviceStatusChanged)
+    Q_PROPERTY(QString deviceStatus READ deviceStatus NOTIFY deviceStatusChanged)
 
 public:
     explicit MultiScreenController(QObject* parent = nullptr);
@@ -43,6 +48,8 @@ public:
     int pairingSlot() const { return m_PairingSlot; }
     bool autoPairing() const { return m_AutoPair.active; }
     QString autoPairStatus() const { return m_AutoPair.status; }
+    QString deviceState() const { return m_DeviceState; }
+    QString deviceStatus() const { return m_DeviceStatus; }
     QVariantList slotStates() const { return m_SlotStates; }
     QVariantList runningSlots() const;
 
@@ -91,6 +98,13 @@ public:
     Q_INVOKABLE bool arrangeDisplays(const QString& hostAddress, const QString& hostUuid,
                                      const QString& serviceUrl, const QVariantList& slotList);
     Q_INVOKABLE void cancelAutoPair();
+    // Tells the pairing service that this device is the one in use now, with
+    // the device token from an earlier sign-in (no browser): the service
+    // disables the displays of the other Moonlight devices in Vibepollo and
+    // sets this device's arrangement. Without a token it only reports that
+    // one sign-in is needed (deviceState "signin").
+    Q_INVOKABLE void checkIn(const QString& hostAddress, const QString& hostUuid,
+                             const QString& serviceUrl, const QVariantList& slotList);
     // The pairing service URL stored for a host; without one, the service on
     // the host itself: http://<host address>:47900.
     Q_INVOKABLE QString pairServiceUrl(const QString& hostUuid, const QString& hostAddress) const;
@@ -118,6 +132,7 @@ signals:
     void streamFinished(int slot, int exitCode);
     void streamFailed(int slot, const QString& message);
     void autoPairChanged();
+    void deviceStatusChanged();
     // error is empty on success.
     void autoPairFinished(const QString& error);
 
@@ -146,6 +161,16 @@ private:
     void autoPairNext();
     void autoPairFinishSlot(int slot);
     void sendLayout();
+    void fetchDeviceToken();
+    // The check-in request: this installation, its devices and placements.
+    QVariantMap checkinBody(const QString& hostUuid, const QVariantList& slotList) const;
+    void applyCheckinAnswer(const QString& hostUuid, const QVariantMap& answer);
+    void setDeviceStatus(const QString& state, const QString& text);
+    static QString installationId();
+    QString deviceToken(const QString& hostUuid, const QString& serviceUrl) const;
+    void setDeviceToken(const QString& hostUuid, const QString& serviceUrl, const QString& token);
+    void postService(const QString& serviceUrl, const QString& token, const QString& path, const QVariantMap& body,
+                     const std::function<void(const QVariantMap&, const QString&, int)>& done);
     // The host's device UUID for a slot's identity, as the pairing service
     // reported it, or empty.
     QString slotDeviceUuid(const QString& hostUuid, int slot) const;
@@ -176,6 +201,8 @@ private:
     QString m_ServiceToken;
     QString m_ServiceTokenUrl;
     qint64 m_ServiceTokenExpiry = 0;
+    QString m_DeviceState;
+    QString m_DeviceStatus;
     QTcpServer* m_LoginServer = nullptr;
     QTimer* m_LoginTimer = nullptr;
     QNetworkAccessManager* m_Network = nullptr;

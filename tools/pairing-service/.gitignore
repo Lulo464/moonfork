@@ -3,3 +3,4 @@
 /pairing-service.json
 /dist/
 *.zip
+/pairing-service-state.json*

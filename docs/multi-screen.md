@@ -87,6 +87,14 @@ next to Vibepollo, nobody needs to read or type a PIN:
    example after moving a stream to another screen; it applies when the
    streams start next. A sign-in is reused for 14 minutes.
 
+With more than one Moonlight computer on the same host, the one in use
+wins: whenever the panel opens, Moonlight checks in with the service, which
+disables the displays of the other Moonlight computers in Vibepollo (they
+stay paired) and sets this computer's arrangement. Opening the panel on the
+other computer switches back. A line on the left of the panel shows the
+state. This needs one sign-in through **Pair automatically**; after it,
+check-ins need no browser for 90 days.
+
 Pairing with a one-time PIN also works by hand:
 `MOONLIGHT_OTP_PASSPHRASE=<passphrase> moonlight pair <host> --pin <otp>`
 pairs without a window and exits with 0 (paired), 1 (failed) or 4 (paired

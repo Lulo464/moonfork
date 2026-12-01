@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -24,6 +25,10 @@ type Config struct {
 
 	OIDC      OIDCConfig      `json:"oidc"`
 	Vibepollo VibepolloConfig `json:"vibepollo"`
+
+	// Where the service keeps installations and device tokens. Default:
+	// pairing-service-state.json next to the configuration file.
+	StateFile string `json:"state_file"`
 
 	// Permissions a newly paired device gets. Names: list, view, launch,
 	// controller, touch, pen, mouse, keyboard, clipboard_set, clipboard_read,
@@ -85,6 +90,9 @@ func loadConfig(path string) (*Config, error) {
 	cfg := &Config{}
 	if err := json.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if cfg.StateFile == "" {
+		cfg.StateFile = filepath.Join(filepath.Dir(path), "pairing-service-state.json")
 	}
 	return cfg, cfg.validate()
 }

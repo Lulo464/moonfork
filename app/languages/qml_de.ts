@@ -1370,6 +1370,34 @@
 </context>
 <context>
     <name>MultiScreenController</name>
+    <message numerus="yes">
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>This device is active now; %n display(s) of other devices were disabled in Vibepollo.</source>
+        <translation>
+            <numerusform>Dieses Gerät ist jetzt aktiv; %n Bildschirm anderer Geräte wurde in Vibepollo deaktiviert.</numerusform>
+            <numerusform>Dieses Gerät ist jetzt aktiv; %n Bildschirme anderer Geräte wurden in Vibepollo deaktiviert.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>This device is the active one.</source>
+        <translation>Dieses Gerät ist das aktive.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Sign in once with Pair automatically; afterwards this device takes over by itself when you open this page.</source>
+        <translation>Melde dich einmal über „Automatisch koppeln“ an; danach übernimmt dieses Gerät von selbst, sobald du diese Seite öffnest.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>The sign-in of this device ran out. Sign in again with Pair automatically.</source>
+        <translation>Die Anmeldung dieses Geräts ist abgelaufen. Melde dich über „Automatisch koppeln“ erneut an.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>The pairing service did not answer: %1</source>
+        <translation>Der Kopplungsdienst hat nicht geantwortet: %1</translation>
+    </message>
     <message>
         <location filename="../gui/multiscreencontroller.cpp" line="0"/>
         <source>Arranging the displays…</source>
