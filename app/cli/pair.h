@@ -20,7 +20,10 @@ class Launcher : public QObject
     Q_DECLARE_PRIVATE_D(m_DPtr, Launcher)
 
 public:
+    // With otpPassphrase, predefinedPin is a one-time PIN from the host and
+    // pairing needs nobody at the host.
     explicit Launcher(QString computer, QString predefinedPin,
+                      QString otpPassphrase = QString(),
                       QObject *parent = nullptr);
     ~Launcher();
     Q_INVOKABLE void execute(ComputerManager *manager);
@@ -31,6 +34,8 @@ signals:
     void pairing(QString pcName, QString pin);
     void failed(QString text);
     void success();
+    // Only with a one-time PIN: the identity was paired before.
+    void alreadyPaired();
 
 private slots:
     void onComputerFound(NvComputer *computer);

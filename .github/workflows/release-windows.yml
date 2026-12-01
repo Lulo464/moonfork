@@ -1,6 +1,6 @@
 ---
-# Builds Moonlight for Windows and publishes the installer and the portable
-# ZIP as a GitHub release of this repository, tagged v<version>. Running it
+# Builds Moonlight for Windows and publishes the installer, the portable ZIP
+# and the pairing service (tools/pairing-service) as a GitHub release of this repository, tagged v<version>. Running it
 # again with the same version replaces that release's files.
 name: Windows Release
 permissions:
@@ -29,8 +29,42 @@ jobs:
     with:
       ci_version: ${{ inputs.version }}
 
+  pairing-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/pairing-service
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: tools/pairing-service/go.mod
+          cache: false
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build for Windows x64
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          go build -trimpath -ldflags "-s -w -X main.version=${{ inputs.version }}" -o dist/pairing-service.exe .
+          cp config.example.json README.md dist/
+          (cd dist && zip -q "../MoonlightPairingService-${{ inputs.version }}.zip" *)
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Moonlight-PairingService-${{ inputs.version }}
+          path: tools/pairing-service/MoonlightPairingService-${{ inputs.version }}.zip
+          if-no-files-found: error
+
   release:
-    needs: build
+    needs: [build, pairing-service]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -44,6 +78,12 @@ jobs:
         uses: actions/download-artifact@v6
         with:
           name: Moonlight-Windows-Release-${{ inputs.version }}
+          path: release-assets
+
+      - name: Download pairing service
+        uses: actions/download-artifact@v6
+        with:
+          name: Moonlight-PairingService-${{ inputs.version }}
           path: release-assets
 
       - name: Publish GitHub release

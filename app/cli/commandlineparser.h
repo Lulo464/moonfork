@@ -49,9 +49,11 @@ public:
 
     QString getHost() const;
     QString getPredefinedPin() const;
+    QString getOtpPassphrase() const;
 
 private:
     QString m_Host;
+    QString m_OtpPassphrase;
     QString m_PredefinedPin;
 };
 

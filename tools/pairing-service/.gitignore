@@ -1,0 +1,5 @@
+/pairing-service
+*.exe
+/pairing-service.json
+/dist/
+*.zip

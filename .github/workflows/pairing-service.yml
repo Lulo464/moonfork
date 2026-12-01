@@ -1,0 +1,40 @@
+---
+# Tests the pairing service (tools/pairing-service) when it changes.
+name: Pairing service
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+    paths: ['tools/pairing-service/**', '.github/workflows/pairing-service.yml']
+  pull_request:
+    paths: ['tools/pairing-service/**', '.github/workflows/pairing-service.yml']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/pairing-service
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: tools/pairing-service/go.mod
+          cache: false
+
+      - name: Vet and test
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          go test ./...
+
+      - name: Build for Windows x64
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -trimpath -o pairing-service.exe .

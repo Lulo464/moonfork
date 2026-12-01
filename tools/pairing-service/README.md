@@ -1,0 +1,99 @@
+# Moonlight pairing service
+
+Pairs Moonlight (this fork) with the Vibepollo host it runs next to, without
+anyone reading or typing a PIN:
+
+1. In Moonlight's multi-screen panel, **Pairing → Pair automatically** opens
+   the browser at this service, which sends you to your OpenID Connect
+   provider (for example Pocket ID) to sign in.
+2. For each stream that is not paired yet, the service asks Vibepollo for a
+   one-time PIN (`/api/otp`) and hands PIN and passphrase to Moonlight, which
+   pairs with them (`moonlight pair <host> --pin <otp>` with the passphrase in
+   `MOONLIGHT_OTP_PASSPHRASE`).
+3. The service then finds the new device in Vibepollo and gives it the
+   configured permissions (Launch, mouse, keyboard, …), so streams do not fail
+   with error 409.
+
+The Vibepollo credentials stay in this service's configuration; Moonlight
+only ever sees a one-time PIN that is valid for three minutes.
+
+## Run it
+
+Run it on the Vibepollo PC, so it reaches Vibepollo on `localhost`.
+
+1. Copy `config.example.json` to `pairing-service.json` next to
+   `pairing-service.exe` and fill it in (see below).
+2. Check the configuration:
+
+   ```
+   pairing-service.exe -config pairing-service.json -check
+   ```
+
+3. Start it:
+
+   ```
+   pairing-service.exe -config pairing-service.json
+   ```
+
+   To start it with Windows, add a Task Scheduler task "At startup" that runs
+   this command (with "Run whether user is logged on or not").
+
+Allow the port (default 47900) in Windows Firewall only from the networks
+Moonlight comes from, for example the WireGuard subnet.
+
+## Configuration
+
+| Key | Meaning |
+|---|---|
+| `listen` | Address and port to listen on, e.g. the PC's WireGuard address `10.8.0.2:47900`, or `:47900` for all. |
+| `public_url` | How Moonlight and the browser reach the service. The OIDC redirect URI is `<public_url>/oidc/callback`. |
+| `tls_cert`, `tls_key` | Optional PEM files for HTTPS. Without them the service speaks HTTP: use it only through WireGuard or the LAN. |
+| `oidc.issuer` | The provider's issuer URL, e.g. `https://id.example.com` for Pocket ID. |
+| `oidc.client_id`, `oidc.client_secret` | The OIDC client. Leave the secret empty for a public client (PKCE). |
+| `oidc.allowed_groups`, `allowed_emails`, `allowed_subjects` | Who may pair. Any match is enough; all empty lets every user of the provider pair. |
+| `oidc.scopes` | Optional; default `openid profile email groups`. |
+| `vibepollo.url` | Default `https://localhost:47990`. |
+| `vibepollo.token` | A Vibepollo API token (recommended), or `username` and `password` of the web UI. |
+| `vibepollo.cert_sha256` | Optional fingerprint of Vibepollo's web certificate. Empty skips the check, which is only safe for `localhost`. |
+| `permissions` | What a newly paired device may do: `list`, `view`, `launch`, `controller`, `touch`, `pen`, `mouse`, `keyboard`, `clipboard_set`, `clipboard_read`, `file_upload`, `file_download`, `server_cmd`. |
+
+### Pocket ID
+
+In Pocket ID, add an OIDC client:
+
+- **Callback URL:** `<public_url>/oidc/callback`, e.g. `http://10.8.0.2:47900/oidc/callback`.
+- Mark it as a **public client** (PKCE) and leave `client_secret` empty, or
+  keep it confidential and copy its secret into the configuration.
+- To limit pairing to some users, put them in a group (e.g. `streaming`),
+  allow that group for the client and list it in `allowed_groups`.
+
+### Vibepollo API token
+
+In the Vibepollo web UI, open **API Tokens** (`https://localhost:47990/api-tokens`)
+and create a token with only these routes:
+
+- `/api/otp`: POST
+- `/api/clients/list`: GET
+- `/api/clients/update`: POST
+
+## Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /login?redirect_uri=http://127.0.0.1:<port>/callback&state=<x>` | Starts the sign-in; ends at Moonlight's loopback address with `token` (or `error`) and `state`. |
+| `POST /api/pair/start` `{"device_name"}` | Makes a one-time PIN: `{"pairing_id", "pin", "passphrase", "expires_in"}`. One pairing at a time. |
+| `POST /api/pair/finish` `{"pairing_id"}` | Finds the newly paired device and sets its permissions. |
+| `POST /api/pair/cancel` `{"pairing_id"}` | Drops an unused one-time PIN. |
+
+The `/api` endpoints need `Authorization: Bearer <token>` from the sign-in;
+the token is valid for 15 minutes.
+
+## Build
+
+```
+go test ./...
+GOOS=windows GOARCH=amd64 go build -o pairing-service.exe .
+```
+
+The **Windows Release** workflow builds it and attaches
+`MoonlightPairingService-<version>.zip` to the release.

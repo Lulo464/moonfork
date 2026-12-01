@@ -1176,10 +1176,31 @@ int main(int argc, char *argv[])
         }
     case GlobalCommandLineParser::PairRequested:
         {
-            initialView = "qrc:/gui/CliPair.qml";
             PairCommandLineParser pairParser;
             pairParser.parse(app.arguments());
-            auto launcher = new CliPair::Launcher(pairParser.getHost(), pairParser.getPredefinedPin(), &app);
+            auto launcher = new CliPair::Launcher(pairParser.getHost(), pairParser.getPredefinedPin(),
+                                                  pairParser.getOtpPassphrase(), &app);
+            if (!pairParser.getOtpPassphrase().isEmpty()) {
+                // One-time PIN pairing needs nobody to read or type a PIN, so
+                // it runs without a window: exit code 0 paired, 1 failed,
+                // 4 paired before (the one-time PIN stays unused).
+                QObject::connect(launcher, &CliPair::Launcher::success, &app, [] {
+                    fprintf(stdout, "Paired\n");
+                    QCoreApplication::exit(0);
+                });
+                QObject::connect(launcher, &CliPair::Launcher::alreadyPaired, &app, [] {
+                    fprintf(stdout, "Already paired\n");
+                    QCoreApplication::exit(4);
+                });
+                QObject::connect(launcher, &CliPair::Launcher::failed, &app, [](QString text) {
+                    fprintf(stderr, "%s\n", qPrintable(text));
+                    QCoreApplication::exit(1);
+                });
+                launcher->execute(new ComputerManager(StreamingPreferences::get()));
+                hasGUI = false;
+                break;
+            }
+            initialView = "qrc:/gui/CliPair.qml";
             engine.rootContext()->setContextProperty("launcher", launcher);
             break;
         }

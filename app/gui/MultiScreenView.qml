@@ -242,6 +242,7 @@ FocusScope {
     Connections {
         target: MultiScreen
         function onPairingFinished(slot) { page.refresh() }
+        function onAutoPairFinished(error) { page.refresh() }
         function onStreamFailed(slot, message) { page.errorText = qsTr("Stream %1: %2").arg(slot + 1).arg(message) }
     }
 
@@ -358,6 +359,33 @@ FocusScope {
             labels: toggleRow.labels
             current: toggleRow.current
             onPicked: function(value) { toggleRow.picked(value) }
+        }
+    }
+
+    // Label on the left, buttons and fields on the right. Anchored for the
+    // same reason as ToggleRow.
+    component ActionRow: Item {
+        id: actionRow
+        property string label
+        property string hint
+        default property alias controls: actionControls.data
+        Layout.fillWidth: true
+        implicitHeight: Math.max(Style.px(64, Window.window), actionLabel.implicitHeight + Style.px(16, Window.window),
+                                 actionControls.implicitHeight + Style.px(16, Window.window))
+        RowLabel {
+            id: actionLabel
+            anchors.left: parent.left
+            anchors.right: actionControls.left
+            anchors.rightMargin: Style.px(16, Window.window)
+            anchors.verticalCenter: parent.verticalCenter
+            label: actionRow.label
+            hint: actionRow.hint
+        }
+        Row {
+            id: actionControls
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.px(12, Window.window)
         }
     }
 
@@ -967,12 +995,11 @@ FocusScope {
                                 Layout.fillWidth: true
                                 visible: page.tab === "pairing"
                                 spacing: 0
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.minimumHeight: Style.px(64, Window.window)
-                                    spacing: Style.px(16, Window.window)
-                                    RowLabel { label: qsTr("Pairing"); hint: MultiScreen.deviceName(page.selectedSlot) }
+                                ActionRow {
+                                    label: qsTr("Pairing")
+                                    hint: MultiScreen.deviceName(page.selectedSlot)
                                     ConsoleText {
+                                        anchors.verticalCenter: parent.verticalCenter
                                         role: "secondary"
                                         font.weight: Font.DemiBold
                                         color: page.stateColor(page.selectedSlot)
@@ -985,26 +1012,62 @@ FocusScope {
                                     }
                                 }
                                 Divider {}
-                                RowLayout {
+                                // Automatic pairing through the pairing service
+                                // (tools/pairing-service) next to Vibepollo.
+                                ActionRow {
+                                    label: qsTr("Pair automatically")
+                                    hint: qsTr("Sign in once in the browser; every stream that is not paired yet pairs and gets its permissions")
+                                    ConsoleTextField {
+                                        id: serviceField
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Style.px(260, Window.window)
+                                        enabled: !MultiScreen.autoPairing
+                                        placeholderText: qsTr("e.g. http://10.8.0.2:47900")
+                                        text: MultiScreen.pairServiceUrl(page.hostUuid)
+                                        onEditingFinished: MultiScreen.setPairServiceUrl(page.hostUuid, text)
+                                    }
+                                    ConsoleButton {
+                                        text: MultiScreen.autoPairing ? qsTr("Cancel") : qsTr("Pair automatically")
+                                        enabled: MultiScreen.autoPairing || (serviceField.text.trim().length > 0 && !page.checking
+                                                                             && MultiScreen.pairingSlot < 0)
+                                        onClicked: {
+                                            if (MultiScreen.autoPairing) {
+                                                MultiScreen.cancelAutoPair()
+                                                return
+                                            }
+                                            page.errorText = ""
+                                            MultiScreen.setPairServiceUrl(page.hostUuid, serviceField.text)
+                                            if (!MultiScreen.autoPair(page.hostAddress, serviceField.text, page.hostName, page.slots.length)) {
+                                                page.errorText = qsTr("Enter the address of the pairing service, e.g. http://10.8.0.2:47900")
+                                            }
+                                        }
+                                    }
+                                }
+                                ConsoleText {
                                     Layout.fillWidth: true
-                                    Layout.minimumHeight: Style.px(64, Window.window)
-                                    spacing: Style.px(16, Window.window)
+                                    Layout.bottomMargin: Style.px(12, Window.window)
+                                    visible: MultiScreen.autoPairStatus.length > 0
+                                    role: "secondary"
+                                    wrapMode: Text.Wrap
+                                    text: MultiScreen.autoPairStatus
+                                }
+                                Divider {}
+                                ActionRow {
+                                    id: manualPairRow
                                     readonly property bool canPair: !page.isRunning(page.selectedSlot) && page.selectedPairState === "unpaired"
                                     readonly property bool canRepair: page.selectedSlot > 0 && !page.isRunning(page.selectedSlot)
                                                                       && ["paired", "unpaired", "error"].indexOf(page.selectedPairState) >= 0
-                                    RowLabel {
-                                        label: page.selectedSlot === 0 ? qsTr("Pair") : qsTr("Pair again")
-                                        hint: page.selectedSlot === 0 ? qsTr("Stream 1 uses this Moonlight's pairing; change it in the PC list.")
-                                              : page.confirmRepair ? qsTr("This stream gets a new client identity and pairs again. Remove the old \"%1\" entry in Vibepollo under Devices afterwards.").arg(MultiScreen.deviceName(page.selectedSlot))
-                                              : qsTr("New identity; enter the PIN in Vibepollo")
-                                    }
+                                    label: page.selectedSlot === 0 ? qsTr("Pair") : qsTr("Pair again")
+                                    hint: page.selectedSlot === 0 ? qsTr("Stream 1 uses this Moonlight's pairing; change it in the PC list.")
+                                          : page.confirmRepair ? qsTr("This stream gets a new client identity and pairs again. Remove the old \"%1\" entry in Vibepollo under Devices afterwards.").arg(MultiScreen.deviceName(page.selectedSlot))
+                                          : qsTr("New identity; enter the PIN in Vibepollo")
                                     ConsoleButton {
-                                        visible: parent.canPair || parent.canRepair
-                                        enabled: MultiScreen.pairingSlot < 0
-                                        text: parent.canPair ? qsTr("Pair") : page.confirmRepair ? qsTr("Really pair again?") : qsTr("Pair again")
+                                        visible: manualPairRow.canPair || manualPairRow.canRepair
+                                        enabled: MultiScreen.pairingSlot < 0 && !MultiScreen.autoPairing
+                                        text: manualPairRow.canPair ? qsTr("Pair") : page.confirmRepair ? qsTr("Really pair again?") : qsTr("Pair again")
                                         onClicked: {
                                             page.errorText = ""
-                                            if (parent.canPair) {
+                                            if (manualPairRow.canPair) {
                                                 MultiScreen.pairSlot(page.hostAddress, page.selectedSlot)
                                             } else if (!page.confirmRepair) {
                                                 page.confirmRepair = true
@@ -1016,11 +1079,9 @@ FocusScope {
                                     }
                                 }
                                 Divider {}
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.minimumHeight: Style.px(64, Window.window)
-                                    spacing: Style.px(16, Window.window)
-                                    RowLabel { label: qsTr("All Moonlight settings"); hint: qsTr("Every other setting for this stream") }
+                                ActionRow {
+                                    label: qsTr("All Moonlight settings")
+                                    hint: qsTr("Every other setting for this stream")
                                     ConsoleButton {
                                         text: qsTr("Open…")
                                         onClicked: {
@@ -1033,7 +1094,7 @@ FocusScope {
                                 ConsoleText {
                                     Layout.fillWidth: true
                                     Layout.topMargin: Style.px(12, Window.window)
-                                    visible: MultiScreen.pairingSlot >= 0
+                                    visible: MultiScreen.pairingSlot >= 0 && !MultiScreen.autoPairing
                                     role: "secondary"
                                     wrapMode: Text.Wrap
                                     text: qsTr("A Moonlight window shows the PIN for stream %1. Enter it in the Vibepollo web interface.")

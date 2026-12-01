@@ -271,6 +271,10 @@ void PairCommandLineParser::parse(const QStringList &args)
     parser.addPositionalArgument("pair", "pair host");
     parser.addPositionalArgument("host", "Host computer name, UUID, or IP address", "<host>");
     parser.addValueOption("pin", "4 digit pairing PIN");
+    // Shown as "Specify <text> to use."
+    parser.addValueOption("passphrase", "the passphrase of a one-time PIN (--pin) from the host's /api/otp, "
+                                        "which pairs without a window and exits with 0 when paired "
+                                        "(or set MOONLIGHT_OTP_PASSPHRASE)");
 
     if (!parser.parse(args)) {
         parser.showError(parser.errorText());
@@ -292,6 +296,12 @@ void PairCommandLineParser::parse(const QStringList &args)
     if (!m_PredefinedPin.isEmpty() && m_PredefinedPin.length() != 4) {
         parser.showError("PIN must be 4 digits");
     }
+    // The environment keeps the passphrase out of the process list.
+    m_OtpPassphrase = parser.isSet("passphrase") ? parser.value("passphrase")
+                                                 : qEnvironmentVariable("MOONLIGHT_OTP_PASSPHRASE");
+    if (!m_OtpPassphrase.isEmpty() && m_PredefinedPin.isEmpty()) {
+        parser.showError("A one-time PIN (--pin) is needed with the passphrase");
+    }
 }
 
 QString PairCommandLineParser::getHost() const
@@ -302,6 +312,11 @@ QString PairCommandLineParser::getHost() const
 QString PairCommandLineParser::getPredefinedPin() const
 {
     return m_PredefinedPin;
+}
+
+QString PairCommandLineParser::getOtpPassphrase() const
+{
+    return m_OtpPassphrase;
 }
 
 StreamCommandLineParser::StreamCommandLineParser()
