@@ -161,18 +161,32 @@ func clientName(device map[string]any) string {
 }
 
 // DisplayLayout is Vibepollo's arrangement of client displays (Devices →
-// Arrange client displays): {"version": 1, "placements": {uuid: {...}}}.
-func (v *Vibepollo) DisplayLayout() (map[string]any, error) {
+// Arrange client displays): {"version": 1, "placements": {uuid: {...}}},
+// and the ids of the physical monitors it sees now (nil if it lists none).
+func (v *Vibepollo) DisplayLayout() (map[string]any, map[string]bool, error) {
 	var answer struct {
 		Layout map[string]any `json:"layout"`
+		Nodes  []struct {
+			ID   string `json:"id"`
+			Kind string `json:"kind"`
+		} `json:"nodes"`
 	}
 	if err := v.call(http.MethodGet, "/api/clients/display-layout", nil, &answer); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if answer.Layout == nil {
 		answer.Layout = map[string]any{}
 	}
-	return answer.Layout, nil
+	var physical map[string]bool
+	for _, node := range answer.Nodes {
+		if node.Kind == "physical" {
+			if physical == nil {
+				physical = map[string]bool{}
+			}
+			physical[node.ID] = true
+		}
+	}
+	return answer.Layout, physical, nil
 }
 
 func (v *Vibepollo) SetDisplayLayout(layout map[string]any) error {

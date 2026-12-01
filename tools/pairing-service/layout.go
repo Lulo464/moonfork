@@ -58,16 +58,32 @@ func resolveDevice(clients []map[string]any, d layoutDevice) (string, error) {
 // of removed devices and every placement anchored to a placed or removed
 // device that is not itself placed (an anchor of ours pointing back would
 // make a cycle; one pointing at a removed device would dangle). Placements
-// of other devices stay.
-func mergeLayout(current map[string]any, placed map[string]map[string]any, removed map[string]bool) map[string]any {
+// of other devices stay, unless Vibepollo would refuse them: Vibepollo
+// rejects the whole layout ("Every placement must name a paired client") if
+// any placement names a device that is no longer paired or anchors to a
+// monitor that is gone, so with known set those are dropped too.
+func mergeLayout(current map[string]any, placed map[string]map[string]any, removed map[string]bool, known *knownDisplays) map[string]any {
 	placements := map[string]any{}
 	if existing, ok := current["placements"].(map[string]any); ok {
 		for uuid, placement := range existing {
 			if _, replaced := placed[uuid]; replaced || removed[uuid] {
 				continue
 			}
-			if p, ok := placement.(map[string]any); ok && p["anchor_kind"] == "client" {
-				if anchor, _ := p["anchor_id"].(string); placed[anchor] != nil || removed[anchor] {
+			p, _ := placement.(map[string]any)
+			if p == nil {
+				continue
+			}
+			if known != nil && !known.clients[uuid] {
+				continue
+			}
+			anchor, _ := p["anchor_id"].(string)
+			switch p["anchor_kind"] {
+			case "client":
+				if placed[anchor] != nil || removed[anchor] || (known != nil && !known.clients[anchor]) {
+					continue
+				}
+			case "physical":
+				if anchor != "" && known != nil && known.physical != nil && !known.physical[anchor] {
 					continue
 				}
 			}
@@ -78,6 +94,21 @@ func mergeLayout(current map[string]any, placed map[string]map[string]any, remov
 		placements[uuid] = placement
 	}
 	return map[string]any{"version": 1, "placements": placements}
+}
+
+// knownDisplays is what Vibepollo accepts placements for: paired clients
+// and the monitors it currently sees (nil: not known, not checked).
+type knownDisplays struct {
+	clients  map[string]bool
+	physical map[string]bool
+}
+
+func newKnownDisplays(clients []map[string]any, physical map[string]bool) *knownDisplays {
+	known := &knownDisplays{clients: map[string]bool{}, physical: physical}
+	for _, c := range clients {
+		known.clients[clientUUID(c)] = true
+	}
+	return known
 }
 
 // handleLayout arranges the streams' displays in Vibepollo as the client's
@@ -132,12 +163,12 @@ func (s *server) handleLayout(w http.ResponseWriter, r *http.Request, sess *sess
 		}
 	}
 
-	current, err := s.vibepollo.DisplayLayout()
+	current, physical, err := s.vibepollo.DisplayLayout()
 	if err != nil {
 		apiError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if err := s.vibepollo.SetDisplayLayout(mergeLayout(current, placed, nil)); err != nil {
+	if err := s.vibepollo.SetDisplayLayout(mergeLayout(current, placed, nil, newKnownDisplays(clients, physical))); err != nil {
 		log.Printf("layout: %v", err)
 		s.event(eventError, "Anordnung fehlgeschlagen", "Arrangement failed", err.Error())
 		apiError(w, http.StatusBadGateway, err.Error())
