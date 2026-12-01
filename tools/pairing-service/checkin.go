@@ -195,9 +195,9 @@ func (s *server) handleCheckin(w http.ResponseWriter, r *http.Request, sess *ses
 		}
 	}
 	if len(placed) > 0 || len(removed) > 0 {
-		current, err := s.vibepollo.DisplayLayout()
+		current, physical, err := s.vibepollo.DisplayLayout()
 		if err == nil {
-			err = s.vibepollo.SetDisplayLayout(mergeLayout(current, placed, removed))
+			err = s.vibepollo.SetDisplayLayout(mergeLayout(current, placed, removed, newKnownDisplays(clients, physical)))
 		}
 		if err != nil {
 			problems = append(problems, err.Error())

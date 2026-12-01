@@ -108,6 +108,22 @@ func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
 		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
 		f.mu.Lock()
+		// Like Vibepollo: every placement must name a paired client, and a
+		// client anchor must be one too.
+		known := map[string]bool{}
+		for _, c := range f.clients {
+			known[c["uuid"].(string)] = true
+		}
+		placements, _ := body["placements"].(map[string]any)
+		for uuid, raw := range placements {
+			p := raw.(map[string]any)
+			if !known[uuid] || (p["anchor_kind"] == "client" && !known[p["anchor_id"].(string)]) {
+				f.mu.Unlock()
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Every placement must name a paired client."})
+				return
+			}
+		}
 		f.layout = body
 		f.mu.Unlock()
 		json.NewEncoder(w).Encode(map[string]any{"layout": body})
@@ -771,5 +787,40 @@ func TestCheckinUnplacesTheLeftmostStream(t *testing.T) {
 	}
 	if p, ok := placements["d1"].(map[string]any); !ok || p["anchor_id"] != "d2" || p["edge"] != "right" {
 		t.Fatalf("stream 1: %v", placements)
+	}
+}
+
+// Placements of devices that are no longer paired made Vibepollo refuse the
+// whole layout; they are dropped now.
+func TestCheckinDropsStalePlacements(t *testing.T) {
+	vp := &fakeVibepollo{
+		clients: []map[string]any{
+			{"uuid": "d1", "name": "desk", "enabled": true},
+			{"uuid": "d2", "name": "desk screen 2", "enabled": true},
+			{"uuid": "p", "name": "Pixel", "enabled": true},
+		},
+		layout: map[string]any{"version": float64(1), "placements": map[string]any{
+			"gone": map[string]any{"anchor_kind": "client", "anchor_id": "d1", "edge": "right", "alignment": "start", "gap_px": float64(0)},
+			"p":    map[string]any{"anchor_kind": "client", "anchor_id": "gone", "edge": "right", "alignment": "start", "gap_px": float64(0)},
+			"keep": map[string]any{"anchor_kind": "physical", "anchor_id": "DISPLAY1", "edge": "left", "alignment": "center", "gap_px": float64(0)},
+		}},
+	}
+	// "keep" names no paired device either.
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	session := signIn(t, base.URL).Get("token")
+	token := deviceTokenFor(t, base.URL, session, "00112233445566778899aabbccddeeff", "DESK")
+	code, answer := post(t, base.URL, "/api/checkin", token, map[string]any{
+		"installation_id": "00112233445566778899aabbccddeeff", "label": "DESK",
+		"devices":    []map[string]string{{"name": "desk"}, {"name": "desk screen 2"}},
+		"placements": []map[string]any{{"device": 1, "anchor": 0, "edge": "right", "alignment": "end"}},
+		"unplaced":   []int{0},
+	})
+	if code != 200 || answer["warnings"] != nil {
+		t.Fatalf("check-in: %d %v", code, answer)
+	}
+	placements := vp.layout["placements"].(map[string]any)
+	if len(placements) != 1 || placements["d2"] == nil {
+		t.Fatalf("layout: %v", placements)
 	}
 }

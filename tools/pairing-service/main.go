@@ -18,6 +18,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -145,14 +146,38 @@ func main() {
 	log.Printf("pairing-service %s listening on %s (public URL %s)", version, cfg.Listen, cfg.PublicURL)
 	log.Printf("OIDC redirect URI to register at the provider: %s/oidc/callback", cfg.PublicURL)
 	if cfg.TLSCert != "" {
-		err = httpServer.ListenAndServeTLS(cfg.TLSCert, cfg.TLSKey)
+		listener := listenWhenReady(cfg.Listen)
+		err = httpServer.ServeTLS(listener, cfg.TLSCert, cfg.TLSKey)
 	} else {
 		if strings.HasPrefix(cfg.PublicURL, "http://") {
 			log.Printf("serving plain HTTP: only reach this service through WireGuard or the LAN")
 		}
-		err = httpServer.ListenAndServe()
+		err = httpServer.Serve(listenWhenReady(cfg.Listen))
 	}
 	log.Fatal(err)
+}
+
+// listenWhenReady opens the listening socket. At Windows startup the
+// configured address (e.g. the LAN or WireGuard address) may not exist yet,
+// so it waits up to five minutes for it instead of giving up at once.
+func listenWhenReady(address string) net.Listener {
+	deadline := time.Now().Add(5 * time.Minute)
+	for attempt := 0; ; attempt++ {
+		listener, err := net.Listen("tcp", address)
+		if err == nil {
+			if attempt > 0 {
+				log.Printf("listening on %s now", address)
+			}
+			return listener
+		}
+		if time.Now().After(deadline) {
+			log.Fatalf("cannot listen on %s: %v", address, err)
+		}
+		if attempt == 0 {
+			log.Printf("cannot listen on %s yet (%v); waiting for the network", address, err)
+		}
+		time.Sleep(5 * time.Second)
+	}
 }
 
 // routes is every endpoint of the service.
