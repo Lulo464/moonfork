@@ -1430,6 +1430,41 @@
     <name>MultiScreenController</name>
     <message>
         <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>All streams run.</source>
+        <translation>Alle Streams laufen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>All streams were running already.</source>
+        <translation>Alle Streams liefen schon.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Stream %1 could not start.</source>
+        <translation>Stream %1 konnte nicht starten.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Starting stream %1… the next one follows once it shows a picture.</source>
+        <translation>Starte Stream %1 … der nächste folgt, sobald er ein Bild zeigt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Stream %1 ended before it showed a picture; the others were not started.</source>
+        <translation>Stream %1 wurde beendet, bevor er ein Bild zeigte; die übrigen wurden nicht gestartet.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Stream %1 showed no picture within 90 seconds; the others were not started.</source>
+        <translation>Stream %1 zeigte nach 90 Sekunden noch kein Bild; die übrigen wurden nicht gestartet.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>Canceled; running streams keep running.</source>
+        <translation>Abgebrochen; laufende Streams laufen weiter.</translation>
+    </message>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
         <source>%1 is streaming from this PC right now. Taking over ends its streams.</source>
         <translation>%1 streamt gerade von diesem PC. Übernehmen beendet dort die Streams.</translation>
     </message>
@@ -1595,6 +1630,16 @@
 </context>
 <context>
     <name>MultiScreenView</name>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Start all</source>
+        <translation>Alle starten</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Cancel start</source>
+        <translation>Start abbrechen</translation>
+    </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Take over</source>

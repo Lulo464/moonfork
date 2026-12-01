@@ -45,6 +45,11 @@ therefore need one extra pairing.
   picture. Each stream opens its own window on its screen. Closing the main
   window ends all streams. Streams after the first start muted.
 - **+ Add stream / Remove last**.
+- **Start all** (top right) starts every stream that does not run yet, one
+  after another: the next one only once the previous shows a picture (the
+  stream reports its first decoded frame in `stream-status.ini` next to its
+  control file). If a stream ends first or shows no picture within 90
+  seconds, the rest is not started. **Stop all** also cancels it.
 
 **Right side**: the selected stream, with sound and Start/Stop in its header
 and its settings in four tabs. Changes apply the next time the stream starts.

@@ -530,6 +530,101 @@ bool MultiScreenController::startStream(const QString& hostAddress, int slot, co
     return true;
 }
 
+QString MultiScreenController::statusFile(int slot) const
+{
+    return QDir(controlDir(slot)).filePath("stream-status.ini");
+}
+
+bool MultiScreenController::startAll(const QString& hostAddress, const QVariantList& slotList)
+{
+    if (m_StartAll.active || hostAddress.isEmpty() || slotList.isEmpty()) {
+        return false;
+    }
+    m_StartAll = StartAll();
+    m_StartAll.active = true;
+    m_StartAll.hostAddress = hostAddress;
+    m_StartAll.slotList = slotList;
+    for (int slot = 0; slot < slotList.size(); slot++) {
+        if (m_Streams.value(slot) == nullptr) {
+            m_StartAll.queue.append(slot);
+        }
+    }
+    if (m_StartAllTimer == nullptr) {
+        m_StartAllTimer = new QTimer(this);
+        m_StartAllTimer->setInterval(500);
+        connect(m_StartAllTimer, &QTimer::timeout, this, &MultiScreenController::pollStartAll);
+    }
+    emit startAllChanged();
+    startAllNext();
+    return true;
+}
+
+void MultiScreenController::startAllNext()
+{
+    if (!m_StartAll.active) {
+        return;
+    }
+    if (m_StartAll.queue.isEmpty()) {
+        finishStartAll(m_StartAll.started > 0 ? tr("All streams run.") : tr("All streams were running already."));
+        return;
+    }
+    const int slot = m_StartAll.queue.takeFirst();
+    m_StartAll.current = slot;
+    // A stale "streaming" from the last run must not count.
+    QFile::remove(statusFile(slot));
+    if (!startStream(m_StartAll.hostAddress, slot, m_StartAll.slotList.value(slot).toMap())) {
+        finishStartAll(tr("Stream %1 could not start.").arg(slot + 1));
+        return;
+    }
+    m_StartAll.started++;
+    // Generous: the host may retry a busy start (503) for up to 45 seconds.
+    m_StartAll.deadline = QDateTime::currentMSecsSinceEpoch() + 90000;
+    m_StartAll.status = tr("Starting stream %1… the next one follows once it shows a picture.").arg(slot + 1);
+    emit startAllChanged();
+    m_StartAllTimer->start();
+}
+
+void MultiScreenController::pollStartAll()
+{
+    if (!m_StartAll.active) {
+        m_StartAllTimer->stop();
+        return;
+    }
+    const int slot = m_StartAll.current;
+    if (QFile::exists(statusFile(slot)) &&
+            QSettings(statusFile(slot), QSettings::IniFormat).value("state").toString() == "streaming") {
+        m_StartAllTimer->stop();
+        startAllNext();
+        return;
+    }
+    if (m_Streams.value(slot) == nullptr) {
+        finishStartAll(tr("Stream %1 ended before it showed a picture; the others were not started.").arg(slot + 1));
+        return;
+    }
+    if (QDateTime::currentMSecsSinceEpoch() > m_StartAll.deadline) {
+        finishStartAll(tr("Stream %1 showed no picture within 90 seconds; the others were not started.").arg(slot + 1));
+    }
+}
+
+void MultiScreenController::cancelStartAll()
+{
+    if (m_StartAll.active) {
+        finishStartAll(tr("Canceled; running streams keep running."));
+    }
+}
+
+void MultiScreenController::finishStartAll(const QString& status)
+{
+    if (m_StartAllTimer != nullptr) {
+        m_StartAllTimer->stop();
+    }
+    m_StartAll.active = false;
+    m_StartAll.current = -1;
+    m_StartAll.queue.clear();
+    m_StartAll.status = status;
+    emit startAllChanged();
+}
+
 void MultiScreenController::stopStream(int slot)
 {
     QProcess* process = m_Streams.value(slot);
