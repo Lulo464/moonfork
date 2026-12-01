@@ -1,114 +1,145 @@
-# Moonlight PC
+# Moonfork – Moonlight für mehrere Bildschirme
 
-[Moonlight PC](https://moonlight-stream.org) is an open source PC client for NVIDIA GameStream and [Sunshine](https://github.com/LizardByte/Sunshine).
+Moonfork ist ein Fork von [Nonarys Moonlight-qt](https://github.com/Nonary/moonlight-qt) für
+[Vibepollo](https://github.com/Nonary/Vibepollo). Er streamt **einen** Host auf **mehrere**
+Bildschirme des Clients. Jeder Bildschirm bekommt einen eigenen Stream: Stream 1 zeigt den
+Desktop, jeder weitere einen virtuellen Monitor (Remote Monitor), der den Desktop des Hosts
+erweitert.
 
-Moonlight also has mobile versions for [Android](https://github.com/moonlight-stream/moonlight-android) and [iOS](https://github.com/moonlight-stream/moonlight-ios).
+[![Neuestes Release](https://img.shields.io/github/v/release/Lulo464/moonfork)](https://github.com/Lulo464/moonfork/releases)
 
-You can follow development on our [Discord server](https://moonlight-stream.org/discord) and help translate Moonlight into your language on [Weblate](https://hosted.weblate.org/projects/moonlight/moonlight-qt/).
+## Was es kann
 
- [![Build](https://img.shields.io/github/actions/workflow/status/moonlight-stream/moonlight-qt/build.yml?branch=master)](https://github.com/moonlight-stream/moonlight-qt/actions/workflows/build.yml?query=branch%3Amaster)
- [![Downloads](https://img.shields.io/github/downloads/moonlight-stream/moonlight-qt/total)](https://github.com/moonlight-stream/moonlight-qt/releases)
- [![Translation Status](https://hosted.weblate.org/widgets/moonlight/-/moonlight-qt/svg-badge.svg)](https://hosted.weblate.org/projects/moonlight/moonlight-qt/)
+- **Multi-Screen-Panel**: Ein Klick auf den PC öffnet es. Du startest, stoppst und
+  stummschaltest jeden Stream einzeln. Pro Stream lassen sich Bildschirm, App, Auflösung, Hz,
+  Bitrate, Codec, HDR und mehr einstellen.
+- **„Alle starten“**: Startet die Streams nacheinander. Der nächste startet erst, wenn der
+  vorige wirklich ein Bild zeigt.
+- **Automatische Kopplung**: Du meldest dich einmal im Browser an (Pocket ID oder ein
+  anderer OIDC-Anbieter). Danach werden alle Streams ohne PIN gekoppelt und bekommen in
+  Vibepollo ihre Rechte (Launch, Maus, Tastatur, …). Das gilt auch für einen PC, der noch nie
+  gekoppelt war.
+- **Bildschirmanordnung**: Moonfork überträgt, wie deine Bildschirme nebeneinander stehen,
+  in Vibepollos Anordnung (Devices → Arrange client displays).
+- **Mehrere Geräte**: Das Gerät, auf dem du das Panel öffnest, wird zum aktiven. Die
+  Bildschirme der anderen Moonfork-Geräte schaltet Vibepollo ab; gekoppelt bleiben sie.
+  Streamt gerade ein anderes Gerät, passiert das nur, wenn du ausdrücklich auf
+  **„Übernehmen“** klickst.
+- **Updates in der App** (Windows): „Update installieren“ lädt den neuen Installer, prüft
+  seine Prüfsumme und installiert ihn.
+- **Kopplungsdienst mit Statusseite** (auf dem Vibepollo-PC). Die Seite zeigt, wer gerade
+  streamt, und prüft die nötigen Vibepollo-Einstellungen. Nach dem Anmelden kannst du dort
+  alle Streams beenden, Einstellungen korrigieren und den Dienst selbst aktualisieren.
 
-## Features
- - Hardware accelerated video decoding on Windows, Mac, and Linux
- - H.264, HEVC, and AV1 codec support (AV1 requires Sunshine and a supported host GPU)
- - YUV 4:4:4 support (Sunshine only)
- - HDR streaming support
- - 7.1 surround sound audio support
- - 10-point multitouch support (Sunshine only)
- - Gamepad support with force feedback and motion controls for up to 16 players
- - Support for both pointer capture (for games) and direct mouse control (for remote desktop)
- - Support for passing system-wide keyboard shortcuts like Alt+Tab to the host
- 
-## Downloads
-- [Windows, macOS, and Steam Link](https://github.com/moonlight-stream/moonlight-qt/releases)
-- [Snap (for Ubuntu-based Linux distros)](https://snapcraft.io/moonlight)
-- [Flatpak (for other Linux distros)](https://flathub.org/apps/details/com.moonlight_stream.Moonlight)
-- [AppImage](https://github.com/moonlight-stream/moonlight-qt/releases)
-- [Raspberry Pi 4 and 5](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Raspberry-Pi-4)
-- [Generic ARM 32-bit and 64-bit Debian packages](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-ARM%E2%80%90based-Single-Board-Computers) (not for Raspberry Pi)
-- [Experimental RISC-V Debian packages](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-RISC%E2%80%90V-Single-Board-Computers)
-- [NVIDIA Jetson and Nintendo Switch (Ubuntu L4T)](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Linux4Tegra-(L4T)-Ubuntu)
+Dazu kommt alles, was Moonlight sonst kann: Hardware-Dekodierung, H.264/HEVC/AV1, HDR,
+Surround, Controller und mehr.
 
-### Nightly Builds
-- [Downloads](https://nightly.link/moonlight-stream/moonlight-qt/workflows/build/master)
+## Download
 
-#### Special Thanks
+Alle Dateien gibt es unter **[Releases](https://github.com/Lulo464/moonfork/releases)**:
 
-[![Hosted By: Cloudsmith](https://img.shields.io/badge/OSS%20hosting%20by-cloudsmith-blue?logo=cloudsmith&style=flat-square)](https://cloudsmith.com)
+| Datei | Wofür |
+|---|---|
+| `MoonlightSetup-<version>.exe` | Moonfork für Windows (Installer) |
+| `MoonlightPortable-x64-<version>.zip` | Moonfork für Windows ohne Installation |
+| `Moonlight-<version>-x86_64.AppImage` | Moonfork für Linux |
+| `MoonlightPairingService-<version>.zip` | Kopplungsdienst für den PC, auf dem Vibepollo läuft |
 
-Hosting for Moonlight's Debian and L4T package repositories is graciously provided for free by [Cloudsmith](https://cloudsmith.com).
+## Schnellstart
 
-## Building
+1. **Vibepollo vorbereiten.** Für mehrere Bildschirme braucht Vibepollo diese Einstellungen:
+   - `virtual_display_layout = extended`; mit dem Standard `exclusive` scheitert Remote Monitor.
+   - `remote_monitor_mute_audio = true`.
+   - `virtual_display_max_clients` mindestens 2.
 
-### Windows Build Requirements
-* Qt 6.7 SDK or later (earlier versions may work but are not officially supported)
-* [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (Community edition is fine)
-* Select **MSVC** option during Qt installation. MinGW is not supported.
-* [7-Zip](https://www.7-zip.org/) (only if building installers for non-development PCs)
-* Graphics Tools (only if running debug builds)
-  * Install "Graphics Tools" in the Optional Features page of the Windows Settings app.
-  * Alternatively, run `dism /online /add-capability /capabilityname:Tools.Graphics.DirectX~~~~0.0.1.0` and reboot.
+   Die Statusseite des Kopplungsdienstes prüft das und setzt es auf Knopfdruck.
+2. **Kopplungsdienst auf dem Vibepollo-PC installieren.**
+   1. `MoonlightPairingService-<version>.zip` entpacken.
+   2. In `pairing-service.json` alle `HIER_...` ausfüllen.
+   3. `Installieren.cmd` doppelklicken.
 
-### macOS Build Requirements
-* Qt 6.7 SDK or later (earlier versions may work but are not officially supported)
-* Xcode 14 or later (earlier versions may work but are not officially supported)
-* [create-dmg](https://github.com/sindresorhus/create-dmg) (only if building DMGs for use on non-development Macs)
+   Die Schritte stehen in [`LIESMICH.txt`](tools/pairing-service/windows/LIESMICH.txt).
+   Dafür brauchst du:
+   - in **Pocket ID** einen OIDC-Client mit der Callback-URL `http://<PC>:47900/oidc/callback`,
+   - in **Vibepollo** ein API-Token mit den Routen aus `LIESMICH.txt`. Wie du es per Befehl
+     anlegst, steht in der [Dokumentation des Kopplungsdienstes](tools/pairing-service/README.md).
+3. **Koppeln.** In Moonfork auf den PC klicken, den Reiter **Kopplung** wählen und
+   **„Automatisch koppeln“** klicken. Die Adresse des Dienstes ist schon eingetragen. Melde
+   dich im Browser an, fertig.
+4. **Streamen.** **„Alle starten“** klicken, oder die Streams einzeln starten.
 
-### Linux/Unix Build Requirements
-* Qt 6 is recommended, but Qt 5.12 or later is also supported (replace `qmake6` with `qmake` when using Qt 5).
-* GCC or Clang
-* FFmpeg 4.0 or later
-* Install the required packages:
-  * Debian/Ubuntu:
-    * Base Requirements: `libegl1-mesa-dev libgl1-mesa-dev libopus-dev libsdl2-dev libsdl2-ttf-dev libssl-dev libavcodec-dev libavformat-dev libswscale-dev libva-dev libvdpau-dev libxkbcommon-dev wayland-protocols libdrm-dev`
-    * Qt 6 (Recommended): `qt6-base-dev qt6-declarative-dev libqt6svg6-dev qt6-wayland qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-window qml6-module-qtquick`
-    * Qt 5: `qtbase5-dev qt5-qmake qtdeclarative5-dev qtquickcontrols2-5-dev qml-module-qtquick-controls2 qml-module-qtquick-layouts qml-module-qtquick-window2 qml-module-qtquick2 qtwayland5`
-  * RedHat/Fedora (RPM Fusion repo required):
-    * Base Requirements: `openssl-devel SDL2-devel SDL2_ttf-devel ffmpeg-devel libva-devel libvdpau-devel opus-devel pulseaudio-libs-devel alsa-lib-devel libdrm-devel`
-    * Qt 6 (Recommended): `qt6-qtsvg-devel qt6-qtdeclarative-devel`
-    * Qt 5: `qt5-qtsvg-devel qt5-qtquickcontrols2-devel`
-* Building the Vulkan renderer requires a `libplacebo-dev`/`libplacebo-devel` version of at least v7.349.0 and FFmpeg 6.1 or later.
+Ohne Kopplungsdienst geht es auch klassisch: **„Mit PIN koppeln“** im Menü des PCs oder im
+Panel. Die PIN gibst du dann im Vibepollo-Webinterface ein. Die Rechte (Launch, Maus,
+Tastatur) setzt du in diesem Fall unter Devices selbst, sonst kommt Fehler 409.
 
-### Steam Link Build Requirements
-* [Steam Link SDK](https://github.com/ValveSoftware/steamlink-sdk) cloned on your build system
-* STEAMLINK_SDK_PATH environment variable set to the Steam Link SDK path
+## Release bauen
 
-**Steam Link Hardware Limitations**  
-Moonlight builds for Steam Link are subject to hardware limitations of the Steam Link device:
-* Maximum resolution: **1080p (1920x1080)**
-* Maximum framerate: **60 FPS**
-* Maximum video bitrate: **40 Mbps**
-* **HDR streaming is not supported** on the original hardware
+Gebaut wird nur, wenn du es startest. Es läuft kein Workflow automatisch.
 
-### Docker containers
-If you want to use Docker for building, look at [this repo](https://github.com/cgutman/moonlight-packaging) containing canonical containers
-for different architectures, which handle building deps and extra linking for you.
+1. **Actions → Release → Run workflow**.
+2. Bei **Version** z. B. `6.3.0` eintragen. Die Version muss die Form `x.y.z` haben und
+   höher sein als die letzte. Daran erkennt die Update-Prüfung neue Versionen.
+3. Anhaken, was gebaut werden soll: **Windows**, **Linux**, **Kopplungsdienst**
+   (standardmäßig alles).
 
-### Build Setup Steps
-1. Install the latest Qt SDK (and optionally, the Qt Creator IDE) from https://www.qt.io/download
-    * You can install Qt via Homebrew on macOS, but you will need to use `brew install qt --with-debug` to be able to create debug builds of Moonlight.
-    * You may also use your Linux distro's package manager for the Qt SDK as long as the packages are Qt 5.12 or later.
-    * This step is not required for building on Steam Link, because the Steam Link SDK includes Qt 5.14.
-2. Download submodules and dependencies
-    * Run `git submodule update --init --recursive` from within `moonlight-qt/`.
-    * On Windows and macOS, you must also run `setup-deps.ps1` (Windows) or `setup-deps.py` (macOS).
-    * Perform these steps each time you pull new changes from the Git repository.
-3. Open the project in Qt Creator or build from qmake on the command line.
-    * To build a binary for use on non-development machines, use the scripts in the `scripts` folder.
-        * For Windows builds, use `scripts\build-arch.bat` and `scripts\generate-bundle.bat`. Execute these scripts from the root of the repository within a Qt command prompt. Ensure  7-Zip binary directory is on your `%PATH%`.
-        * For macOS builds, use `scripts/generate-dmg.sh`. Execute this script from the root of the repository and ensure Qt's `bin` folder is in your `$PATH`.
-        * For Steam Link builds, run `scripts/build-steamlink-app.sh` from the root of the repository.
-    * To build from the command line for development use on macOS or Linux, run `qmake6 moonlight-qt.pro` then `make debug` or `make release`.
-        * The final binary will be placed in `app/moonlight`.
-    * To create an embedded build for a single-purpose device, use `qmake6 "CONFIG+=embedded" moonlight-qt.pro` and build normally.
-        * This build will lack windowed mode, Discord/Help links, and other features that don't make sense on an embedded device.
-        * For platforms with poor GPU performance, add `"CONFIG+=gpuslow"` to prefer direct KMSDRM rendering over GL/Vulkan renderers. Direct KMSDRM rendering can use dedicated YUV/RGB conversion and scaling hardware rather than slower GPU shaders for these operations.
+Alles Gebaute landet im Release `v<version>`. Startest du dieselbe Version noch einmal,
+werden Dateien ergänzt oder ersetzt.
 
-## Contribute
-1. Fork us
-2. Write code
-3. Send Pull Requests
+## Lokal bauen
 
-Check out our [website](https://moonlight-stream.org) for project links and information.
+**Windows**
+- Visual Studio 2022 mit „Desktopentwicklung mit C++“.
+- Qt 6.11.1 (`msvc2022_64`), z. B. über `aqt install-qt windows desktop 6.11.1 win64_msvc2022_64`.
+- 7-Zip im `PATH`.
+
+Dann in einer Eingabeaufforderung im Repo:
+
+```bat
+git submodule update --init --recursive
+powershell -ExecutionPolicy Bypass -File setup-deps.ps1
+set PATH=C:\Qt\6.11.1\msvc2022_64\bin;%PATH%
+scripts\build-arch.bat Release x64
+```
+
+Ergebnis:
+- `build\deploy-x64-release\Moonlight.exe`
+- `build\installer-x64-release\MoonlightPortable-x64-<version>.zip`
+
+**Linux** (Debian/Ubuntu)
+
+```sh
+sudo apt install qt6-base-dev qt6-declarative-dev libqt6svg6-dev qt6-wayland \
+  qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-layouts \
+  qml6-module-qtqml-workerscript qml6-module-qtquick-window qml6-module-qtquick \
+  libegl1-mesa-dev libgl1-mesa-dev libopus-dev libsdl2-dev libsdl2-ttf-dev libssl-dev \
+  libavcodec-dev libavformat-dev libswscale-dev libva-dev libvdpau-dev libxkbcommon-dev \
+  wayland-protocols libdrm-dev
+git submodule update --init --recursive
+qmake6 moonlight-qt.pro && make release
+```
+
+Das Programm liegt danach in `app/moonlight`.
+
+**Kopplungsdienst** (Go, ohne Abhängigkeiten)
+
+```sh
+cd tools/pairing-service
+go test ./...
+./package.sh 6.3.0 MoonlightPairingService-6.3.0.zip
+```
+
+## Dokumentation
+
+- [Mehrere Bildschirme](docs/multi-screen.md): das Panel, „Alle starten“, die Kopplung, die
+  Updates und die Kommandozeile (`moonlight screens`, `moonlight multi`,
+  `moonlight pair --pin … --passphrase …`).
+- [Kopplungsdienst](tools/pairing-service/README.md): Konfiguration, Pocket ID, Vibepollo-Token,
+  Statusseite, mehrere Geräte, Schnittstellen.
+
+## Basiert auf
+
+- [Moonlight](https://github.com/moonlight-stream/moonlight-qt) von moonlight-stream
+- [Moonlight-qt von Nonary](https://github.com/Nonary/moonlight-qt) mit VRR-Verbesserungen
+- [Vibepollo](https://github.com/Nonary/Vibepollo) als Host (Remote Monitor, Einmal-PIN, API-Tokens)
+
+Lizenz: GPLv3, siehe [LICENSE](LICENSE).
