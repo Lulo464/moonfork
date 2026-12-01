@@ -217,6 +217,11 @@
     <name>PcView</name>
     <message>
         <location filename="../gui/PcView.qml" line="0"/>
+        <source>Pair with PIN</source>
+        <translation>Mit PIN koppeln</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
         <source>Stream on Multiple Screens</source>
         <translation>Auf mehreren Bildschirmen streamen</translation>
     </message>
@@ -1370,6 +1375,11 @@
 </context>
 <context>
     <name>MultiScreenController</name>
+    <message>
+        <location filename="../gui/multiscreencontroller.cpp" line="0"/>
+        <source>%1 is streaming from this PC right now. Taking over ends its streams.</source>
+        <translation>%1 streamt gerade von diesem PC. Übernehmen beendet dort die Streams.</translation>
+    </message>
     <message numerus="yes">
         <location filename="../gui/multiscreencontroller.cpp" line="0"/>
         <source>This device is active now; %n display(s) of other devices were disabled in Vibepollo.</source>
@@ -1532,6 +1542,31 @@
 </context>
 <context>
     <name>MultiScreenView</name>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Take over</source>
+        <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Pair with PIN</source>
+        <translation>Mit PIN koppeln</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Without the pairing service: shows a PIN to enter in Vibepollo</source>
+        <translation>Ohne Kopplungsdienst: zeigt eine PIN, die du in Vibepollo eingibst</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Stream 1 cannot pair right now. Try again from the PC list.</source>
+        <translation>Stream 1 kann gerade nicht gekoppelt werden. Versuch es über die PC-Liste.</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>Enter the PIN %1 for stream 1 in the Vibepollo web interface (PIN page).</source>
+        <translation>Gib die PIN %1 für Stream 1 im Vibepollo-Webinterface ein (PIN-Seite).</translation>
+    </message>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Arrange displays</source>

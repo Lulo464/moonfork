@@ -1081,7 +1081,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<AppModel>("AppModel", 1, 0, "AppModel");
     qmlRegisterType<RecentAppsModel>("AppModel", 1, 0, "RecentAppsModel");
     qmlRegisterUncreatableType<Session>("Session", 1, 0, "Session", "Session cannot be created from QML");
-    qmlRegisterSingletonType<ComputerManager>("ComputerManager", 1, 0,
+    static int computerManagerTypeId = -1;
+    computerManagerTypeId = qmlRegisterSingletonType<ComputerManager>("ComputerManager", 1, 0,
                                               "ComputerManager",
                                               [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
                                                   return new ComputerManager(StreamingPreferences::get(qmlEngine));
@@ -1113,8 +1114,13 @@ int main(int argc, char *argv[])
                                                   });
     qmlRegisterSingletonType<MultiScreenController>("MultiScreen", 1, 0,
                                                     "MultiScreen",
-                                                    [](QQmlEngine*, QJSEngine*) -> QObject* {
-                                                        return new MultiScreenController();
+                                                    [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
+                                                        auto controller = new MultiScreenController();
+                                                        // Stream 1 pairs this Moonlight's own identity, which
+                                                        // the running ComputerManager must learn about.
+                                                        controller->setComputerManager(
+                                                            qmlEngine->singletonInstance<ComputerManager*>(computerManagerTypeId));
+                                                        return controller;
                                                     });
     qmlRegisterSingletonType<NetworkBuffers>("NetworkBuffers", 1, 0,
                                              "NetworkBuffers",

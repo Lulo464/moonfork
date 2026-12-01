@@ -361,7 +361,7 @@ func deviceTokenFor(t *testing.T, base, session, installation, label string) str
 func TestCheckinSwitchesActiveDevice(t *testing.T) {
 	vp := &fakeVibepollo{
 		clients: []map[string]any{
-			{"uuid": "d1", "name": "desk", "enabled": true, "connected": true},
+			{"uuid": "d1", "name": "desk", "enabled": true},
 			{"uuid": "d2", "name": "desk screen 2", "enabled": true},
 			{"uuid": "l1", "name": "laptop", "enabled": true},
 			{"uuid": "l2", "name": "laptop screen 2", "enabled": true},
@@ -460,5 +460,46 @@ func TestStatePersistsAndRevokes(t *testing.T) {
 	}
 	if n, _ := again.Revoke("DESK"); n != 1 || again.DeviceSession(token) != nil {
 		t.Fatalf("revoke: %d", n)
+	}
+}
+
+func TestCheckinBlockedWhileAnotherStreams(t *testing.T) {
+	vp := &fakeVibepollo{
+		clients: []map[string]any{
+			{"uuid": "d1", "name": "desk", "enabled": true},
+			{"uuid": "l1", "name": "laptop", "enabled": true},
+		},
+		layout: map[string]any{"version": float64(1), "placements": map[string]any{}},
+	}
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	session := signIn(t, base.URL).Get("token")
+	desk := "00112233445566778899aabbccddeeff"
+	laptop := "ffeeddccbbaa99887766554433221100"
+	deskToken := deviceTokenFor(t, base.URL, session, desk, "DESK")
+	laptopToken := deviceTokenFor(t, base.URL, session, laptop, "LAPTOP")
+	body := func(installation, name string, force bool) map[string]any {
+		return map[string]any{"installation_id": installation, "label": strings.ToUpper(name),
+			"devices": []map[string]string{{"name": name}}, "force": force}
+	}
+	if code, _ := post(t, base.URL, "/api/checkin", deskToken, body(desk, "desk", false)); code != 200 {
+		t.Fatalf("desk: %d", code)
+	}
+	// The desk streams now.
+	vp.clients[0]["connected"] = true
+
+	code, answer := post(t, base.URL, "/api/checkin", laptopToken, body(laptop, "laptop", false))
+	if code != 409 || answer["busy"] != true || answer["active_label"] != "DESK" {
+		t.Fatalf("laptop while desk streams: %d %v", code, answer)
+	}
+	if vp.clients[0]["enabled"] != true || len(vp.disconnects) != 0 {
+		t.Fatalf("blocked check-in changed something: %v %v", vp.clients, vp.disconnects)
+	}
+	// Taking over on purpose works.
+	if code, answer := post(t, base.URL, "/api/checkin", laptopToken, body(laptop, "laptop", true)); code != 200 || len(answer["disabled"].([]any)) != 1 {
+		t.Fatalf("forced take-over: %d %v", code, answer)
+	}
+	if vp.clients[0]["enabled"] != false || len(vp.disconnects) == 0 {
+		t.Fatalf("desk still on: %v %v", vp.clients, vp.disconnects)
 	}
 }

@@ -28,6 +28,8 @@ FocusScope {
     property string tab: "general"
     property bool confirmRepair: false
     property bool customApp: false
+    // PIN shown while stream 1 pairs by hand (MultiScreen.pairMainWithPin).
+    property string mainPin: ""
 
     readonly property var screens: MultiScreen.screens
     readonly property var slotStates: MultiScreen.slotStates
@@ -244,7 +246,7 @@ FocusScope {
 
     Connections {
         target: MultiScreen
-        function onPairingFinished(slot) { page.refresh() }
+        function onPairingFinished(slot) { if (slot === 0) page.mainPin = ""; page.refresh() }
         function onAutoPairFinished(error) { page.refresh() }
         function onStreamFailed(slot, message) { page.errorText = qsTr("Stream %1: %2").arg(slot + 1).arg(message) }
     }
@@ -683,18 +685,28 @@ FocusScope {
                             anchors.top: parent.top
                             anchors.topMargin: Style.px(18, Window.window)
                             color: MultiScreen.deviceState === "active" || MultiScreen.deviceState === "switched" ? Style.ok
-                                 : MultiScreen.deviceState === "error" ? Style.error : Style.warning
+                                 : MultiScreen.deviceState === "error" || MultiScreen.deviceState === "busy" ? Style.error : Style.warning
                         }
-                        ConsoleText {
+                        ColumnLayout {
                             id: deviceText
                             anchors.left: deviceDot.right
                             anchors.leftMargin: Style.px(10, Window.window)
                             anchors.right: parent.right
                             anchors.rightMargin: Style.px(14, Window.window)
                             anchors.verticalCenter: parent.verticalCenter
-                            role: "caption"
-                            wrapMode: Text.Wrap
-                            text: MultiScreen.deviceStatus
+                            spacing: Style.px(8, Window.window)
+                            ConsoleText {
+                                Layout.fillWidth: true
+                                role: "caption"
+                                wrapMode: Text.Wrap
+                                text: MultiScreen.deviceStatus
+                            }
+                            // Another device streams: take over on purpose only.
+                            ConsoleButton {
+                                visible: MultiScreen.deviceState === "busy"
+                                text: qsTr("Take over")
+                                onClicked: MultiScreen.checkIn(page.hostAddress, page.hostUuid, "", page.slots, true)
+                            }
                         }
                     }
 
@@ -1111,8 +1123,9 @@ FocusScope {
                                     readonly property bool canPair: !page.isRunning(page.selectedSlot) && page.selectedPairState === "unpaired"
                                     readonly property bool canRepair: page.selectedSlot > 0 && !page.isRunning(page.selectedSlot)
                                                                       && ["paired", "unpaired", "error"].indexOf(page.selectedPairState) >= 0
-                                    label: page.selectedSlot === 0 ? qsTr("Pair") : qsTr("Pair again")
-                                    hint: page.selectedSlot === 0 ? qsTr("Stream 1 uses this Moonlight's pairing; change it in the PC list.")
+                                    label: page.selectedSlot === 0 ? qsTr("Pair with PIN") : qsTr("Pair again")
+                                    hint: page.selectedSlot === 0 ? (canPair ? qsTr("Without the pairing service: shows a PIN to enter in Vibepollo")
+                                                                             : qsTr("Stream 1 uses this Moonlight's pairing; change it in the PC list."))
                                           : page.confirmRepair ? qsTr("This stream gets a new client identity and pairs again. Remove the old \"%1\" entry in Vibepollo under Devices afterwards.").arg(MultiScreen.deviceName(page.selectedSlot))
                                           : qsTr("New identity; enter the PIN in Vibepollo")
                                     ConsoleButton {
@@ -1121,7 +1134,10 @@ FocusScope {
                                         text: manualPairRow.canPair ? qsTr("Pair") : page.confirmRepair ? qsTr("Really pair again?") : qsTr("Pair again")
                                         onClicked: {
                                             page.errorText = ""
-                                            if (manualPairRow.canPair) {
+                                            if (manualPairRow.canPair && page.selectedSlot === 0) {
+                                                page.mainPin = MultiScreen.pairMainWithPin(page.hostUuid)
+                                                if (page.mainPin.length === 0) page.errorText = qsTr("Stream 1 cannot pair right now. Try again from the PC list.")
+                                            } else if (manualPairRow.canPair) {
                                                 MultiScreen.pairSlot(page.hostAddress, page.selectedSlot)
                                             } else if (!page.confirmRepair) {
                                                 page.confirmRepair = true
@@ -1151,8 +1167,10 @@ FocusScope {
                                     visible: MultiScreen.pairingSlot >= 0 && !MultiScreen.autoPairing
                                     role: "secondary"
                                     wrapMode: Text.Wrap
-                                    text: qsTr("A Moonlight window shows the PIN for stream %1. Enter it in the Vibepollo web interface.")
-                                          .arg(MultiScreen.pairingSlot + 1)
+                                    text: MultiScreen.pairingSlot === 0 && page.mainPin.length > 0
+                                          ? qsTr("Enter the PIN %1 for stream 1 in the Vibepollo web interface (PIN page).").arg(page.mainPin)
+                                          : qsTr("A Moonlight window shows the PIN for stream %1. Enter it in the Vibepollo web interface.")
+                                            .arg(MultiScreen.pairingSlot + 1)
                                 }
 
                                 Rectangle {

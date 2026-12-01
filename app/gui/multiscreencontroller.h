@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QVariantMap>
 
+class ComputerManager;
+class NvComputer;
 class QNetworkAccessManager;
 class QProcess;
 class QTcpServer;
@@ -36,7 +38,8 @@ class MultiScreenController : public QObject
     Q_PROPERTY(bool autoPairing READ autoPairing NOTIFY autoPairChanged)
     Q_PROPERTY(QString autoPairStatus READ autoPairStatus NOTIFY autoPairChanged)
     // The last check-in with the pairing service: "" (none yet), "active",
-    // "switched" (this device took over), "signin" (needs one sign-in) or
+    // "switched" (this device took over), "busy" (another device streams;
+    // checkIn with force takes over), "signin" (needs one sign-in) or
     // "error"; deviceStatus says it in words.
     Q_PROPERTY(QString deviceState READ deviceState NOTIFY deviceStatusChanged)
     Q_PROPERTY(QString deviceStatus READ deviceStatus NOTIFY deviceStatusChanged)
@@ -82,6 +85,13 @@ public:
     Q_INVOKABLE bool pairSlot(const QString& hostAddress, int slot);
     // Throws the slot's identity away and pairs a new one.
     Q_INVOKABLE bool repairSlot(const QString& hostAddress, int slot);
+    // Pairs stream 1 (this Moonlight's own pairing) with a PIN typed into
+    // Vibepollo, inside this process so the PC list learns of it. Returns
+    // the PIN to show, or "" when the host is unknown or busy. The end:
+    // pairingFinished(0).
+    Q_INVOKABLE QString pairMainWithPin(const QString& hostUuid);
+
+    void setComputerManager(ComputerManager* manager) { m_ComputerManager = manager; }
 
     // Automatic pairing through the pairing service (tools/pairing-service):
     // the user signs in once in the browser (OIDC, e.g. Pocket ID), the
@@ -103,8 +113,10 @@ public:
     // disables the displays of the other Moonlight devices in Vibepollo and
     // sets this device's arrangement. Without a token it only reports that
     // one sign-in is needed (deviceState "signin").
+    // While another Moonlight device streams, the service refuses (state
+    // "busy") unless force is set.
     Q_INVOKABLE void checkIn(const QString& hostAddress, const QString& hostUuid,
-                             const QString& serviceUrl, const QVariantList& slotList);
+                             const QString& serviceUrl, const QVariantList& slotList, bool force = false);
     // The pairing service URL stored for a host; without one, the service on
     // the host itself: http://<host address>:47900.
     Q_INVOKABLE QString pairServiceUrl(const QString& hostUuid, const QString& hostAddress) const;
@@ -201,6 +213,13 @@ private:
     QString m_ServiceToken;
     QString m_ServiceTokenUrl;
     qint64 m_ServiceTokenExpiry = 0;
+    // Pairs stream 1 in this process; see pairMainWithPin.
+    ComputerManager* m_ComputerManager = nullptr;
+    QMetaObject::Connection m_MainPairing;
+    NvComputer* findComputer(const QString& hostUuid) const;
+    // Pairs stream 1 in this process. done(error) with "" on success.
+    bool pairMain(const QString& hostUuid, const QString& pin, const QString& otpPassphrase,
+                  const std::function<void(const QString&)>& done);
     QString m_DeviceState;
     QString m_DeviceStatus;
     QTcpServer* m_LoginServer = nullptr;
