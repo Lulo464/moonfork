@@ -2972,6 +2972,11 @@ void FFmpegVideoDecoder::decoderThreadProc()
                     // Restore default log level after a successful decode
                     av_log_set_level(AV_LOG_INFO);
 
+                    // Lets the multi-screen panel start the next stream.
+                    if (Session* session = Session::get()) {
+                        session->notifyFrameDecoded();
+                    }
+
                     // Legacy pacing carries the same immutable decoder-output
                     // origin in pkt_dts. VRR keeps it in PacedFrame.
                     frame->pkt_dts = static_cast<int64_t>(decoderOutputUs);

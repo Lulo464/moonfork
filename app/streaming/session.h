@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QSemaphore>
+
+#include <atomic>
 #include <QQuickWindow>
 
 class QLocalSocket;
@@ -127,6 +129,9 @@ public:
     void getDecoderInfo(SDL_Window* window,
                         bool& isHardwareAccelerated, bool& isFullScreenOnly,
                         bool& isHdrSupported, QSize& maxResolution);
+
+    // Called from the decoder thread after a successful decode.
+    void notifyFrameDecoded() { m_FirstFrameDecoded.store(true, std::memory_order_relaxed); }
 
     static Session* get()
     {
@@ -331,6 +336,12 @@ private:
     qint64 m_ControlFileStamp = -1;
     Uint32 m_LastControlPoll = 0;
     void pollControlFile(bool force);
+    // Set by the decoder thread once a frame decoded; the window loop then
+    // reports "streaming" next to the control file (stream-status.ini), so
+    // the panel's "Start all" starts the next stream only after a picture.
+    std::atomic<bool> m_FirstFrameDecoded {false};
+    bool m_StreamingReported = false;
+    void reportStreamState(const char* state);
     Uint32 m_FullScreenFlag;
     QQuickWindow* m_QtWindow;
     bool m_UnexpectedTermination;
