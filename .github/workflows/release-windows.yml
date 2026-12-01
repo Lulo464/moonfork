@@ -1,8 +1,9 @@
 ---
-# Builds Moonlight for Windows and publishes the installer, the portable ZIP
-# and the pairing service (tools/pairing-service) as a GitHub release of this repository, tagged v<version>. Running it
+# Builds Moonlight for Windows and Linux and publishes the installer, the
+# portable ZIP, the AppImage and the pairing service (tools/pairing-service)
+# as a GitHub release of this repository, tagged v<version>. Running it
 # again with the same version replaces that release's files.
-name: Windows Release
+name: Release
 permissions:
   contents: read
 
@@ -45,6 +46,12 @@ jobs:
     with:
       ci_version: ${{ inputs.version }}
 
+  appimage:
+    needs: version
+    uses: ./.github/workflows/build-appimage.yml
+    with:
+      ci_version: ${{ inputs.version }}
+
   pairing-service:
     needs: version
     runs-on: ubuntu-latest
@@ -73,7 +80,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, pairing-service]
+    needs: [build, appimage, pairing-service]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -89,6 +96,12 @@ jobs:
           name: Moonlight-Windows-Release-${{ inputs.version }}
           path: release-assets
 
+      - name: Download Linux AppImage
+        uses: actions/download-artifact@v6
+        with:
+          name: Moonlight-LinuxAppImage-${{ inputs.version }}
+          path: release-assets
+
       - name: Download pairing service
         uses: actions/download-artifact@v6
         with:
@@ -100,7 +113,7 @@ jobs:
           set -euo pipefail
           tag="v${VERSION}"
           ls -la release-assets
-          mapfile -t assets < <(find release-assets -type f \( -name '*.exe' -o -name '*.zip' \) | sort)
+          mapfile -t assets < <(find release-assets -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.AppImage' \) | sort)
           if [ "${#assets[@]}" -eq 0 ]; then
             echo "No installer or ZIP found in the build artifacts" >&2
             exit 1

@@ -119,13 +119,14 @@ Release versions are `x.y.z` and must grow, starting above 6.2.0 (for
 example 6.3.0): the version becomes the Windows installer version and the
 updater compares it. The workflow refuses anything else.
 
-The **Windows Release** workflow (Actions → Windows Release → Run workflow)
-builds Windows x64 and publishes `MoonlightSetup-<version>.exe`,
-`MoonlightPortable-x64-<version>.zip` and
-`MoonlightPairingService-<version>.zip` as a GitHub release tagged
+The **Release** workflow (Actions → Release → Run workflow) builds Windows
+x64 and Linux x64 and publishes `MoonlightSetup-<version>.exe`,
+`MoonlightPortable-x64-<version>.zip`, `Moonlight-<version>-x86_64.AppImage`
+and `MoonlightPairingService-<version>.zip` as a GitHub release tagged
 `v<version>`, with notes generated from the commits since the previous
 release. Running it again with the same version replaces the files of that
-release. **Build - Windows** still builds without publishing.
+release. **Build - Windows** and **Build - Linux AppImage** still build
+without publishing.
 
 ## Setup from the command line
 
