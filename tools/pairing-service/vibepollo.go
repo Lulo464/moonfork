@@ -128,26 +128,39 @@ func (v *Vibepollo) GrantPermissions(device map[string]any, perm uint32) (uint32
 	if value, ok := device["perm"].(float64); ok {
 		current = uint32(value)
 	}
+	if err := v.UpdateClient(device, map[string]any{"perm": current | perm}); err != nil {
+		return current, err
+	}
+	return current | perm, nil
+}
+
+// UpdateClient changes some settings of a device and keeps the others:
+// Vibepollo's update replaces every field, so the listed entry is sent back
+// with the changes applied.
+func (v *Vibepollo) UpdateClient(device map[string]any, changes map[string]any) error {
 	update := map[string]any{}
 	for key, value := range device {
 		switch key {
-		// Read-only state from the list.
-		case "connected", "last_seen", "requested_resolution_catalog_supported":
+		// Read-only state from the list; "enabled" is changed on its own
+		// (SetEnabled) and may be newer than this entry.
+		case "connected", "last_seen", "requested_resolution_catalog_supported", "enabled":
 			continue
 		}
 		update[key] = value
 	}
-	update["perm"] = current | perm
+	for key, value := range changes {
+		update[key] = value
+	}
 	var answer struct {
 		Status bool `json:"status"`
 	}
 	if err := v.call(http.MethodPost, "/api/clients/update", update, &answer); err != nil {
-		return current, err
+		return err
 	}
 	if !answer.Status {
-		return current, errors.New("Vibepollo did not update the device")
+		return fmt.Errorf("Vibepollo did not update device %s", clientUUID(device))
 	}
-	return current | perm, nil
+	return nil
 }
 
 func clientUUID(device map[string]any) string {

@@ -50,11 +50,12 @@ Alle Dateien gibt es unter **[Releases](https://github.com/Lulo464/moonfork/rele
 ## Schnellstart
 
 1. **Vibepollo vorbereiten.** Für mehrere Bildschirme braucht Vibepollo diese Einstellungen:
-   - `virtual_display_layout = extended`; mit dem Standard `exclusive` scheitert Remote Monitor.
    - `remote_monitor_mute_audio = true`.
    - `virtual_display_max_clients` mindestens 2.
 
-   Die Statusseite des Kopplungsdienstes prüft das und setzt es auf Knopfdruck.
+   Die Statusseite des Kopplungsdienstes prüft das und setzt es auf Knopfdruck. Die eigenen
+   Monitore des Hosts schaltet der Dienst während des Streams ab (`physical_displays`, siehe
+   [Dokumentation des Kopplungsdienstes](tools/pairing-service/README.md)).
 2. **Kopplungsdienst auf dem Vibepollo-PC installieren.**
    1. `MoonlightPairingService-<version>.zip` entpacken.
    2. In `pairing-service.json` alle `HIER_...` ausfüllen.

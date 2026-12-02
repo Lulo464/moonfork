@@ -15,13 +15,19 @@ var hostSettingDefaults = map[string]string{
 	"virtual_display_max_clients": "4",
 }
 
-// The settings multi-screen streaming needs: Remote Monitor fails on the
-// exclusive layout, only stream 1 should play sound, and every stream needs
-// its own virtual display. A value starting with ">=" is a minimum.
-var defaultHostSettings = map[string]string{
-	"virtual_display_layout":      "extended",
-	"remote_monitor_mute_audio":   "true",
-	"virtual_display_max_clients": ">=2",
+// The settings multi-screen streaming needs: only stream 1 should play sound
+// and every stream needs its own virtual display. A value starting with ">="
+// is a minimum. The layout is set per device at check-in unless
+// physical_displays is "keep"; then the host-wide layout must extend.
+func defaultHostSettings(physicalDisplays string) map[string]string {
+	wanted := map[string]string{
+		"remote_monitor_mute_audio":   "true",
+		"virtual_display_max_clients": ">=2",
+	}
+	if physicalDisplays == "keep" {
+		wanted["virtual_display_layout"] = "extended"
+	}
+	return wanted
 }
 
 type hostSetting struct {
@@ -54,7 +60,7 @@ func settingMatches(want, current string) (bool, string) {
 func (s *server) hostSettings() ([]hostSetting, error) {
 	wanted := s.cfg.HostSettings
 	if wanted == nil {
-		wanted = defaultHostSettings
+		wanted = defaultHostSettings(s.cfg.PhysicalDisplays)
 	}
 	if len(wanted) == 0 {
 		return nil, nil

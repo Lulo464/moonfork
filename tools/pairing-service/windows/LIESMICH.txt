@@ -45,4 +45,17 @@ Version, installiert sie selbst (Pruefsumme geprueft) und startet neu; die
 Konfiguration bleibt. Mit "auto_update": false nur auf der Statusseite
 anzeigen und dort per Klick installieren.
 
+Monitore dieses PCs: Mit "physical_displays": "off" (Standard) gehen die
+Monitore dieses PCs waehrend des Streams aus und danach wieder an. Der Dienst
+stellt dafuer beim Oeffnen des Panels das Geraet von Stream 1 in Vibepollo
+um. "on" laesst sie an, "keep" aendert an den Geraeten nichts.
+Wichtig: Stream 1 zuerst starten ("Alle starten" macht das).
+
+Bildrate der Spiele: Mit "game_frame_cap": "off" (Standard) begrenzt
+Vibepollo die Spiele nicht auf die Bildrate des Streams. Der PC rechnet so
+schnell er kann, uebertragen wird die Bildrate, die der Client anfragt.
+Der Dienst setzt dafuer bei den Moonfork-Geraeten in Vibepollo eigene
+Einstellungen (frame_limiter_enable und frame_limiter_auto_virtual_framegen).
+"keep" laesst Vibepollos Einstellungen gelten.
+
 Entfernen: Doppelklick auf "Deinstallieren.cmd".
