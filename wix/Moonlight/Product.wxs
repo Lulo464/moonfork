@@ -20,8 +20,8 @@
          original's, so they do not stay next to this one; settings and
          pairings are kept (they live in the registry, and the removal runs
          as an upgrade). -->
-    <Upgrade Code="5c09f94e-f809-4c6a-9b7b-597c99f041fe">
-      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="LEGACYMOONLIGHTFOUND" IgnoreRemoveFailures="yes" />
+    <Upgrade Id="5c09f94e-f809-4c6a-9b7b-597c99f041fe">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="LEGACYMOONLIGHTFOUND" IgnoreRemoveFailure="yes" />
     </Upgrade>
     <MediaTemplate CompressionLevel="high" EmbedCab="yes" />
 
