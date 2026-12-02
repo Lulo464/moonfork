@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -966,5 +967,89 @@ func TestCheckinUncapsGames(t *testing.T) {
 	checkin()
 	if len(vp.updates) != before {
 		t.Fatalf("second check-in updated: %v", vp.updates[before:])
+	}
+}
+
+func fakeProgram(subsystem uint16) []byte {
+	exe := make([]byte, 0x200)
+	exe[0], exe[1] = 'M', 'Z'
+	binary.LittleEndian.PutUint32(exe[0x3c:], 0x80)
+	copy(exe[0x80:], "PE\x00\x00")
+	binary.LittleEndian.PutUint16(exe[0x80+4+20+68:], subsystem)
+	return exe
+}
+
+func TestTrayProgramIsAGUICopy(t *testing.T) {
+	gui, err := guiSubsystemCopy(fakeProgram(3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := binary.LittleEndian.Uint16(gui[0x80+4+20+68:]); got != 2 {
+		t.Fatalf("subsystem %d", got)
+	}
+	if _, err := guiSubsystemCopy([]byte("#!/bin/sh\n")); err == nil {
+		t.Fatal("a non-Windows file was accepted")
+	}
+
+	dir := t.TempDir()
+	self, tray := dir+"/pairing-service.exe", dir+"/pairing-tray.exe"
+	os.WriteFile(self, fakeProgram(3), 0o755)
+	if err := writeTrayProgram(self, tray); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := os.ReadFile(tray)
+	if !bytes.Equal(first, gui) {
+		t.Fatal("tray program differs from the GUI copy")
+	}
+	// Unchanged service: nothing is rewritten.
+	if err := writeTrayProgram(self, tray); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(tray + ".old"); err == nil {
+		t.Fatal("rewrote an up-to-date tray program")
+	}
+	// A new service version replaces it.
+	next := fakeProgram(3)
+	next[0x1ff] = 1
+	os.WriteFile(self, next, 0o755)
+	if err := writeTrayProgram(self, tray); err != nil {
+		t.Fatal(err)
+	}
+	if now, _ := os.ReadFile(tray); now[0x1ff] != 1 {
+		t.Fatal("tray program not updated")
+	}
+}
+
+func TestStatusJSONHasVersion(t *testing.T) {
+	base, stop := newTestServer(t, &fakeVibepollo{}, []string{"streaming"})
+	defer stop()
+	resp, err := http.Get(base.URL + "/status.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var answer map[string]any
+	json.NewDecoder(resp.Body).Decode(&answer)
+	if answer["version"] != version || answer["vibepollo"] != true {
+		t.Fatalf("status: %v", answer)
+	}
+}
+
+func TestTrayTaskXMLRoundTrip(t *testing.T) {
+	program := `C:\Program Files\MoonlightPairingService\pairing-tray.exe`
+	url := "http://10.10.10.87:47900"
+	task := trayTaskXML(program, `C:\Program Files\MoonlightPairingService`, url)
+	data := utf8FromTaskXML(utf16WithBOM(task))
+	if !trayTaskMatches(data, program, url) {
+		t.Fatalf("own task not recognised:\n%s", data)
+	}
+	if trayTaskMatches(data, program, "http://10.10.10.50:47900") {
+		t.Fatal("task for another address matched")
+	}
+	// schtasks may print the program in quotes.
+	quoted := bytes.Replace(data, []byte("<Command>"), []byte("<Command>&#34;"), 1)
+	quoted = bytes.Replace(quoted, []byte("</Command>"), []byte("&#34;</Command>"), 1)
+	if !trayTaskMatches(quoted, program, url) {
+		t.Fatal("quoted program not recognised")
 	}
 }

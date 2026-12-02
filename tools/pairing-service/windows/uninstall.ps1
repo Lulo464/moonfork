@@ -2,6 +2,7 @@
 
 $dest = Join-Path $env:ProgramFiles 'MoonlightPairingService'
 $task = 'Moonlight Pairing Service'
+$trayTask = 'Moonlight Pairing Service Tray'
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
@@ -16,8 +17,12 @@ if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) {
     Unregister-ScheduledTask -TaskName $task -Confirm:$false
     Write-Host 'Autostart entfernt.'
 }
+if (Get-ScheduledTask -TaskName $trayTask -ErrorAction SilentlyContinue) {
+    Unregister-ScheduledTask -TaskName $trayTask -Confirm:$false
+    Write-Host 'Tray-Symbol entfernt.'
+}
 
-Get-CimInstance Win32_Process -Filter "Name='pairing-service.exe'" |
+Get-CimInstance Win32_Process -Filter "Name='pairing-service.exe' OR Name='pairing-tray.exe'" |
     Where-Object { $_.ExecutablePath -like "$dest*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep 1

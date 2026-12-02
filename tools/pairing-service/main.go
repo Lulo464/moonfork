@@ -88,9 +88,16 @@ func main() {
 	check := flag.Bool("check", false, "check the configuration and the connection to Vibepollo and the OIDC provider, then exit")
 	showVersion := flag.Bool("version", false, "print the version")
 	revoke := flag.String("revoke", "", "revoke the device token of an installation (its ID or computer name), then exit")
+	trayURL := flag.String("tray", "", "show a tray icon for the service at this status page address (Windows)")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
+		return
+	}
+	if *trayURL != "" {
+		if err := runTray(*trayURL); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 
@@ -132,6 +139,8 @@ func main() {
 
 	mux := s.routes()
 	s.cleanupUpdate()
+	ensureTrayProgram()
+	go s.ensureTrayTask()
 	go s.watchUpdates()
 
 	go s.cleanup()

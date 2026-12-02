@@ -44,10 +44,10 @@ try {
     if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) {
         Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
     }
-    Get-CimInstance Win32_Process -Filter "Name='pairing-service.exe'" |
+    Get-CimInstance Win32_Process -Filter "Name='pairing-service.exe' OR Name='pairing-tray.exe'" |
         Where-Object { $_.ExecutablePath -like "$dest*" } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-    for ($i = 0; $i -lt 20 -and (Get-Process pairing-service -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dest*" }); $i++) { Start-Sleep -Milliseconds 500 }
+    for ($i = 0; $i -lt 20 -and (Get-Process pairing-service, pairing-tray -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dest*" }); $i++) { Start-Sleep -Milliseconds 500 }
 
     New-Item -ItemType Directory -Force $dest | Out-Null
     Copy-Item $exeSrc, $cfgSrc $dest -Force
@@ -76,6 +76,9 @@ try {
     if (-not $running) { throw "Der Dienst laeuft nicht. Siehe $log" }
 
     $url = ((Get-Content $cfg -Raw | ConvertFrom-Json).public_url)
+
+    # Das Tray-Symbol (pairing-tray.exe) und seine Anmelde-Aufgabe richtet
+    # der Dienst beim Start selbst ein, auch nach jedem Update.
     Write-Host "`nFertig. Der Dienst laeuft und startet mit Windows." -ForegroundColor Green
     Write-Host "Statusseite: $url"
     Write-Host "Log:         $log"
