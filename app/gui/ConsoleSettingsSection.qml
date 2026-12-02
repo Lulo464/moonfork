@@ -7,8 +7,8 @@ GroupBox {
     id: section
     readonly property bool desktop: typeof settingsShell !== "undefined" && settingsShell.desktopPreferences === true
     padding: 0
-    topPadding: label.implicitHeight + (desktop ? 10 : Style.px(24, Window.window))
+    topPadding: label.implicitHeight + (desktop ? Style.dpx(10, Window.window) : Style.px(24, Window.window))
     bottomPadding: Style.px(24, Window.window)
     background: Item { }
-    label: ConsoleText { role: "heading"; font.pixelSize: section.desktop ? 22 : Style.typeSize("heading", section.Window.window); font.weight: section.desktop ? Font.DemiBold : Font.Medium; text: section.title; width: section.width; leftPadding: Style.px(16, section.Window.window); rightPadding: leftPadding; wrapMode: Text.Wrap }
+    label: ConsoleText { role: "heading"; font.pixelSize: section.desktop ? Style.dpx(22, section.Window.window) : Style.typeSize("heading", section.Window.window); font.weight: section.desktop ? Font.DemiBold : Font.Medium; text: section.title; width: section.width; leftPadding: Style.px(16, section.Window.window); rightPadding: leftPadding; wrapMode: Text.Wrap }
 }

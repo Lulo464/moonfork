@@ -11,8 +11,8 @@ Slider {
     signal settingsCommitted(real newValue)
     function openSettingsEditor(row) { row.settingsNavigation.openValueEditor(row, control, true) }
     Keys.onPressed: function(event) { event.accepted = settingsRowHost && settingsRowHost.settingsNavigation ? settingsRowHost.settingsNavigation.handleRowKey(settingsRowHost, event) : false }
-    implicitHeight: desktop ? 44 : Style.px(48, Window.window)
-    Binding { target: control; property: "topPadding"; when: control.desktop; value: 20 }
+    implicitHeight: desktop ? Style.dpx(44, Window.window) : Style.px(48, Window.window)
+    Binding { target: control; property: "topPadding"; when: control.desktop; value: Style.dpx(20, control.Window.window) }
     background: Rectangle {
         visible: control.desktop || !control.settingsRowHost
         x: control.leftPadding; y: control.topPadding + control.availableHeight / 2 - height/2
@@ -26,6 +26,6 @@ Slider {
         width: Style.px(20, control.Window.window); height: width; radius: width/2; color: control.enabled ? Style.text : Style.disabled
         ConsoleFocus { focused: control.activeFocus; radius: parent.radius }
     }
-    ConsoleText { anchors.fill: parent; font.pixelSize: control.desktop ? 14 : Style.typeSize("body", control.Window.window); visible: !!control.settingsRowHost; text: control.valueText; horizontalAlignment: Text.AlignRight; verticalAlignment: control.desktop ? Text.AlignTop : Text.AlignVCenter }
+    ConsoleText { anchors.fill: parent; font.pixelSize: control.desktop ? Style.dpx(14, control.Window.window) : Style.typeSize("body", control.Window.window); visible: !!control.settingsRowHost; text: control.valueText; horizontalAlignment: Text.AlignRight; verticalAlignment: control.desktop ? Text.AlignTop : Text.AlignVCenter }
     MouseArea { anchors.fill: parent; visible: !!control.settingsRowHost && !control.desktop; onClicked: control.openSettingsEditor(control.settingsRowHost) }
 }

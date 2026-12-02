@@ -307,7 +307,7 @@ FocusScope {
         visible: settingsShell.desktopPreferences
         x: (parent.width - width) / 2
         y: parent.height >= 650 ? 16 : 4
-        width: Math.min(1320, parent.width - 2 * settingsShell.formMargin)
+        width: Math.min(Style.dpx(1320, settingsShell.Window.window), parent.width - 2 * settingsShell.formMargin)
         height: parent.height - 2 * y
         radius: 10
         color: "#191c22"
@@ -317,30 +317,30 @@ FocusScope {
         id: formHeader
         visible: settingsShell.desktopPreferences
         x: form.x + 1; y: form.y + 1
-        width: form.width - 2; height: settingsShell.height >= 650 ? 74 : 58
+        width: form.width - 2; height: settingsShell.height >= 650 ? Style.dpx(74, settingsShell.Window.window) : Style.dpx(58, settingsShell.Window.window)
         Label {
-            anchors.left: parent.left; anchors.leftMargin: 24; anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Settings"); font.pixelSize: 25; font.weight: Font.DemiBold
+            anchors.left: parent.left; anchors.leftMargin: Style.dpx(24, settingsShell.Window.window); anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("Settings"); font.pixelSize: Style.dpx(25, settingsShell.Window.window); font.weight: Font.DemiBold
         }
         TextField {
             id: searchField
             objectName: "desktopSettingsSearch"
             anchors.verticalCenter: parent.verticalCenter
-            anchors.right: doneButton.left; anchors.rightMargin: 14
-            width: Math.min(320, parent.width * 0.35); height: 38
-            leftPadding: 12; rightPadding: 40
-            font.pixelSize: 15; verticalAlignment: Text.AlignVCenter
+            anchors.right: doneButton.left; anchors.rightMargin: Style.dpx(14, settingsShell.Window.window)
+            width: Math.min(Style.dpx(320, settingsShell.Window.window), parent.width * 0.35); height: Style.dpx(38, settingsShell.Window.window)
+            leftPadding: Style.dpx(12, settingsShell.Window.window); rightPadding: Style.dpx(40, settingsShell.Window.window)
+            font.pixelSize: Style.dpx(15, settingsShell.Window.window); verticalAlignment: Text.AlignVCenter
             Label {
                 visible: !searchField.text
-                anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Find a setting…"); color: "#b4becb"; font.pixelSize: 15
+                anchors.left: parent.left; anchors.leftMargin: Style.dpx(12, settingsShell.Window.window); anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Find a setting…"); color: "#b4becb"; font.pixelSize: Style.dpx(15, settingsShell.Window.window)
             }
             Accessible.name: qsTr("Find a setting")
             background: Rectangle { radius: 5; color: "#101319"; border.color: searchField.activeFocus ? "#9bcfff" : "#4a515c" }
             Label {
-                anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                anchors.right: parent.right; anchors.rightMargin: Style.dpx(10, settingsShell.Window.window); anchors.verticalCenter: parent.verticalCenter
                 visible: !searchField.text && !searchField.activeFocus
-                text: Qt.platform.os === "osx" ? "⌘F" : "Ctrl+F"; color: "#9ba4af"; font.pixelSize: 12
+                text: Qt.platform.os === "osx" ? "⌘F" : "Ctrl+F"; color: "#9ba4af"; font.pixelSize: Style.dpx(12, settingsShell.Window.window)
             }
             onTextChanged: {
                 if (text.trim() && !settingsShell.catalog.length) settingsShell.buildSearchCatalog()
@@ -356,8 +356,8 @@ FocusScope {
         Button {
             id: doneButton
             objectName: "desktopSettingsDone"
-            anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter
-            height: 38; width: Math.max(76, implicitWidth); text: qsTr("Done"); font.pixelSize: 15
+            anchors.right: parent.right; anchors.rightMargin: Style.dpx(20, settingsShell.Window.window); anchors.verticalCenter: parent.verticalCenter
+            height: Style.dpx(38, settingsShell.Window.window); width: Math.max(Style.dpx(76, settingsShell.Window.window), implicitWidth); text: qsTr("Done"); font.pixelSize: Style.dpx(15, settingsShell.Window.window)
             background: Rectangle {
                 radius: 5; color: doneButton.down ? "#364253" : doneButton.hovered ? "#34404e" : "#292f38"
                 border.color: doneButton.visualFocus ? "#9bcfff" : "#4a515c"
@@ -376,26 +376,26 @@ FocusScope {
     Rectangle {
         visible: settingsShell.desktopPreferences
         x: form.x + 1; y: formHeader.y + formHeader.height
-        width: categoryList.width + 20; height: form.y + form.height - y - 1
+        width: categoryList.width + Style.dpx(20, settingsShell.Window.window); height: form.y + form.height - y - 1
         color: "#20242b"
         Rectangle { anchors.right: parent.right; height: parent.height; width: 1; color: "#343942" }
     }
     ListView {
         id: categoryList
         objectName: "settingsCategories"
-        anchors.left: parent.left; anchors.leftMargin: settingsShell.desktopPreferences ? form.x + 10 : Style.px(64, settingsShell.Window.window)
-        anchors.top: parent.top; anchors.topMargin: settingsShell.desktopPreferences ? formHeader.y + formHeader.height + 14 : Style.px(24, settingsShell.Window.window)
+        anchors.left: parent.left; anchors.leftMargin: settingsShell.desktopPreferences ? form.x + Style.dpx(10, settingsShell.Window.window) : Style.px(64, settingsShell.Window.window)
+        anchors.top: parent.top; anchors.topMargin: settingsShell.desktopPreferences ? formHeader.y + formHeader.height + Style.dpx(14, settingsShell.Window.window) : Style.px(24, settingsShell.Window.window)
         anchors.bottom: parent.bottom; anchors.bottomMargin: settingsShell.desktopPreferences ? form.y + 10 : 16
         // Narrow windows: a narrower list with smaller type, so the longest
         // name ("Input & controllers") still fits.
-        width: settingsShell.desktopPreferences ? (settingsShell.width < 960 ? 186 : 210) : Style.px(260, settingsShell.Window.window)
+        width: settingsShell.desktopPreferences ? Style.dpx(settingsShell.width < 960 ? 186 : 210, settingsShell.Window.window) : Style.px(260, settingsShell.Window.window)
         spacing: Style.px(4, settingsShell.Window.window); clip: true; focus: true
         model: settingsShell.categoryNames
         currentIndex: settingsShell.category
         delegate: ConsoleListRow {
             width: categoryList.width
-            height: settingsShell.desktopPreferences ? 40 : Style.px(48, settingsShell.Window.window)
-            font.pixelSize: settingsShell.desktopPreferences ? (settingsShell.width < 960 ? 13 : 15) : Style.typeSize("body", settingsShell.Window.window)
+            height: settingsShell.desktopPreferences ? Style.dpx(40, settingsShell.Window.window) : Style.px(48, settingsShell.Window.window)
+            font.pixelSize: settingsShell.desktopPreferences ? Style.dpx(settingsShell.width < 960 ? 13 : 15, settingsShell.Window.window) : Style.typeSize("body", settingsShell.Window.window)
             text: modelData; selected: !settingsShell.searching && settingsShell.category === index; textOnly: true; rail: true; textAlignment: Text.AlignLeft
             Keys.onTabPressed: function(event) { if (settingsShell.desktopPreferences) settingsShell.focusContent(); else categoryList.moveCategory(event.modifiers & Qt.ShiftModifier ? -1 : 1) }
             Keys.onBacktabPressed: if (settingsShell.desktopPreferences) settingsShell.searchFocus(); else categoryList.moveCategory(-1)
@@ -447,9 +447,9 @@ FocusScope {
     onWidthChanged: Qt.callLater(settingsShell.reflowAndReveal)
     onHeightChanged: Qt.callLater(settingsShell.reflowAndReveal)
     onContentHeightChanged: Qt.callLater(settingsShell.desktopPreferences ? settingsShell.reflowAndReveal : settingsShell.reflowRows)
-    anchors.left: categoryList.right; anchors.leftMargin: settingsShell.desktopPreferences ? 28 : Style.px(40, settingsShell.Window.window)
-    width: settingsShell.desktopPreferences ? form.x + form.width - x - 20 : Math.min(Style.px(760, settingsShell.Window.window), settingsShell.width - x - Style.px(64, settingsShell.Window.window))
-    anchors.top: parent.top; anchors.topMargin: settingsShell.desktopPreferences ? formHeader.y + formHeader.height + 18 : Style.px(24, settingsShell.Window.window)
+    anchors.left: categoryList.right; anchors.leftMargin: settingsShell.desktopPreferences ? Style.dpx(28, settingsShell.Window.window) : Style.px(40, settingsShell.Window.window)
+    width: settingsShell.desktopPreferences ? form.x + form.width - x - Style.dpx(20, settingsShell.Window.window) : Math.min(Style.px(760, settingsShell.Window.window), settingsShell.width - x - Style.px(64, settingsShell.Window.window))
+    anchors.top: parent.top; anchors.topMargin: settingsShell.desktopPreferences ? formHeader.y + formHeader.height + Style.dpx(18, settingsShell.Window.window) : Style.px(24, settingsShell.Window.window)
     anchors.bottom: settingsShell.desktopPreferences ? parent.bottom : helpPanel.top
     anchors.bottomMargin: settingsShell.desktopPreferences ? form.y + 12 : 0
     clip: true
@@ -1382,8 +1382,8 @@ FocusScope {
                 Label {
                     visible: settingsShell.desktopPreferences
                     text: qsTr("Display & pacing")
-                    font.pixelSize: 19; font.weight: Font.DemiBold
-                    leftPadding: 12; topPadding: 22; bottomPadding: 10
+                    font.pixelSize: Style.dpx(19, settingsShell.Window.window); font.weight: Font.DemiBold
+                    leftPadding: Style.dpx(12, settingsShell.Window.window); topPadding: Style.dpx(22, settingsShell.Window.window); bottomPadding: Style.dpx(10, settingsShell.Window.window)
                 }
                 ConsoleSettingRow {
                     visible: SystemProperties.hasDesktopEnvironment

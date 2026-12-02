@@ -13,7 +13,7 @@ ComboBox {
     property bool previousNavigationMode: false
     function openSettingsEditor(row) { forceActiveFocus(); popup.open() }
     readonly property bool rowHosted: parent && parent.parent && typeof parent.parent.labelItem !== "undefined"
-    implicitHeight: desktop ? 38 : Style.px(48, Window.window)
+    implicitHeight: desktop ? Style.dpx(38, Window.window) : Style.px(48, Window.window)
     displayText: settingsRowHost ? currentText.replace(/\s*\(Recommended\)/, "") : currentText
     leftPadding: Style.px(16, Window.window)
     rightPadding: Style.px(40, Window.window)
@@ -21,7 +21,7 @@ ComboBox {
     font.family: "Inter"
     font.pixelSize: Style.typeSize("body", Window.window)
     background: Rectangle { border.color: control.desktop ? "#4a5361" : "transparent"; color: control.desktop ? "#282d35" : control.activeFocus ? Style.raised : "transparent"; radius: Style.px(6, control.Window.window); ConsoleFocus { focused: control.activeFocus && !control.rowHosted; radius: parent.radius } }
-    contentItem: ConsoleText { font.pixelSize: control.desktop ? 15 : Style.typeSize("body", control.Window.window); text: control.displayText; horizontalAlignment: control.settingsRowHost && !control.desktop ? Text.AlignRight : Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: control.desktop ? 4 : 0; elide: Text.ElideRight; color: control.enabled ? Style.text : Style.disabled }
+    contentItem: ConsoleText { font.pixelSize: control.desktop ? Style.dpx(15, control.Window.window) : Style.typeSize("body", control.Window.window); text: control.displayText; horizontalAlignment: control.settingsRowHost && !control.desktop ? Text.AlignRight : Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: control.desktop ? 4 : 0; elide: Text.ElideRight; color: control.enabled ? Style.text : Style.disabled }
     indicator: Canvas {
         x: control.width - width - Style.px(16, control.Window.window); y: (control.height-height)/2
         width: Style.px(12, control.Window.window); height: Style.px(8, control.Window.window)

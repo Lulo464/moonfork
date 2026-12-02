@@ -27,6 +27,10 @@ function scale(width, height) { return Math.max(0.75, Math.min(3, Math.min(width
 // window on a big screen is not a small island in the corner.
 function compactScale(window) { return Math.max(0.75, Math.min(1.5, 0.75 * Math.min(window.width / 1280, window.height / 720))) }
 function windowScale(window) { return window && window.compactDesktop ? compactScale(window) : window ? scale(window.width, window.height) : 1 }
+// The desktop settings form is laid out in fixed pixels for the default
+// 1280x720 window; it grows with larger windows, up to twice that size.
+function desktopScale(window) { return window ? Math.max(1, Math.min(2, Math.min(window.width / 1280, window.height / 720))) : 1 }
+function dpx(value, window) { return Math.round(value * desktopScale(window)) }
 function px(value, window) { return Math.round(value * windowScale(window)) }
 function typePx(value, window) { return Math.round(value * (window && window.compactDesktop ? Math.max(0.8, compactScale(window)) : Math.max(0.875, windowScale(window)))) }
 function typeSize(role, window) { return typePx(typeSizes[role] || 20, window) }
