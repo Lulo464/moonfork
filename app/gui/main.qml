@@ -487,6 +487,46 @@ ApplicationWindow {
         }
     }
     ErrorMessageDialog { id: updateErrorDialog }
+    // A check found a new version: update now, not now, or never ask again.
+    NavigableMessageDialog {
+        id: updatePromptDialog
+        property string version: ""
+        standardButtons: Dialog.Yes | Dialog.No | Dialog.Discard
+        initialFocusButton: Dialog.Yes
+        text: AutoUpdateChecker.canInstall
+              ? qsTr("Moonfork %1 is available. Update now? Moonfork restarts afterwards.").arg(version)
+              : qsTr("Moonfork %1 is available. Open the download page?").arg(version)
+        acceptText: qsTr("Yes")
+        rejectText: qsTr("No")
+        onAboutToShow: {
+            var never = footer.standardButton(Dialog.Discard)
+            if (never) never.text = qsTr("Never")
+        }
+        onAccepted: {
+            if (AutoUpdateChecker.canInstall) AutoUpdateChecker.installUpdate()
+            else Qt.openUrlExternally(updateButton.browserUrl)
+        }
+        onDiscarded: { AutoUpdateChecker.askToUpdate = false; close() }
+    }
+    Connections {
+        target: AutoUpdateChecker
+        function onUpdatePrompt(newVersion) {
+            updatePromptDialog.version = newVersion
+            updatePromptTimer.start()
+        }
+    }
+    // Wait until no other dialog (for example the decoder notice at start)
+    // is open, so a key meant for that one cannot answer this question.
+    Timer {
+        id: updatePromptTimer
+        interval: 500
+        repeat: true
+        onTriggered: {
+            if (window.popupHasFocus()) return
+            stop()
+            updatePromptDialog.open()
+        }
+    }
     Shortcut { sequences: [StandardKey.New]; onActivated: addPcDialog.open() }
     Shortcut {
         sequences: [StandardKey.HelpContents]

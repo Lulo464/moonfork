@@ -111,19 +111,26 @@ before).
 
 ## Updates
 
-Moonlight looks for newer releases of this fork (`Lulo464/moonfork`). When
-there is one, the toolbar shows **Install update x.y.z** (Windows): Moonlight
-downloads `MoonlightSetup-x.y.z.exe`, checks it against the SHA-256 that
-GitHub lists for the file, quits and runs the installer. Elsewhere the button
-opens the release page. **Settings → About** has the same action and
-**Dismiss update**.
+Moonlight looks for newer releases of this fork (`Lulo464/moonfork`) at
+start. When there is one, a question opens: **Yes** updates now, **No** asks
+again next start, **Never** stops asking (*Settings → About → Ask to update
+when a new version is found* turns it back on). The toolbar keeps an
+**Install update x.y.z** button either way.
 
-**Automatic updates** (Windows, on by default; *Settings → Install updates
-automatically*): at start, a new stable release is installed without a
-click. Moonlight quits, ends its stream processes, runs the installer
-(passive) and starts again. Windows asks for administrator rights. Not while
-a stream runs, never prereleases, and each version only once: a declined or
-failed install is then only offered.
+Updating downloads the package for this kind of install, checks it against
+the SHA-256 that GitHub lists for the file, puts it in place and starts
+Moonlight again:
+
+| Install | Package | How |
+|---|---|---|
+| Windows installer | `MoonlightSetup-x.y.z.exe` | Ends Moonlight and its streams, runs the installer (passive; Windows asks for administrator rights). |
+| Windows portable folder | `MoonlightPortable-x64-x.y.z.zip` | Ends Moonlight and its streams from that folder, unpacks the ZIP over it. Settings stay. |
+| Linux AppImage | `Moonlight-x.y.z-x86_64.AppImage` | Replaces the AppImage file. |
+
+The portable folder and the AppImage must be writable by the user; otherwise
+the question opens the release page instead. The question does not appear
+while a stream runs. Builds from source or from a distribution package do
+not check for updates. **Settings → About** shows the newest version online.
 
 ## Building a release
 

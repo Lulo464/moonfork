@@ -3,6 +3,8 @@
 
 #include <QNetworkReply>
 #include <QtTest>
+#include <QDir>
+#include <QFileInfo>
 #include <cstring>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -105,6 +107,44 @@ private slots:
         assets[1] = setup;
         noDigest["assets"] = assets;
         QVERIFY(!AutoUpdateChecker::installerAsset(noDigest, url, foundDigest, name));
+    }
+    void packagesForEachKindOfInstall() {
+        QCOMPARE(AutoUpdateChecker::packageName("setup", "6.3.3"), QString("MoonlightSetup-6.3.3.exe"));
+        QCOMPARE(AutoUpdateChecker::packageName("portable", "6.3.3"), QString("MoonlightPortable-x64-6.3.3.zip"));
+        QCOMPARE(AutoUpdateChecker::packageName("appimage", "6.3.3"),
+                 QString("Moonlight-6.3.3-%1.AppImage").arg(QSysInfo::buildCpuArchitecture()));
+        QVERIFY(AutoUpdateChecker::packageName("", "6.3.3").isEmpty());
+
+        const QString digest = "sha256:" + QString(64, 'a');
+        QJsonObject release{{"tag_name", "v6.3.3"}, {"assets", QJsonArray{
+            QJsonObject{{"name", "MoonlightSetup-6.3.3.exe"}, {"state", "uploaded"}, {"digest", digest},
+                        {"browser_download_url", "https://github.com/Lulo464/moonfork/releases/download/v6.3.3/MoonlightSetup-6.3.3.exe"}},
+            QJsonObject{{"name", "MoonlightPortable-x64-6.3.3.zip"}, {"state", "uploaded"}, {"digest", digest},
+                        {"browser_download_url", "https://github.com/Lulo464/moonfork/releases/download/v6.3.3/MoonlightPortable-x64-6.3.3.zip"}},
+            QJsonObject{{"name", "Moonlight-6.3.3-x86_64.AppImage"}, {"state", "starter"}, {"digest", digest},
+                        {"browser_download_url", "https://github.com/Lulo464/moonfork/releases/download/v6.3.3/Moonlight-6.3.3-x86_64.AppImage"}}}}};
+        QString url, found;
+        QVERIFY(AutoUpdateChecker::releaseAsset(release, "MoonlightPortable-x64-6.3.3.zip", url, found));
+        QVERIFY(url.endsWith("MoonlightPortable-x64-6.3.3.zip"));
+        QCOMPARE(found, digest);
+        // Not uploaded yet, or missing: nothing to install.
+        QVERIFY(!AutoUpdateChecker::releaseAsset(release, "Moonlight-6.3.3-x86_64.AppImage", url, found));
+        QVERIFY(!AutoUpdateChecker::releaseAsset(release, "Moonlight-6.3.3-aarch64.AppImage", url, found));
+    }
+    void appImageTargetNeedsAWritableFolder() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString appImage = dir.filePath("Moonlight.AppImage");
+        qputenv("APPIMAGE", appImage.toUtf8());
+        QCOMPARE(AutoUpdateChecker::installTarget("appimage"), QFileInfo(appImage).absolutePath());
+        QVERIFY(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden).isEmpty()); // the probe is gone
+        QFile::setPermissions(dir.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+        if (QFile probe(dir.filePath("x")); !probe.open(QIODevice::WriteOnly)) { // not root
+            QVERIFY(AutoUpdateChecker::installTarget("appimage").isEmpty());
+        }
+        QFile::setPermissions(dir.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        qunsetenv("APPIMAGE");
+        QVERIFY(AutoUpdateChecker::installTarget("").isEmpty());
     }
     void initTestCase() {
         QCoreApplication::setOrganizationName("MoonlightUpdateTests");

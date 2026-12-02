@@ -18,6 +18,19 @@ FocusScope {
     objectName: qsTr("Settings")
     property int category: 0
     readonly property real uiScale: Style.windowScale(Window.window)
+    // The update check's result, for Interface and About.
+    readonly property string webVersionText: {
+        switch (AutoUpdateChecker.checkState) {
+        case "checking": return qsTr("Checking for updates…")
+        case "current": return AutoUpdateChecker.latestVersion !== ""
+                               ? qsTr("Newest version online: %1 – this is up to date").arg(AutoUpdateChecker.latestVersion)
+                               : qsTr("This is up to date")
+        case "available": return qsTr("Newest version online: %1").arg(AutoUpdateChecker.latestVersion)
+        case "failed": return qsTr("Could not check for updates")
+        case "unsupported": return qsTr("This build does not check for updates")
+        }
+        return ""
+    }
     readonly property bool categoryMenuFocused: categoryList.activeFocus
     readonly property string primaryVerb: categoryMenuFocused ? qsTr("Open") : activeRow && activeRow.disabledSettingProxy === true ? qsTr("Help") : activeRow && activeRow.settingsAction === true ? qsTr("Select") : qsTr("Change")
     readonly property bool optionsAvailable: !categoryMenuFocused && !!activeRow && !!activeRow.settingsHelp
@@ -373,14 +386,16 @@ FocusScope {
         anchors.left: parent.left; anchors.leftMargin: settingsShell.desktopPreferences ? form.x + 10 : Style.px(64, settingsShell.Window.window)
         anchors.top: parent.top; anchors.topMargin: settingsShell.desktopPreferences ? formHeader.y + formHeader.height + 14 : Style.px(24, settingsShell.Window.window)
         anchors.bottom: parent.bottom; anchors.bottomMargin: settingsShell.desktopPreferences ? form.y + 10 : 16
-        width: settingsShell.desktopPreferences ? (settingsShell.width < 960 ? 164 : 202) : Style.px(260, settingsShell.Window.window)
+        // Narrow windows: a narrower list with smaller type, so the longest
+        // name ("Input & controllers") still fits.
+        width: settingsShell.desktopPreferences ? (settingsShell.width < 960 ? 186 : 210) : Style.px(260, settingsShell.Window.window)
         spacing: Style.px(4, settingsShell.Window.window); clip: true; focus: true
         model: settingsShell.categoryNames
         currentIndex: settingsShell.category
         delegate: ConsoleListRow {
             width: categoryList.width
             height: settingsShell.desktopPreferences ? 40 : Style.px(48, settingsShell.Window.window)
-            font.pixelSize: settingsShell.desktopPreferences ? 15 : Style.typeSize("body", settingsShell.Window.window)
+            font.pixelSize: settingsShell.desktopPreferences ? (settingsShell.width < 960 ? 13 : 15) : Style.typeSize("body", settingsShell.Window.window)
             text: modelData; selected: !settingsShell.searching && settingsShell.category === index; textOnly: true; rail: true; textAlignment: Text.AlignLeft
             Keys.onTabPressed: function(event) { if (settingsShell.desktopPreferences) settingsShell.focusContent(); else categoryList.moveCategory(event.modifiers & Qt.ShiftModifier ? -1 : 1) }
             Keys.onBacktabPressed: if (settingsShell.desktopPreferences) settingsShell.searchFocus(); else categoryList.moveCategory(-1)
@@ -2881,18 +2896,26 @@ FocusScope {
                     checked: AutoUpdateChecker.notifyPrereleases
                     onClicked: AutoUpdateChecker.notifyPrereleases = checked
                     ToolTip.visible: !settingsShell.desktopPreferences && hovered
-                    ToolTip.text: qsTr("Enabled by default. Turn off to receive only stable update notifications. Prereleases are never installed automatically.")
+                    ToolTip.text: qsTr("Enabled by default. Turn off to receive only stable update notifications.")
                 }
 
                 ConsoleCheckBox {
                     width: parent.width
-                    visible: Qt.platform.os === "windows"
-                    text: qsTr("Install updates automatically")
+                    visible: AutoUpdateChecker.checkState !== "unsupported"
+                    text: qsTr("Ask to update when a new version is found")
                     font.pixelSize: Style.typeSize("body", settingsShell.Window.window)
-                    checked: AutoUpdateChecker.autoInstall
-                    onClicked: AutoUpdateChecker.autoInstall = checked
+                    checked: AutoUpdateChecker.askToUpdate
+                    onClicked: AutoUpdateChecker.askToUpdate = checked
                     ToolTip.visible: !settingsShell.desktopPreferences && hovered
-                    ToolTip.text: qsTr("At start, Moonfork installs a new stable release and starts again. Not while a stream runs. Windows asks once for administrator rights.")
+                    ToolTip.text: qsTr("At start, a new version opens a question: update now, not now, or never ask again.")
+                }
+
+                ConsoleText {
+                    width: parent.width
+                    role: "secondary"
+                    visible: text !== ""
+                    text: settingsShell.webVersionText
+                    wrapMode: Text.WordWrap
                 }
 
                 ConsoleCheckBox {
@@ -2970,6 +2993,21 @@ FocusScope {
         width: settingsPage.width; spacing: Style.px(16, settingsShell.Window.window)
         ConsoleText { role: "heading"; text: qsTr("About Moonlight") }
         ConsoleText { role: "secondary"; text: qsTr("Version %1").arg(SystemProperties.versionString) }
+        ConsoleText {
+            width: parent.width
+            role: "secondary"
+            visible: text !== ""
+            text: settingsShell.webVersionText
+            wrapMode: Text.WordWrap
+        }
+        ConsoleCheckBox {
+            width: parent.width
+            visible: AutoUpdateChecker.checkState !== "unsupported"
+            text: qsTr("Ask to update when a new version is found")
+            font.pixelSize: Style.typeSize("body", settingsShell.Window.window)
+            checked: AutoUpdateChecker.askToUpdate
+            onClicked: AutoUpdateChecker.askToUpdate = checked
+        }
         ConsoleListRow { text: qsTr("Setup guide"); onClicked: Qt.openUrlExternally("https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"); visible: SystemProperties.hasBrowser }
         ConsoleListRow { text: qsTr("Community"); onClicked: Qt.openUrlExternally("https://moonlight-stream.org/discord"); visible: SystemProperties.hasBrowser }
         ConsoleListRow {
