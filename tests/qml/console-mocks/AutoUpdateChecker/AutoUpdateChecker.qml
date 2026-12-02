@@ -10,4 +10,6 @@ QtObject {
     property bool autoInstall: true
     property string installState: ""
     property string installError: ""
+    property string latestVersion: ""
+    property string checkState: ""
 }

@@ -22,9 +22,13 @@ function useDesktopSettings(system, navigation) {
 }
 
 function scale(width, height) { return Math.max(0.75, Math.min(3, Math.min(width / 1280, height / 720))) }
-function windowScale(window) { return window && window.compactDesktop ? 0.75 : window ? scale(window.width, window.height) : 1 }
+// The desktop (mouse and keyboard) layout is denser: 0.75 at the default
+// 1280x720 window, growing with larger windows up to 1.5, so a maximised
+// window on a big screen is not a small island in the corner.
+function compactScale(window) { return Math.max(0.75, Math.min(1.5, 0.75 * Math.min(window.width / 1280, window.height / 720))) }
+function windowScale(window) { return window && window.compactDesktop ? compactScale(window) : window ? scale(window.width, window.height) : 1 }
 function px(value, window) { return Math.round(value * windowScale(window)) }
-function typePx(value, window) { return Math.round(value * (window && window.compactDesktop ? 0.8 : Math.max(0.875, windowScale(window)))) }
+function typePx(value, window) { return Math.round(value * (window && window.compactDesktop ? Math.max(0.8, compactScale(window)) : Math.max(0.875, windowScale(window)))) }
 function typeSize(role, window) { return typePx(typeSizes[role] || 20, window) }
 function placeholder(source) { return !source || source.toString().indexOf("no_app_image.png") >= 0 }
 

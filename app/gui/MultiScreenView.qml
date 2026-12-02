@@ -310,7 +310,7 @@ FocusScope {
     }
 
     // Choice row: label plus a dropdown of values shown by their labels.
-    component ChoiceRow: RowLayout {
+    component ChoiceRow: GridLayout {
         id: choiceRow
         property string label
         property string hint
@@ -318,14 +318,19 @@ FocusScope {
         property var labels: []
         property var current
         signal picked(var value)
+        // Narrow panel: the dropdown goes under the label.
+        readonly property bool stacked: width < Style.px(340 + 280, Window.window)
+        columns: stacked ? 1 : 2
         Layout.fillWidth: true
         Layout.minimumHeight: Style.px(64, Window.window)
-        spacing: Style.px(16, Window.window)
+        columnSpacing: Style.px(16, Window.window)
+        rowSpacing: Style.px(6, Window.window)
         RowLabel { label: choiceRow.label; hint: choiceRow.hint }
         AutoResizingComboBox {
-            Layout.preferredWidth: Style.px(340, Window.window)
-            Layout.minimumWidth: Style.px(340, Window.window)
-            Layout.maximumWidth: Style.px(340, Window.window)
+            Layout.preferredWidth: Math.min(Style.px(340, Window.window), choiceRow.width)
+            Layout.minimumWidth: Math.min(Style.px(340, Window.window), choiceRow.width)
+            Layout.maximumWidth: Math.min(Style.px(340, Window.window), choiceRow.width)
+            Layout.bottomMargin: choiceRow.stacked ? Style.px(8, Window.window) : 0
             model: choiceRow.labels
             currentIndex: Math.max(0, choiceRow.values.indexOf(choiceRow.current))
             onActivated: function(i) { choiceRow.picked(choiceRow.values[i]) }
@@ -344,21 +349,24 @@ FocusScope {
         property var current
         signal picked(var value)
         Layout.fillWidth: true
-        implicitHeight: Math.max(Style.px(64, Window.window), toggleLabel.implicitHeight + Style.px(16, Window.window))
+        // Narrow panel: the choices go under the label.
+        readonly property bool stacked: width < Style.px(340 + 280, Window.window)
+        readonly property real pad: Style.px(8, Window.window)
+        implicitHeight: stacked ? toggleLabel.implicitHeight + toggleControl.height + 3 * pad
+                                : Math.max(Style.px(64, Window.window), toggleLabel.implicitHeight + 2 * pad)
         RowLabel {
             id: toggleLabel
-            anchors.left: parent.left
-            anchors.right: toggleControl.left
-            anchors.rightMargin: Style.px(16, Window.window)
-            anchors.verticalCenter: parent.verticalCenter
+            x: 0
+            width: toggleRow.stacked ? toggleRow.width : toggleRow.width - toggleControl.width - Style.px(16, Window.window)
+            y: toggleRow.stacked ? toggleRow.pad : (toggleRow.height - height) / 2
             label: toggleRow.label
             hint: toggleRow.hint
         }
         Segmented {
             id: toggleControl
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: Style.px(340, Window.window)
+            x: toggleRow.stacked ? 0 : toggleRow.width - width
+            y: toggleRow.stacked ? toggleLabel.y + toggleLabel.height + toggleRow.pad : (toggleRow.height - height) / 2
+            width: Math.min(Style.px(340, Window.window), toggleRow.width)
             height: Style.px(44, Window.window)
             values: toggleRow.values
             labels: toggleRow.labels
@@ -375,21 +383,24 @@ FocusScope {
         property string hint
         default property alias controls: actionControls.data
         Layout.fillWidth: true
-        implicitHeight: Math.max(Style.px(64, Window.window), actionLabel.implicitHeight + Style.px(16, Window.window),
-                                 actionControls.implicitHeight + Style.px(16, Window.window))
+        // Narrow panel: the buttons go under the label.
+        readonly property bool stacked: width < actionControls.implicitWidth + Style.px(280, Window.window)
+        readonly property real pad: Style.px(8, Window.window)
+        implicitHeight: stacked ? actionLabel.implicitHeight + actionControls.implicitHeight + 3 * pad
+                                : Math.max(Style.px(64, Window.window), actionLabel.implicitHeight + 2 * pad,
+                                           actionControls.implicitHeight + 2 * pad)
         RowLabel {
             id: actionLabel
-            anchors.left: parent.left
-            anchors.right: actionControls.left
-            anchors.rightMargin: Style.px(16, Window.window)
-            anchors.verticalCenter: parent.verticalCenter
+            x: 0
+            width: actionRow.stacked ? actionRow.width : actionRow.width - actionControls.implicitWidth - Style.px(16, Window.window)
+            y: actionRow.stacked ? actionRow.pad : (actionRow.height - height) / 2
             label: actionRow.label
             hint: actionRow.hint
         }
         Row {
             id: actionControls
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+            x: actionRow.stacked ? 0 : actionRow.width - implicitWidth
+            y: actionRow.stacked ? actionLabel.y + actionLabel.height + actionRow.pad : (actionRow.height - implicitHeight) / 2
             spacing: Style.px(12, Window.window)
         }
     }
@@ -529,7 +540,9 @@ FocusScope {
 
             // Left: screen map and stream rows.
             Flickable {
-                Layout.preferredWidth: Style.px(420, Window.window)
+                // Narrower on a small window, so the settings keep their room.
+                Layout.preferredWidth: Math.max(Style.px(260, Window.window),
+                                                Math.min(Style.px(420, Window.window), page.width * 0.34))
                 Layout.fillHeight: true
                 contentHeight: leftColumn.implicitHeight
                 clip: true
@@ -640,6 +653,7 @@ FocusScope {
                                 Badge { slot: streamRow.slot }
                                 ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                     spacing: 0
                                     ConsoleText { Layout.fillWidth: true; text: streamRow.config.app || ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                     ConsoleText {
@@ -649,6 +663,9 @@ FocusScope {
                                         text: page.screenShort(streamRow.slot) + " · " + page.modeText(streamRow.slot)
                                     }
                                     ConsoleText {
+                                        // Elided like the lines above, so the buttons keep their room.
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
                                         role: "caption"
                                         font.weight: Font.DemiBold
                                         color: page.stateColor(streamRow.slot)
@@ -678,11 +695,17 @@ FocusScope {
                         }
                     }
 
-                    RowLayout {
+                    GridLayout {
+                        id: slotButtons
                         Layout.fillWidth: true
-                        spacing: Style.px(8, Window.window)
-                        ConsoleButton { Layout.fillWidth: true; text: qsTr("+ Add stream"); onClicked: { page.addSlot(); page.selectSlot(page.slots.length - 1) } }
+                        // Side by side when both labels fit, else one under the other.
+                        columns: width >= addSlotButton.implicitWidth + removeSlotButton.implicitWidth + columnSpacing ? 2 : 1
+                        columnSpacing: Style.px(8, Window.window)
+                        rowSpacing: Style.px(8, Window.window)
+                        ConsoleButton { id: addSlotButton; Layout.fillWidth: true; text: qsTr("+ Add stream"); onClicked: { page.addSlot(); page.selectSlot(page.slots.length - 1) } }
                         ConsoleButton {
+                            id: removeSlotButton
+                            Layout.fillWidth: true
                             text: qsTr("Remove last")
                             enabled: page.slots.length > 1 && !page.isRunning(page.slots.length - 1)
                             onClicked: page.removeLastSlot()
@@ -779,6 +802,8 @@ FocusScope {
                             }
                         }
                         ConsoleText {
+                            // The stream list shows the state too; a narrow header drops it.
+                            visible: parent.width > Style.px(760, Window.window)
                             role: "secondary"
                             font.weight: Font.DemiBold
                             color: page.stateColor(page.selectedSlot)

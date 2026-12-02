@@ -92,7 +92,11 @@ void AutoUpdateChecker::stopCheck()
 
 void AutoUpdateChecker::start()
 {
-    if (m_Checking || m_CurrentVersionQuad.isEmpty()) {
+    if (m_CurrentVersionQuad.isEmpty()) {
+        setCheckState("unsupported");
+        return;
+    }
+    if (m_Checking) {
         return;
     }
 
@@ -107,11 +111,20 @@ void AutoUpdateChecker::start()
 #endif
 
     m_Checking = true;
+    setCheckState("checking");
     m_Page = 1;
     m_Releases = {};
     m_Candidate = {};
     requestPage();
+#else
+    setCheckState("unsupported");
 #endif
+}
+
+void AutoUpdateChecker::setCheckState(const QString& state)
+{
+    m_CheckState = state;
+    emit checkStateChanged();
 }
 
 bool AutoUpdateChecker::autoInstall() const
@@ -383,7 +396,13 @@ void AutoUpdateChecker::announce(const QJsonObject& update)
 void AutoUpdateChecker::finishSelection()
 {
     m_Candidate = findUpdate(m_Releases, m_CurrentVersionQuad, getPlatform(), QSysInfo::buildCpuArchitecture(), notifyPrereleases());
-    if (m_Candidate.isEmpty()) { stopCheck(); return; }
+    // The newest release with a build for this platform: newer than nothing.
+    const QJsonObject newest = findUpdate(m_Releases, QVector<int>(m_CurrentVersionQuad.size(), 0), getPlatform(),
+                                          QSysInfo::buildCpuArchitecture(), notifyPrereleases());
+    const QString newestTag = newest.value("tag_name").toString();
+    m_LatestVersion = newestTag.startsWith('v') ? newestTag.mid(1) : newestTag;
+    if (m_Candidate.isEmpty()) { stopCheck(); setCheckState("current"); return; }
+    setCheckState("available");
 #ifdef Q_OS_WIN
     if (!installerAsset(m_Candidate, m_InstallerUrl, m_InstallerDigest, m_InstallerName)) {
         m_InstallerUrl.clear();
@@ -417,15 +436,16 @@ void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
     reply->deleteLater();
     if (reply->error() != QNetworkReply::NoError) {
         stopCheck();
+        setCheckState("failed");
         qWarning() << "Update checking failed with error:" << reply->error();
         return;
     }
     QJsonParseError error;
     const auto document = QJsonDocument::fromJson(reply->readAll(), &error);
-    if (!document.isArray()) { stopCheck(); return; }
+    if (!document.isArray()) { stopCheck(); setCheckState("failed"); return; }
     for (const auto& release : document.array()) m_Releases.append(release);
     if (document.array().size() == 100) {
-        if (++m_Page > 10) { stopCheck(); return; }
+        if (++m_Page > 10) { finishSelection(); return; }
         requestPage();
         return;
     }

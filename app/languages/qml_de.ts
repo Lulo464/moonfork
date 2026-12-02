@@ -706,6 +706,36 @@
     <name>SettingsView</name>
     <message>
         <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Checking for updates…</source>
+        <translation>Suche nach Updates …</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Newest version online: %1 – this is up to date</source>
+        <translation>Neueste Version im Web: %1 – du bist auf dem neuesten Stand</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>This is up to date</source>
+        <translation>Du bist auf dem neuesten Stand</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Newest version online: %1</source>
+        <translation>Neueste Version im Web: %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Could not check for updates</source>
+        <translation>Updates konnten nicht geprüft werden</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>This build does not check for updates</source>
+        <translation>Dieser Build sucht nicht nach Updates</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
         <source>Install updates automatically</source>
         <translation>Updates automatisch installieren</translation>
     </message>
