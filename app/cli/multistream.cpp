@@ -281,6 +281,10 @@ QProcess* Launcher::startSlot(int slot)
     // Each stream asks for its own screen's mode unless told otherwise, so
     // the host creates a matching virtual display.
     QScreen* screen = QGuiApplication::screens().value(m_Options.screens.at(slot));
+    if (screen == nullptr) {
+        // Unknown screen: the window opens on the primary one.
+        screen = QGuiApplication::primaryScreen();
+    }
     const QString resolution = m_Options.resolutions.value(slot, "native");
     if (!hasOption(m_Options.streamArgs, {"resolution", "720", "1080", "1440", "4K"})) {
         if (resolution != "native") {
