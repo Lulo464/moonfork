@@ -100,6 +100,42 @@ FocusScope {
     function save() { MultiScreen.saveSlots(hostUuid, slots) }
     function isRunning(slot) { return running[slot] === true }
 
+    // Live figures of the running streams, refreshed every second.
+    property var live: ({})
+    Timer {
+        interval: 1000
+        repeat: true
+        running: page.visible && page.running.some(function(r) { return r === true })
+        triggeredOnStart: true
+        onTriggered: {
+            var next = {}
+            for (var i = 0; i < page.slots.length; i++) {
+                if (page.isRunning(i)) next[i] = MultiScreen.liveStats(i)
+            }
+            page.live = next
+        }
+    }
+    function liveOf(slot) { var l = live[slot]; return l && l.fps !== undefined ? l : null }
+    // "144 FPS · 38 Mbit/s" for the stream list.
+    function liveText(slot) {
+        var l = liveOf(slot)
+        if (!l) return ""
+        return qsTr("%1 FPS · %2 Mbit/s").arg(Math.round(l.fps)).arg(Math.round(l.mbps))
+    }
+    // The header's longer form.
+    function liveDetails(slot) {
+        var l = liveOf(slot)
+        if (!l) return ""
+        return qsTr("%1 of %2 FPS · %3 Mbit/s · network %4 ms · decoding %5 ms · %6% dropped")
+            .arg(Math.round(l.fps)).arg(Math.round(l.targetFps)).arg(l.mbps.toFixed(1))
+            .arg(Math.round(l.rttMs)).arg(l.decodeMs.toFixed(1)).arg(l.droppedPercent.toFixed(1))
+    }
+    // Below 90 % of the frame rate asked for, or more than 2 % dropped.
+    function liveWorse(slot) {
+        var l = liveOf(slot)
+        return !!l && ((l.targetFps > 0 && l.fps < 0.9 * l.targetFps) || l.droppedPercent > 2)
+    }
+
     function setSlotValue(slot, key, value) {
         var copy = slots.slice()
         var config = Object.assign({}, copy[slot])
@@ -660,7 +696,9 @@ FocusScope {
                                         Layout.fillWidth: true
                                         role: "caption"
                                         elide: Text.ElideRight
-                                        text: page.screenShort(streamRow.slot) + " · " + page.modeText(streamRow.slot)
+                                        // Running: the live figures, amber when they fall short.
+                                        color: page.liveWorse(streamRow.slot) ? Style.warning : Style.caption
+                                        text: page.liveText(streamRow.slot) || page.screenShort(streamRow.slot) + " · " + page.modeText(streamRow.slot)
                                     }
                                     ConsoleText {
                                         // Elided like the lines above, so the buttons keep their room.
@@ -798,12 +836,15 @@ FocusScope {
                                 Layout.fillWidth: true
                                 role: "caption"
                                 elide: Text.ElideRight
-                                text: page.screenLabel(page.selectedScreen) + " · " + MultiScreen.deviceName(page.selectedSlot)
+                                color: page.liveWorse(page.selectedSlot) ? Style.warning : Style.caption
+                                text: page.liveDetails(page.selectedSlot) || page.screenLabel(page.selectedScreen) + " · " + MultiScreen.deviceName(page.selectedSlot)
                             }
                         }
                         ConsoleText {
                             // The stream list shows the state too; a narrow header drops it.
-                            visible: parent.width > Style.px(760, Window.window)
+                            // (The page's width, not the row's: a layout child must not
+                            // hide itself by the layout's own size.)
+                            visible: page.width > Style.px(1120, Window.window)
                             role: "secondary"
                             font.weight: Font.DemiBold
                             color: page.stateColor(page.selectedSlot)

@@ -144,6 +144,10 @@ public:
 
     // The name a slot pairs under, as shown in the host's device list.
     Q_INVOKABLE QString deviceName(int slot) const;
+    // A running stream's figures of the last second (fps, receivedFps,
+    // targetFps, mbps, rttMs, decodeMs, droppedPercent); empty when it has
+    // reported none for a few seconds.
+    Q_INVOKABLE QVariantMap liveStats(int slot) const;
 
 signals:
     void pairingSlotChanged();
