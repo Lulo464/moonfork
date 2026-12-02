@@ -21,5 +21,6 @@
     "cert_sha256": ""
   },
 
+  "physical_displays": "off",
   "permissions": ["list", "view", "launch", "controller", "touch", "pen", "mouse", "keyboard"]
 }

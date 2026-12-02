@@ -58,10 +58,16 @@ func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
 		json.NewDecoder(r.Body).Decode(&body)
 		f.mu.Lock()
 		f.updates = append(f.updates, body)
-		if enabled, ok := body["enabled"].(bool); ok {
-			for _, c := range f.clients {
-				if c["uuid"] == body["uuid"] {
-					c["enabled"] = enabled
+		for _, c := range f.clients {
+			if c["uuid"] != body["uuid"] {
+				continue
+			}
+			if enabled, ok := body["enabled"].(bool); ok {
+				c["enabled"] = enabled
+			}
+			for _, key := range []string{"virtual_display_layout", "always_use_virtual_display"} {
+				if value, ok := body[key]; ok {
+					c[key] = value
 				}
 			}
 		}
@@ -271,7 +277,7 @@ func TestPairingFlow(t *testing.T) {
 	update := vp.updates[0]
 	perm := uint32(update["perm"].(float64))
 	want := uint32(1<<24 | 1<<25 | 1<<26 | 1<<8 | 1<<9 | 1<<10 | 1<<11 | 1<<12)
-	if update["uuid"] != "new-uuid" || perm != want || update["enabled"] != true {
+	if update["uuid"] != "new-uuid" || perm != want {
 		t.Fatalf("update: %v (perm %x, want %x)", update, perm, want)
 	}
 	if _, ok := update["connected"]; ok {
@@ -586,14 +592,14 @@ func TestStatusPageSignInAndActions(t *testing.T) {
 			{"uuid": "d2", "name": "desk screen 2", "enabled": true, "connected": true},
 			{"uuid": "p", "name": "Pixel", "enabled": true},
 		},
-		config: map[string]any{"virtual_display_layout": "exclusive"},
+		config: map[string]any{"virtual_display_max_clients": float64(1)},
 	}
 	base, stop := newTestServer(t, vp, []string{"streaming"})
 	defer stop()
 	c := browser(t)
 
 	page := getPage(t, c, base.URL+"/")
-	for _, want := range []string{"Anmelden", "desk screen 2", "weicht ab: exclusive", "remote_monitor_mute_audio"} {
+	for _, want := range []string{"Anmelden", "desk screen 2", "weicht ab: 1", "remote_monitor_mute_audio"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("signed-out page lacks %q", want)
 		}
@@ -631,7 +637,7 @@ func TestStatusPageSignInAndActions(t *testing.T) {
 		t.Fatalf("fix: %d %v", code, vp.patches)
 	}
 	patch := vp.patches[0]
-	if patch["virtual_display_layout"] != "extended" || patch["remote_monitor_mute_audio"] != "true" || patch["virtual_display_max_clients"] != nil {
+	if patch["virtual_display_max_clients"] != "2" || patch["remote_monitor_mute_audio"] != "true" || patch["virtual_display_layout"] != nil {
 		t.Fatalf("patch: %v", patch)
 	}
 	page = getPage(t, c, base.URL+"/")
@@ -822,5 +828,71 @@ func TestCheckinDropsStalePlacements(t *testing.T) {
 	placements := vp.layout["placements"].(map[string]any)
 	if len(placements) != 1 || placements["d2"] == nil {
 		t.Fatalf("layout: %v", placements)
+	}
+}
+
+func TestCheckinTurnsHostMonitorsOff(t *testing.T) {
+	vp := &fakeVibepollo{clients: []map[string]any{
+		{"uuid": "d1", "name": "desk", "enabled": false, "perm": float64(1 << 26), "virtual_display_layout": ""},
+		{"uuid": "d2", "name": "desk screen 2", "enabled": true},
+	}}
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	session := signIn(t, base.URL).Get("token")
+	desk := "00112233445566778899aabbccddeeff"
+	token := deviceTokenFor(t, base.URL, session, desk, "DESK")
+	checkin := func() {
+		code, answer := post(t, base.URL, "/api/checkin", token, map[string]any{
+			"installation_id": desk, "devices": []map[string]string{{"name": "desk"}, {"name": "desk screen 2"}},
+		})
+		if code != 200 || answer["warnings"] != nil {
+			t.Fatalf("check-in: %d %v", code, answer)
+		}
+	}
+	checkin()
+	var changed []map[string]any
+	for _, u := range vp.updates {
+		if _, ok := u["virtual_display_layout"]; ok {
+			changed = append(changed, u)
+		}
+	}
+	if len(changed) != 1 {
+		t.Fatalf("layout updates: %v", vp.updates)
+	}
+	u := changed[0]
+	if u["uuid"] != "d1" || u["virtual_display_layout"] != "exclusive" || u["always_use_virtual_display"] != true ||
+		u["perm"] != float64(1<<26) || u["name"] != "desk" {
+		t.Fatalf("stream 1 update: %v", u)
+	}
+	if _, ok := u["enabled"]; ok {
+		t.Fatalf("update sent a stale enabled: %v", u)
+	}
+	if vp.clients[0]["enabled"] != true {
+		t.Fatal("stream 1 not enabled")
+	}
+	// Nothing to change the second time.
+	before := len(vp.updates)
+	checkin()
+	if len(vp.updates) != before {
+		t.Fatalf("second check-in updated: %v", vp.updates[before:])
+	}
+}
+
+func TestPhysicalDisplayChanges(t *testing.T) {
+	device := map[string]any{"virtual_display_layout": "exclusive", "always_use_virtual_display": true}
+	if c := physicalDisplayChanges(device, "off"); len(c) != 0 {
+		t.Fatalf("off, already set: %v", c)
+	}
+	if c := physicalDisplayChanges(device, "on"); len(c) != 1 || c["virtual_display_layout"] != "extended" {
+		t.Fatalf("on: %v", c)
+	}
+	if c := physicalDisplayChanges(map[string]any{}, "keep"); len(c) != 0 {
+		t.Fatalf("keep: %v", c)
+	}
+	cfg := Config{PhysicalDisplays: "sometimes", PublicURL: "http://10.8.0.2:47900"}
+	cfg.OIDC = OIDCConfig{Issuer: "https://id", ClientID: "x"}
+	cfg.Vibepollo.Token = "t"
+	if err := cfg.validate(); err == nil || !strings.Contains(err.Error(), "physical_displays") {
+		t.Fatalf("bad value accepted: %v", err)
 	}
 }

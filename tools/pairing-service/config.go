@@ -31,8 +31,9 @@ type Config struct {
 	StateFile string `json:"state_file"`
 
 	// Vibepollo settings the status page checks and can fix. Default:
-	// virtual_display_layout = extended, remote_monitor_mute_audio = true,
-	// virtual_display_max_clients >= 2. An empty object checks nothing.
+	// remote_monitor_mute_audio = true, virtual_display_max_clients >= 2 (and
+	// virtual_display_layout = extended with physical_displays "keep"). An
+	// empty object checks nothing.
 	HostSettings map[string]string `json:"host_settings"`
 
 	// The GitHub repository whose releases update the service. Default:
@@ -43,6 +44,13 @@ type Config struct {
 	// controller, touch, pen, mouse, keyboard, clipboard_set, clipboard_read,
 	// file_upload, file_download, server_cmd.
 	Permissions []string `json:"permissions"`
+
+	// What the host's own monitors do while the active device streams:
+	// "off" (default) turns them off, "on" keeps them on, "keep" leaves the
+	// device settings in Vibepollo alone. The service sets this on stream 1's
+	// device at check-in (Vibepollo: virtual display layout of the device);
+	// Remote Monitor streams extend stream 1's virtual display.
+	PhysicalDisplays string `json:"physical_displays"`
 }
 
 type OIDCConfig struct {
@@ -130,6 +138,13 @@ func (c *Config) validate() error {
 	c.Vibepollo.URL = strings.TrimRight(c.Vibepollo.URL, "/")
 	if c.Vibepollo.Token == "" && (c.Vibepollo.Username == "" || c.Vibepollo.Password == "") {
 		return errors.New("vibepollo.token, or vibepollo.username and vibepollo.password, are required")
+	}
+	switch c.PhysicalDisplays {
+	case "":
+		c.PhysicalDisplays = "off"
+	case "off", "on", "keep":
+	default:
+		return errors.New(`physical_displays must be "off", "on" or "keep"`)
 	}
 	if len(c.Permissions) == 0 {
 		c.Permissions = []string{"list", "view", "launch", "controller", "touch", "pen", "mouse", "keyboard"}

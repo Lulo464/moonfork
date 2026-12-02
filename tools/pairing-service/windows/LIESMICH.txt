@@ -42,4 +42,10 @@ beenden, abweichende Vibepollo-Einstellungen korrigieren und Updates des
 Dienstes installieren. Das Update holt die neue Version aus dem Release,
 prueft die Pruefsumme und startet den Dienst neu; die Konfiguration bleibt.
 
+Monitore dieses PCs: Mit "physical_displays": "off" (Standard) gehen die
+Monitore dieses PCs waehrend des Streams aus und danach wieder an. Der Dienst
+stellt dafuer beim Oeffnen des Panels das Geraet von Stream 1 in Vibepollo
+um. "on" laesst sie an, "keep" aendert an den Geraeten nichts.
+Wichtig: Stream 1 zuerst starten ("Alle starten" macht das).
+
 Entfernen: Doppelklick auf "Deinstallieren.cmd".

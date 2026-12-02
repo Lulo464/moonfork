@@ -171,6 +171,19 @@ func (s *server) handleCheckin(w http.ResponseWriter, r *http.Request, sess *ses
 		}
 	}
 
+	// Stream 1 (device 0) is the normal stream; its virtual display layout
+	// decides whether the host's monitors stay on. Remote Monitor streams
+	// extend it.
+	if len(uuids) > 0 && uuids[0] != "" && s.cfg.PhysicalDisplays != "keep" {
+		if c := byUUID[uuids[0]]; c != nil {
+			if changes := physicalDisplayChanges(c, s.cfg.PhysicalDisplays); len(changes) > 0 {
+				if err := s.vibepollo.UpdateClient(c, changes); err != nil {
+					problems = append(problems, err.Error())
+				}
+			}
+		}
+	}
+
 	// The arrangement: this installation's placements, nothing of the others.
 	placed := map[string]map[string]any{}
 	for _, p := range body.Placements {
@@ -227,4 +240,26 @@ func (s *server) handleCheckin(w http.ResponseWriter, r *http.Request, sess *ses
 		answer["warnings"] = problems
 	}
 	writeJSON(w, http.StatusOK, answer)
+}
+
+// physicalDisplayChanges is what stream 1's device needs so the host's own
+// monitors are off ("off": only virtual displays, the stream on one of its
+// own) or stay on ("on": the virtual display extends the desktop).
+func physicalDisplayChanges(device map[string]any, mode string) map[string]any {
+	changes := map[string]any{}
+	layout, _ := device["virtual_display_layout"].(string)
+	switch mode {
+	case "off":
+		if layout != "exclusive" {
+			changes["virtual_display_layout"] = "exclusive"
+		}
+		if always, _ := device["always_use_virtual_display"].(bool); !always {
+			changes["always_use_virtual_display"] = true
+		}
+	case "on":
+		if layout != "extended" {
+			changes["virtual_display_layout"] = "extended"
+		}
+	}
+	return changes
 }
