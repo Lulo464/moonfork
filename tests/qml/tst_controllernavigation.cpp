@@ -69,6 +69,10 @@ public:
     }
 };
 
+// Moonfork opens the multi-screen panel for a PC; the game library these
+// cases drive is gone (see app/gui/PcView.qml).
+static const char* const kNoGameLibrary = "Moonfork has no game library";
+
 class ControllerNavigationTest : public QObject {
     Q_OBJECT
     QTemporaryDir config;
@@ -254,6 +258,7 @@ private slots:
     }
 
     void launchPresentation() {
+        QSKIP(kNoGameLibrary);
         QFETCH(QSize, size);
         QFETCH(int, displayMode);
         QFETCH(bool, controllerFullscreen);
@@ -530,6 +535,7 @@ private slots:
     }
 
     void quitGameNavigation() {
+        QSKIP(kNoGameLibrary);
         QFETCH(bool, fullscreen);
         QFETCH(bool, mouse);
         QScopedValueRollback<bool> motion(prefs->uiReducedMotion, !fullscreen);
@@ -1007,6 +1013,7 @@ private slots:
         QSettings().remove(key);
     }
     void hostDiscoveryPreservesSettingsFocusAndStatusTracksSelection() {
+        QSKIP(kNoGameLibrary);
         prefs->uiLastHostUuid = "host-two";
         QQmlApplicationEngine engine;
         engine.addImportPath(QStringLiteral(CONSOLE_MOCKS_PATH));
@@ -1040,6 +1047,7 @@ private slots:
         prefs->uiLastHostUuid.clear();
     }
     void recentGameActionsFollowIdentityAfterCatalogueRowsMove() {
+        QSKIP(kNoGameLibrary);
         QSettings().remove("ui/selectedApps/host-one");
         QSettings().remove("ui/recentApps/host-one");
         prefs->recordUiPlay("host-one", 4);
@@ -1098,7 +1106,7 @@ private slots:
         const auto press = [&](Uint8 code) { button(SDL_CONTROLLERBUTTONDOWN, code); button(SDL_CONTROLLERBUTTONUP, code); };
         auto focusedText = [&]() { return root->activeFocusItem() ? root->activeFocusItem()->property("text").toString() : QString(); };
         press(SDL_CONTROLLER_BUTTON_X);
-        QTRY_COMPARE(focusedText(), QString("View All Apps"));
+        QTRY_COMPARE(focusedText(), QString("Stream on Multiple Screens"));
         press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
         QTRY_COMPARE(focusedText(), QString("Test Network"));
         press(SDL_CONTROLLER_BUTTON_B);
@@ -1151,6 +1159,7 @@ private slots:
         QVERIFY(prefs->appVideoOverrides("profile-host", 4).isEmpty());
     }
     void desktopGameProfileBitrateUsesInlineSlider() {
+        QSKIP(kNoGameLibrary);
         QScopedValueRollback<QString> lastHost(prefs->uiLastHostUuid, {});
         QScopedValueRollback<StreamingPreferences::VideoCodecConfig> codec(
             prefs->videoCodecConfig, StreamingPreferences::VCC_AUTO);
@@ -1244,6 +1253,7 @@ private slots:
         QTest::newRow("4k") << QSize(3840, 2160);
     }
     void gameStreamProfileOpenSaveAndCancel() {
+        QSKIP(kNoGameLibrary);
         QFETCH(QSize, size);
         const auto lastHost = prefs->uiLastHostUuid;
         prefs->uiLastHostUuid.clear();
@@ -1546,6 +1556,7 @@ private slots:
         QCOMPARE(catalogue.get(0).value("appid").toInt(), 4);
     }
     void layeredShelvesNavigateAndKeepTheirSelectedGame() {
+        QSKIP(kNoGameLibrary);
         QSettings().remove("ui/recentApps/host-one");
         QSettings().remove("ui/selectedApps/host-one");
         prefs->recordUiPlay("host-one", 1);
@@ -2394,6 +2405,7 @@ ApplicationWindow {
         if (!returnedToMenu) QTest::qFail("Controller Left did not return to the Settings category menu", __FILE__, __LINE__);
     }
     void shellHostLibrarySettingsAndSmallWindow() {
+        QSKIP(kNoGameLibrary);
         QQmlApplicationEngine engine;
         engine.addImportPath(QStringLiteral(CONSOLE_MOCKS_PATH));
         const auto directory=QUrl::fromLocalFile(QStringLiteral(CONSOLE_GUI_PATH)+"/");
@@ -2481,6 +2493,7 @@ ApplicationWindow {
         QVERIFY(QMetaObject::invokeMethod(error,"reject"));
     }
     void settingsBackReturnsToRememberedLibraryFromPcs() {
+        QSKIP(kNoGameLibrary);
         prefs->uiLastHostUuid.clear();
         QQmlApplicationEngine engine;
         engine.addImportPath(QStringLiteral(CONSOLE_MOCKS_PATH));
@@ -2992,6 +3005,7 @@ ApplicationWindow {
         navigation->notifyWindowFocus(false);
     }
     void emptyLibraryHasActionsAndRecoversAfterLoading() {
+        QSKIP(kNoGameLibrary);
         prefs->uiLastHostUuid.clear();
         QQmlApplicationEngine engine;
         engine.addImportPath(QStringLiteral(CONSOLE_MOCKS_PATH));

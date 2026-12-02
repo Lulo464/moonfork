@@ -57,6 +57,8 @@ public:
     }
     Q_INVOKABLE void initialize(QObject*) {}
     Q_INVOKABLE QString uuidAt(int row) const { return get(row).value("uuid").toString(); }
+    Q_INVOKABLE QString addressAt(int) const { return "192.0.2.10"; }
+    Q_INVOKABLE QStringList appNamesAt(int) const { return {"Desktop"}; }
     Q_INVOKABLE int indexOfUuid(const QString& uuid) const { return uuid=="host-one" ? 0 : uuid=="host-two" ? 1 : -1; }
     QStringList hostsMissingCalibrationProtocol;
     QVariantList calibrationHosts = {QVariantMap{{"name","Gaming PC"},{"uuid","host-one"}},
