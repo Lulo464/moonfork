@@ -1,7 +1,8 @@
 ---
 # The one place builds happen: started by hand (Actions -> Release -> Run
 # workflow), it builds what is ticked - Windows (installer and portable
-# ZIP), Linux (AppImage), the pairing service - and publishes everything
+# ZIP), Linux (AppImage), the pairing service, the diagnosis tool - and
+# publishes everything
 # that was built as a GitHub release of this repository, tagged v<version>.
 # Running it again with the same version adds or replaces that release's
 # files.
@@ -33,6 +34,10 @@ on:
         description: Build the pairing service package
         type: boolean
         default: true
+      diagnose:
+        description: Build the diagnosis tool (MoonforkDiagnose ZIP)
+        type: boolean
+        default: true
 
 concurrency:
   group: windows-release-${{ inputs.version }}
@@ -53,8 +58,8 @@ jobs:
             echo "::error::Version must look like 6.3.0 (got '$VERSION')"
             exit 1
           fi
-          if [ "${{ inputs.windows }}" != "true" ] && [ "${{ inputs.linux }}" != "true" ] && [ "${{ inputs.pairing_service }}" != "true" ]; then
-            echo "::error::Tick at least one of Windows, Linux or the pairing service"
+          if [ "${{ inputs.windows }}" != "true" ] && [ "${{ inputs.linux }}" != "true" ] && [ "${{ inputs.pairing_service }}" != "true" ] && [ "${{ inputs.diagnose }}" != "true" ]; then
+            echo "::error::Tick at least one of Windows, Linux, the pairing service or the diagnosis tool"
             exit 1
           fi
 
@@ -100,8 +105,43 @@ jobs:
           path: tools/pairing-service/MoonlightPairingService-${{ inputs.version }}.zip
           if-no-files-found: error
 
+  diagnose:
+    needs: version
+    if: inputs.diagnose
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/diagnose
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the script
+        shell: bash
+        run: |
+          set -euo pipefail
+          # cmd.exe and Windows PowerShell 5.1: ASCII and CRLF.
+          if grep -nP '[^\x00-\x7F]' Diagnose.cmd LIESMICH.txt; then echo "must be ASCII" >&2; exit 1; fi
+          for f in Diagnose.cmd LIESMICH.txt; do
+            if grep -qv $'\r$' "$f"; then echo "$f needs CRLF line endings" >&2; exit 1; fi
+          done
+          # The PowerShell part after the #POWERSHELL# marker must parse.
+          awk 'found { print } /^#POWERSHELL#/ { found = 1 }' Diagnose.cmd > /tmp/diagnose.ps1
+          pwsh -NoProfile -Command '
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile("/tmp/diagnose.ps1", [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }'
+
+      - name: Package
+        run: ./package.sh "${{ inputs.version }}" "MoonforkDiagnose-${{ inputs.version }}.zip"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Moonfork-Diagnose-${{ inputs.version }}
+          path: tools/diagnose/MoonforkDiagnose-${{ inputs.version }}.zip
+          if-no-files-found: error
+
   release:
-    needs: [build, appimage, pairing-service]
+    needs: [build, appimage, pairing-service, diagnose]
     # Publish what was built: skipped parts are fine, failed ones are not.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
@@ -132,6 +172,13 @@ jobs:
         uses: actions/download-artifact@v6
         with:
           name: Moonlight-PairingService-${{ inputs.version }}
+          path: release-assets
+
+      - name: Download diagnosis tool
+        if: inputs.diagnose
+        uses: actions/download-artifact@v6
+        with:
+          name: Moonfork-Diagnose-${{ inputs.version }}
           path: release-assets
 
       - name: Publish GitHub release
