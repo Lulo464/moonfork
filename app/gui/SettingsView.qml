@@ -2991,7 +2991,7 @@ FocusScope {
         readonly property int settingsCategory: 7
         visible: settingsShell.indexing || settingsShell.category === settingsCategory
         width: settingsPage.width; spacing: Style.px(16, settingsShell.Window.window)
-        ConsoleText { role: "heading"; text: qsTr("About Moonlight") }
+        ConsoleText { role: "heading"; text: qsTr("About Moonfork") }
         ConsoleText { role: "secondary"; text: qsTr("Version %1").arg(SystemProperties.versionString) }
         ConsoleText {
             width: parent.width
@@ -3008,8 +3008,9 @@ FocusScope {
             checked: AutoUpdateChecker.askToUpdate
             onClicked: AutoUpdateChecker.askToUpdate = checked
         }
-        ConsoleListRow { text: qsTr("Setup guide"); onClicked: Qt.openUrlExternally("https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"); visible: SystemProperties.hasBrowser }
-        ConsoleListRow { text: qsTr("Community"); onClicked: Qt.openUrlExternally("https://moonlight-stream.org/discord"); visible: SystemProperties.hasBrowser }
+        ConsoleListRow { text: qsTr("Guide"); onClicked: Qt.openUrlExternally("https://github.com/Lulo464/moonfork#readme"); visible: SystemProperties.hasBrowser }
+        ConsoleListRow { text: qsTr("Report a problem"); onClicked: Qt.openUrlExternally("https://github.com/Lulo464/moonfork/issues"); visible: SystemProperties.hasBrowser }
+        ConsoleListRow { text: qsTr("All versions"); onClicked: Qt.openUrlExternally("https://github.com/Lulo464/moonfork/releases"); visible: SystemProperties.hasBrowser }
         ConsoleListRow {
             text: typeof updateButton !== "undefined" && updateButton.available
                   ? (AutoUpdateChecker.canInstall ? qsTr("Install update %1").arg(updateButton.updateVersion) : qsTr("Download update %1").arg(updateButton.updateVersion))
@@ -3028,7 +3029,7 @@ FocusScope {
             visible: typeof updateButton !== "undefined" && updateButton.available
             onClicked: { AutoUpdateChecker.dismissUpdate(updateButton.updateVersion); updateButton.available = false }
         }
-        ConsoleListRow { text: qsTr("Quit Moonlight"); onClicked: { if (typeof window !== "undefined" && typeof window.requestQuit === "function") window.requestQuit() } }
+        ConsoleListRow { text: qsTr("Quit Moonfork"); onClicked: { if (typeof window !== "undefined" && typeof window.requestQuit === "function") window.requestQuit() } }
     }
     }
 }
