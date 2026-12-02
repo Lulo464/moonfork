@@ -15,6 +15,21 @@
 
 void SdlInputHandler::performSpecialKeyCombo(KeyCombo combo)
 {
+    if (combo >= KeyComboPanelStopAll && combo <= KeyComboPanelScreen9) {
+        Session* session = Session::get();
+        if (session == nullptr) {
+            return;
+        }
+        switch (combo) {
+        case KeyComboPanelStopAll: session->requestPanelAction("stopAll"); break;
+        case KeyComboPanelSoundHere: session->requestPanelAction("sound"); break;
+        case KeyComboPanelReconnect: session->requestPanelAction("reconnect"); break;
+        case KeyComboPanelShow: session->requestPanelAction("panel"); break;
+        default: session->requestPanelAction("screen", combo - KeyComboPanelScreen1 + 1); break;
+        }
+        return;
+    }
+
     switch (combo) {
     case KeyComboQuit:
         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,

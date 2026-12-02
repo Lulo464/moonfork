@@ -285,7 +285,34 @@ FocusScope {
         function onPairingFinished(slot) { if (slot === 0) page.mainPin = ""; page.refresh() }
         function onAutoPairFinished(error) { page.refresh() }
         function onStreamFailed(slot, message) { page.errorText = qsTr("Stream %1: %2").arg(slot + 1).arg(message) }
+        // Shortcuts in a stream window.
+        function onSoundRequested(slot) {
+            // Sound on this stream only.
+            for (var i = 0; i < page.slots.length; i++) {
+                page.setSlotValue(i, "muted", i !== slot)
+                MultiScreen.setMuted(i, i !== slot)
+            }
+        }
+        function onRestartRequested(slot) {
+            page.restarting = page.restarting.concat([slot])
+            MultiScreen.stopStream(slot)
+        }
+        function onStreamFinished(slot, exitCode) {
+            var i = page.restarting.indexOf(slot)
+            if (i < 0) return
+            page.restarting = page.restarting.filter(function(s) { return s !== slot })
+            MultiScreen.startStream(page.hostAddress, slot, page.slots[slot])
+        }
+        function onPanelRequested() {
+            var w = page.Window.window
+            if (!w) return
+            if (w.visibility === Window.Minimized) w.showNormal()
+            w.raise()
+            w.requestActivate()
+        }
     }
+    // Streams to start again once they ended (Ctrl+Alt+Shift+R).
+    property var restarting: []
 
 
     // ---- Small building blocks -------------------------------------------
@@ -806,6 +833,23 @@ FocusScope {
                             role: "caption"
                             wrapMode: Text.Wrap
                             text: qsTr("Tip: start the streams one after another – stream 1 first, the next once it shows a picture.")
+                        }
+                    }
+
+                    // Shortcuts in a stream window (Session::requestPanelAction).
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: keysText.implicitHeight + 2 * Style.px(14, Window.window)
+                        radius: Style.px(12, Window.window)
+                        color: Style.surface
+                        ConsoleText {
+                            id: keysText
+                            anchors.fill: parent
+                            anchors.margins: Style.px(14, Window.window)
+                            role: "caption"
+                            wrapMode: Text.Wrap
+                            textFormat: Text.StyledText
+                            text: qsTr("<b>In a stream</b>, Ctrl+Alt+Shift with:<br>A – end all streams<br>T – sound on this screen<br>R – reconnect this stream<br>P – show this panel<br>1–9 – mouse to screen 1–9<br>Q – end this stream · Z – release the mouse")
                         }
                     }
                 }

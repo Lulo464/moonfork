@@ -134,6 +134,10 @@ public:
     // Called from the decoder thread after a successful decode.
     void notifyFrameDecoded() { m_FirstFrameDecoded.store(true, std::memory_order_relaxed); }
 
+    // Asks the multi-screen panel for an action (a shortcut in this
+    // stream's window): stopAll, sound, reconnect, panel, screen (value 1-9).
+    void requestPanelAction(const char* action, int value = 0);
+
     // The last second's stream figures, for the multi-screen panel.
     struct LiveStats {
         double renderedFps = 0;
@@ -355,6 +359,8 @@ private:
     bool m_RemoteMuted = false;
     qint64 m_ControlFileStamp = -1;
     Uint32 m_LastControlPoll = 0;
+    // The panel's last "focus" request for this stream already acted on.
+    qint64 m_LastFocusRequest = -1;
     void pollControlFile(bool force);
     // Set by the decoder thread once a frame decoded; the window loop then
     // reports "streaming" next to the control file (stream-status.ini), so

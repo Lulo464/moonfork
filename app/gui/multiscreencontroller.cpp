@@ -24,6 +24,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
+#include <QCursor>
 #include <QUrlQuery>
 
 #include <limits>
@@ -513,6 +514,14 @@ bool MultiScreenController::startStream(const QString& hostAddress, int slot, co
     }
     auto process = new QProcess(this);
     m_Streams[slot] = process;
+    m_StreamScreens[slot] = config.value("screen", -1).toInt();
+    m_StreamStarted[slot] = QDateTime::currentMSecsSinceEpoch();
+    if (m_RequestTimer == nullptr) {
+        m_RequestTimer = new QTimer(this);
+        m_RequestTimer->setInterval(400);
+        connect(m_RequestTimer, &QTimer::timeout, this, &MultiScreenController::pollRequests);
+    }
+    m_RequestTimer->start();
     connect(process, &QProcess::finished, this, [this, process, slot](int exitCode, QProcess::ExitStatus status) {
         if (m_Streams.value(slot) == process) {
             m_Streams[slot] = nullptr;
@@ -647,6 +656,60 @@ void MultiScreenController::finishStartAll(const QString& status)
     m_StartAll.queue.clear();
     m_StartAll.status = status;
     emit startAllChanged();
+}
+
+// A stream window's shortcut wrote a request into its stream-status.ini.
+void MultiScreenController::pollRequests()
+{
+    bool anyRunning = false;
+    for (int slot = 0; slot < m_Streams.size(); slot++) {
+        if (m_Streams.at(slot) == nullptr || !QFile::exists(statusFile(slot))) {
+            anyRunning = anyRunning || m_Streams.at(slot) != nullptr;
+            continue;
+        }
+        anyRunning = true;
+        QSettings status(statusFile(slot), QSettings::IniFormat);
+        status.beginGroup("request");
+        const qint64 id = status.value("id", 0).toLongLong();
+        // Only new requests from this run of the stream.
+        if (id <= m_LastRequest.value(slot, 0) || id < m_StreamStarted.value(slot, 0)) {
+            continue;
+        }
+        m_LastRequest[slot] = id;
+        const QString action = status.value("action").toString();
+        const int value = status.value("value").toInt();
+        qInfo() << "Stream" << slot + 1 << "asks the panel:" << action << value;
+        if (action == "stopAll") {
+            stopAll();
+        }
+        else if (action == "sound") {
+            emit soundRequested(slot);
+        }
+        else if (action == "reconnect") {
+            emit restartRequested(slot);
+        }
+        else if (action == "panel") {
+            emit panelRequested();
+        }
+        else if (action == "screen") {
+            const int target = value - 1;
+            if (m_Streams.value(target) == nullptr) {
+                continue;
+            }
+            // The mouse to the middle of that stream's screen, and the
+            // stream asked to come to the front.
+            if (QScreen* screen = QGuiApplication::screens().value(m_StreamScreens.value(target, -1))) {
+                QCursor::setPos(screen, screen->geometry().center());
+            }
+            QDir().mkpath(controlDir(target));
+            QSettings control(controlFile(target), QSettings::IniFormat);
+            control.setValue("focus", QDateTime::currentMSecsSinceEpoch());
+            control.sync();
+        }
+    }
+    if (!anyRunning && m_RequestTimer != nullptr) {
+        m_RequestTimer->stop();
+    }
 }
 
 void MultiScreenController::stopStream(int slot)

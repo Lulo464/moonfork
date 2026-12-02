@@ -2542,6 +2542,11 @@
     <name>MultiScreenView</name>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>&lt;b&gt;In a stream&lt;/b&gt;, Ctrl+Alt+Shift with:&lt;br&gt;A – end all streams&lt;br&gt;T – sound on this screen&lt;br&gt;R – reconnect this stream&lt;br&gt;P – show this panel&lt;br&gt;1–9 – mouse to screen 1–9&lt;br&gt;Q – end this stream · Z – release the mouse</source>
+        <translation>&lt;b&gt;Im Stream&lt;/b&gt; Strg+Alt+Shift mit:&lt;br&gt;A – alle Streams beenden&lt;br&gt;T – Ton auf diesen Bildschirm&lt;br&gt;R – diesen Stream neu verbinden&lt;br&gt;P – dieses Panel zeigen&lt;br&gt;1–9 – Maus auf Bildschirm 1–9&lt;br&gt;Q – diesen Stream beenden · Z – Maus freigeben</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>%1 FPS · %2 Mbit/s</source>
         <translation>%1 FPS · %2 Mbit/s</translation>
     </message>
