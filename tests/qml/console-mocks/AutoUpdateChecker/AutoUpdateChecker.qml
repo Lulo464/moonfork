@@ -4,4 +4,9 @@ QtObject {
     signal updateAvailable(string version, string url)
     function start() {}
     function dismissUpdate(version) {}
- property bool notifyPrereleases: false }
+    function installUpdate() {}
+    property bool notifyPrereleases: false
+    property bool canInstall: false
+    property string installState: ""
+    property string installError: ""
+}
