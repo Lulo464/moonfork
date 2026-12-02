@@ -438,6 +438,12 @@ bool MultiScreenController::startStream(const QString& hostAddress, int slot, co
     if (screen != nullptr) {
         args << "--screen" << QString::number(screenIndex);
     }
+    else {
+        // The saved screen is gone (another monitor setup): the window opens
+        // on the primary screen, so ask for its mode. Without this the stream
+        // falls back to the slot's saved settings, 60 FPS by default.
+        screen = QGuiApplication::primaryScreen();
+    }
 
     const QString resolution = config.value("resolution", "native").toString();
     if (resolution == "native" && screen != nullptr) {
