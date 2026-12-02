@@ -7,19 +7,23 @@
 
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
-  <Bundle Name="Moonlight Game Streaming Client"
+  <Bundle Name="Moonfork"
           Version="!(bind.PackageVersion.Moonlight_x64)"
-          Manufacturer="Moonlight Game Streaming Project"
-          UpgradeCode="466fa35d-4be4-40ef-9ce5-afadc3b63bc5"
-          HelpUrl="https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"
-          UpdateUrl="https://github.com/moonlight-stream/moonlight-qt/releases"
+          Manufacturer="Moonfork"
+          UpgradeCode="6d0b02e1-800a-4caf-a2a9-92d334400df5"
+          HelpUrl="https://github.com/Lulo464/moonfork"
+          UpdateUrl="https://github.com/Lulo464/moonfork/releases"
           DisableModify="yes"
           IconSourceFile="..\..\app\moonlight.ico">
 
     <bal:Condition Message="This version of Moonlight requires Windows 10 or later." Condition="VersionNT &gt;= v10.0" />
     <bal:Condition Message="This version of Moonlight requires a 64-bit version of Windows." Condition="NativeMachine &lt;&gt; 332" />
 
-    <Variable Name="InstallFolder" Type="formatted" Value="[ProgramFiles6432Folder]Moonlight Game Streaming" />
+    <!-- Up to 6.3.2 Moonfork's setup shared the original Moonlight setup's
+         identity; take such setups' place in Apps & features. -->
+    <RelatedBundle Code="466fa35d-4be4-40ef-9ce5-afadc3b63bc5" Action="upgrade" />
+
+    <Variable Name="InstallFolder" Type="formatted" Value="[ProgramFiles6432Folder]Moonfork" />
 
     <!-- Define "Add desktop shortcut" -checkbox's state by defining a variable
          which has same name as the checkbox has. Value 1 means that checkbox

@@ -97,7 +97,7 @@ Write-Host '-- Moonfork'
 $client = ''
 $exes = @()
 $exes += Get-Process -Name Moonlight -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }
-foreach ($candidate in @("$env:ProgramFiles\Moonlight Game Streaming\Moonlight.exe", "${env:ProgramFiles(x86)}\Moonlight Game Streaming\Moonlight.exe")) {
+foreach ($candidate in @("$env:ProgramFiles\Moonfork\Moonlight.exe", "$env:ProgramFiles\Moonlight Game Streaming\Moonlight.exe", "${env:ProgramFiles(x86)}\Moonlight Game Streaming\Moonlight.exe")) {
     if (Test-Path $candidate) { $exes += $candidate }
 }
 $exes = $exes | Where-Object { $_ } | Sort-Object -Unique
