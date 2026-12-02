@@ -1,18 +1,28 @@
-﻿<?define ShortName = "Moonlight" ?>
-<?define FullName = "Moonlight Game Streaming Client" ?>
+﻿<?define ShortName = "Moonfork" ?>
+<?define FullName = "Moonfork" ?>
 
 <?define ShortcutName = "$(var.ShortName)" ?>
 <?define ShortcutDesc = "Stream games and other applications from another PC" ?>
-<?define InstallFolder = "Moonlight Game Streaming" ?>
+<?define InstallFolder = "Moonfork" ?>
 
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
   <Package Name="$(var.FullName)"
            Language="1033"
            Version="!(bind.fileVersion.MoonlightExe)"
-           Manufacturer="Moonlight Game Streaming Project"
-           UpgradeCode="5c09f94e-f809-4c6a-9b7b-597c99f041fe">
+           Manufacturer="Moonfork"
+           UpgradeCode="da430eb4-00d8-4733-a2e1-d61183d8b330">
+    <!-- Moonfork's own identity: an installer of the original Moonlight
+         (which uses 5c09f94e-...) no longer finds and replaces Moonfork. -->
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
+    <!-- Moonfork up to 6.3.2 shared the original's identity and folder
+         ("Moonlight Game Streaming"). Remove such installs, Moonfork's or the
+         original's, so they do not stay next to this one; settings and
+         pairings are kept (they live in the registry, and the removal runs
+         as an upgrade). -->
+    <Upgrade Code="5c09f94e-f809-4c6a-9b7b-597c99f041fe">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="LEGACYMOONLIGHTFOUND" IgnoreRemoveFailures="yes" />
+    </Upgrade>
     <MediaTemplate CompressionLevel="high" EmbedCab="yes" />
 
     <Property Id="APPDATAFOLDER" Value="%LOCALAPPDATA%\Moonlight Game Streaming Project" />
@@ -25,10 +35,32 @@
                   Execute="deferred"
                   Return="ignore"
                   Impersonate="yes" />
+    <!-- After moving from the old folder, leave a junction there to the new
+         one: the updater of 6.3.3 and older starts Moonlight from the old
+         path after installing, and pinned shortcuts keep working. Removed
+         again on uninstall (rmdir removes only the link). -->
+    <CustomAction Id="LinkLegacyFolder"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="cmd.exe /c if not exist &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot; mklink /J &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot; &quot;[INSTALLFOLDER].&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+    <CustomAction Id="UnlinkLegacyFolder"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="cmd.exe /c fsutil reparsepoint query &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot; &gt;nul 2&gt;&amp;1 &amp;&amp; rmdir &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="DeleteRegistryKey"
               Before="InstallFinalize"
               Condition="Installed AND REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="LinkLegacyFolder"
+              After="InstallFiles"
+              Condition="LEGACYMOONLIGHTFOUND AND NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="UnlinkLegacyFolder"
+              Before="RemoveFiles"
+              Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
 
     <Component Id="MoonlightShortcuts" Directory="INSTALLFOLDER">

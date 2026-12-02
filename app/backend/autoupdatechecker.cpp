@@ -145,13 +145,16 @@ void AutoUpdateChecker::setAskToUpdate(bool enabled)
 QString AutoUpdateChecker::installKind()
 {
 #ifdef Q_OS_WIN
-    // The installer always puts Moonlight in "<Program Files>\Moonlight Game Streaming".
+    // The installer puts Moonfork in "<Program Files>\Moonfork" (up to 6.3.2
+    // in "<Program Files>\Moonlight Game Streaming").
     const QString dir = QDir::cleanPath(QCoreApplication::applicationDirPath());
     for (const char* variable : {"ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"}) {
         const QString programFiles = qEnvironmentVariable(variable);
-        if (!programFiles.isEmpty() &&
-                dir.compare(QDir::cleanPath(QDir(programFiles).filePath("Moonlight Game Streaming")), Qt::CaseInsensitive) == 0) {
-            return QStringLiteral("setup");
+        if (programFiles.isEmpty()) continue;
+        for (const char* folder : {"Moonfork", "Moonlight Game Streaming"}) {
+            if (dir.compare(QDir::cleanPath(QDir(programFiles).filePath(folder)), Qt::CaseInsensitive) == 0) {
+                return QStringLiteral("setup");
+            }
         }
     }
     return QStringLiteral("portable");
