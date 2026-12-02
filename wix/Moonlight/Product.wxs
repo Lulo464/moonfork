@@ -35,10 +35,32 @@
                   Execute="deferred"
                   Return="ignore"
                   Impersonate="yes" />
+    <!-- After moving from the old folder, leave a junction there to the new
+         one: the updater of 6.3.3 and older starts Moonlight from the old
+         path after installing, and pinned shortcuts keep working. Removed
+         again on uninstall (rmdir removes only the link). -->
+    <CustomAction Id="LinkLegacyFolder"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="cmd.exe /c if not exist &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot; mklink /J &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot; &quot;[INSTALLFOLDER].&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+    <CustomAction Id="UnlinkLegacyFolder"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="cmd.exe /c fsutil reparsepoint query &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot; &gt;nul 2&gt;&amp;1 &amp;&amp; rmdir &quot;[ProgramFiles64Folder]Moonlight Game Streaming&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="DeleteRegistryKey"
               Before="InstallFinalize"
               Condition="Installed AND REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="LinkLegacyFolder"
+              After="InstallFiles"
+              Condition="LEGACYMOONLIGHTFOUND AND NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="UnlinkLegacyFolder"
+              Before="RemoveFiles"
+              Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
 
     <Component Id="MoonlightShortcuts" Directory="INSTALLFOLDER">
