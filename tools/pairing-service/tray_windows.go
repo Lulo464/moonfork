@@ -457,14 +457,22 @@ func makeTrayIcon(state string) uintptr {
 	moonShape := func(x, y float64) bool {
 		return inCircle(14, 15, 12.5)(x, y) && !inCircle(20, 10, 10)(x, y)
 	}
+	// A dark rim keeps the moon visible on a light taskbar.
+	moonRim := func(x, y float64) bool {
+		return inCircle(14, 15, 13.8)(x, y) && !inCircle(20, 10, 8.7)(x, y)
+	}
 	dotOuter := inCircle(24, 24, 7.5)
 	dotInner := inCircle(24, 24, 6)
 
 	for y := 0; y < size; y++ {
 		for x := 0; x < size; x++ {
 			var r, g, b, a float64
+			if c := coverage(x, y, moonRim); c > 0 {
+				r, g, b, a = 0x2a, 0x33, 0x44, c
+			}
 			if c := coverage(x, y, moonShape); c > 0 {
-				r, g, b, a = float64(moon[0]), float64(moon[1]), float64(moon[2]), c
+				r, g, b = r*(1-c)+float64(moon[0])*c, g*(1-c)+float64(moon[1])*c, b*(1-c)+float64(moon[2])*c
+				a = a*(1-c) + c
 			}
 			// A dark ring separates the dot from the moon.
 			if c := coverage(x, y, dotOuter); c > 0 {
