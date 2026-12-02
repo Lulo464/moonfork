@@ -14,6 +14,9 @@ class AutoUpdateChecker : public QObject
     // "" (idle), "downloading", "verifying", "starting" or "failed".
     Q_PROPERTY(QString installState READ installState NOTIFY installStateChanged)
     Q_PROPERTY(QString installError READ installError NOTIFY installStateChanged)
+    // Windows: a stable update found at start is installed right away when
+    // no stream runs. On by default.
+    Q_PROPERTY(bool autoInstall READ autoInstall WRITE setAutoInstall NOTIFY autoInstallChanged)
 public:
     explicit AutoUpdateChecker(QObject *parent = nullptr);
 
@@ -21,6 +24,8 @@ public:
     bool notifyPrereleases() const;
     void setNotifyPrereleases(bool enabled);
     Q_INVOKABLE void dismissUpdate(const QString& version);
+    bool autoInstall() const;
+    void setAutoInstall(bool enabled);
 
     bool canInstall() const { return !m_InstallerUrl.isEmpty(); }
     QString installState() const { return m_InstallState; }
@@ -37,6 +42,7 @@ public:
 signals:
     void onUpdateAvailable(QString newVersion, QString url);
     void notifyPrereleasesChanged();
+    void autoInstallChanged();
     void installStateChanged();
 
 private slots:
@@ -46,6 +52,8 @@ private:
     friend class AutoUpdateCheckerTest;
 
     static QVector<int> installedWindowsVersion();
+    // Whether another Moonlight process (a stream) runs.
+    static bool otherMoonlightRunning();
 
     static bool parseVersion(const QString& string, QVector<int>& version, bool windowsProduct = true);
 

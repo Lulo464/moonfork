@@ -2881,7 +2881,18 @@ FocusScope {
                     checked: AutoUpdateChecker.notifyPrereleases
                     onClicked: AutoUpdateChecker.notifyPrereleases = checked
                     ToolTip.visible: !settingsShell.desktopPreferences && hovered
-                    ToolTip.text: qsTr("Enabled by default. Turn off to receive only stable update notifications. Updates are never installed automatically.")
+                    ToolTip.text: qsTr("Enabled by default. Turn off to receive only stable update notifications. Prereleases are never installed automatically.")
+                }
+
+                ConsoleCheckBox {
+                    width: parent.width
+                    visible: Qt.platform.os === "windows"
+                    text: qsTr("Install updates automatically")
+                    font.pixelSize: Style.typeSize("body", settingsShell.Window.window)
+                    checked: AutoUpdateChecker.autoInstall
+                    onClicked: AutoUpdateChecker.autoInstall = checked
+                    ToolTip.visible: !settingsShell.desktopPreferences && hovered
+                    ToolTip.text: qsTr("At start, Moonfork installs a new stable release and starts again. Not while a stream runs. Windows asks once for administrator rights.")
                 }
 
                 ConsoleCheckBox {

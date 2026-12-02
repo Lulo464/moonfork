@@ -25,11 +25,13 @@ erweitert.
   Bildschirme der anderen Moonfork-Geräte schaltet Vibepollo ab; gekoppelt bleiben sie.
   Streamt gerade ein anderes Gerät, passiert das nur, wenn du ausdrücklich auf
   **„Übernehmen“** klickst.
-- **Updates in der App** (Windows): „Update installieren“ lädt den neuen Installer, prüft
-  seine Prüfsumme und installiert ihn.
+- **Automatische Updates** (Windows): Beim Start installiert Moonfork ein neues stabiles
+  Release selbst (Prüfsumme geprüft) und startet neu, nicht während ein Stream läuft.
+  Abschaltbar in den Einstellungen; sonst „Update installieren“ von Hand.
 - **Kopplungsdienst mit Statusseite** (auf dem Vibepollo-PC). Die Seite zeigt, wer gerade
   streamt, und prüft die nötigen Vibepollo-Einstellungen. Nach dem Anmelden kannst du dort
-  alle Streams beenden, Einstellungen korrigieren und den Dienst selbst aktualisieren.
+  alle Streams beenden und Einstellungen korrigieren. Neue Versionen installiert der Dienst
+  selbst (beim Start und alle 6 Stunden, `auto_update`).
 
 Dazu kommt alles, was Moonlight sonst kann: Hardware-Dekodierung, H.264/HEVC/AV1, HDR,
 Surround, Controller und mehr.
@@ -48,11 +50,12 @@ Alle Dateien gibt es unter **[Releases](https://github.com/Lulo464/moonfork/rele
 ## Schnellstart
 
 1. **Vibepollo vorbereiten.** Für mehrere Bildschirme braucht Vibepollo diese Einstellungen:
-   - `virtual_display_layout = extended`; mit dem Standard `exclusive` scheitert Remote Monitor.
    - `remote_monitor_mute_audio = true`.
    - `virtual_display_max_clients` mindestens 2.
 
-   Die Statusseite des Kopplungsdienstes prüft das und setzt es auf Knopfdruck.
+   Die Statusseite des Kopplungsdienstes prüft das und setzt es auf Knopfdruck. Die eigenen
+   Monitore des Hosts schaltet der Dienst während des Streams ab (`physical_displays`, siehe
+   [Dokumentation des Kopplungsdienstes](tools/pairing-service/README.md)).
 2. **Kopplungsdienst auf dem Vibepollo-PC installieren.**
    1. `MoonlightPairingService-<version>.zip` entpacken.
    2. In `pairing-service.json` alle `HIER_...` ausfüllen.

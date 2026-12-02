@@ -28,9 +28,8 @@ unlocks the actions:
 
 - **Stop all streams** disconnects every running stream.
 - **Fix** sets the host settings that differ. Default checks:
-  `virtual_display_layout = extended` (Remote Monitor fails on the default
-  `exclusive`), `remote_monitor_mute_audio = true`,
-  `virtual_display_max_clients >= 2`; change them with `host_settings`
+  `remote_monitor_mute_audio = true`, `virtual_display_max_clients >= 2`
+  (with `physical_displays = "keep"` also `virtual_display_layout = extended`); change them with `host_settings`
   (`{"key": "value"}`, `">=n"` for a minimum, `{}` checks nothing). Some
   settings apply only after Vibepollo restarts; the page says so.
 - **Install now** when a newer release exists (Windows, a released build):
@@ -58,7 +57,10 @@ arrangement. So the device in use wins:
      installation (they stay paired),
   3. enables this installation's devices,
   4. drops the other installations' placements from the display
-     arrangement and sets this installation's.
+     arrangement and sets this installation's,
+  5. sets stream 1's device so the host's own monitors go off while it
+     streams (`physical_displays`, see below),
+  6. turns Vibepollo's game frame cap off for its devices (`game_frame_cap`).
 - Opening the panel on the other computer switches back, without pairing.
 - **Not while another installation streams:** then the check-in is refused
   with `409 {"busy": true, "active_label"}` and nothing changes. Only a
@@ -145,7 +147,10 @@ Moonlight comes from, for example the WireGuard subnet.
 | `vibepollo.url` | Default `https://localhost:47990`. |
 | `vibepollo.token` | A Vibepollo API token (recommended), or `username` and `password` of the web UI. |
 | `vibepollo.cert_sha256` | Optional fingerprint of Vibepollo's web certificate. Empty skips the check, which is only safe for `localhost`. |
+| `physical_displays` | The host's own monitors while the active device streams. `"off"` (default): stream 1's device gets the virtual display layout *exclusive* and always a virtual display, so the monitors go off and come back when the stream ends; Remote Monitor streams (screen 2 and on) extend stream 1's virtual display. Start stream 1 first (**Start all** does). `"on"`: layout *extended*, the monitors stay on. `"keep"`: the service does not touch the devices' display settings. |
+| `game_frame_cap` | `"off"` (default): the service gives this installation's devices the per-device overrides `frame_limiter_enable = false` and `frame_limiter_auto_virtual_framegen = disabled`, so Vibepollo caps no game to the stream rate; the host renders as fast as it can and the stream sends the frame rate the client asked for (the virtual display then refreshes at the stream rate). Other overrides of the device stay. `"keep"`: Vibepollo's own settings apply. |
 | `host_settings` | Vibepollo settings the status page checks and can fix (see above). |
+| `auto_update` | Install a newer release on its own, at start and every 6 hours, and restart (Windows, released builds). Default `true`; `false` only shows it on the status page. |
 | `update_repo` | Repository whose releases update the service. Default `Lulo464/moonfork`; `""` turns updates off. |
 | `state_file` | Where installations and device tokens are kept. Default: `pairing-service-state.json` next to the configuration. |
 | `permissions` | What a newly paired device may do: `list`, `view`, `launch`, `controller`, `touch`, `pen`, `mouse`, `keyboard`, `clipboard_set`, `clipboard_read`, `file_upload`, `file_download`, `server_cmd`. |
