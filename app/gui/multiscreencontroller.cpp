@@ -537,6 +537,23 @@ bool MultiScreenController::startStream(const QString& hostAddress, int slot, co
     return true;
 }
 
+QVariantMap MultiScreenController::liveStats(int slot) const
+{
+    QVariantMap result;
+    if (m_Streams.value(slot) == nullptr || !QFile::exists(statusFile(slot))) {
+        return result;
+    }
+    QSettings status(statusFile(slot), QSettings::IniFormat);
+    status.beginGroup("live");
+    if (QDateTime::currentMSecsSinceEpoch() - status.value("time").toLongLong() > 5000) {
+        return result;
+    }
+    for (const char* key : {"fps", "receivedFps", "targetFps", "mbps", "rttMs", "decodeMs", "droppedPercent"}) {
+        result.insert(QString::fromLatin1(key), status.value(key).toDouble());
+    }
+    return result;
+}
+
 QString MultiScreenController::statusFile(int slot) const
 {
     return QDir(controlDir(slot)).filePath("stream-status.ini");

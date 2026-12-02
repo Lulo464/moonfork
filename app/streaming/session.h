@@ -3,6 +3,7 @@
 #include <QSemaphore>
 
 #include <atomic>
+#include <mutex>
 #include <QQuickWindow>
 
 class QLocalSocket;
@@ -132,6 +133,25 @@ public:
 
     // Called from the decoder thread after a successful decode.
     void notifyFrameDecoded() { m_FirstFrameDecoded.store(true, std::memory_order_relaxed); }
+
+    // The last second's stream figures, for the multi-screen panel.
+    struct LiveStats {
+        double renderedFps = 0;
+        double receivedFps = 0;
+        double megabitsPerSec = 0;
+        double decodeMs = 0;
+        double droppedPercent = 0;
+        uint32_t rttMs = 0;
+        int targetFps = 0;
+        bool valid = false;
+    };
+    // Called from the decoder thread about once a second.
+    void publishLiveStats(const LiveStats& stats)
+    {
+        std::lock_guard<std::mutex> lock(m_LiveStatsLock);
+        m_LiveStats = stats;
+        m_LiveStats.valid = true;
+    }
 
     static Session* get()
     {
@@ -342,6 +362,11 @@ private:
     std::atomic<bool> m_FirstFrameDecoded {false};
     bool m_StreamingReported = false;
     void reportStreamState(const char* state);
+    std::mutex m_LiveStatsLock;
+    LiveStats m_LiveStats;
+    Uint32 m_LastLiveStatsReport = 0;
+    // Writes the live figures to stream-status.ini once a second.
+    void reportLiveStats();
     Uint32 m_FullScreenFlag;
     QQuickWindow* m_QtWindow;
     bool m_UnexpectedTermination;

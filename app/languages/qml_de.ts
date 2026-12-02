@@ -2542,6 +2542,16 @@
     <name>MultiScreenView</name>
     <message>
         <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>%1 FPS · %2 Mbit/s</source>
+        <translation>%1 FPS · %2 Mbit/s</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
+        <source>%1 of %2 FPS · %3 Mbit/s · network %4 ms · decoding %5 ms · %6% dropped</source>
+        <translation>%1 von %2 FPS · %3 Mbit/s · Netzwerk %4 ms · Dekodieren %5 ms · %6 % verworfen</translation>
+    </message>
+    <message>
+        <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Start all</source>
         <translation>Alle starten</translation>
     </message>
