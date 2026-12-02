@@ -22,5 +22,6 @@
   },
 
   "physical_displays": "off",
+  "game_frame_cap": "off",
   "permissions": ["list", "view", "launch", "controller", "touch", "pen", "mouse", "keyboard"]
 }

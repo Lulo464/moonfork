@@ -171,15 +171,29 @@ func (s *server) handleCheckin(w http.ResponseWriter, r *http.Request, sess *ses
 		}
 	}
 
-	// Stream 1 (device 0) is the normal stream; its virtual display layout
-	// decides whether the host's monitors stay on. Remote Monitor streams
-	// extend it.
-	if len(uuids) > 0 && uuids[0] != "" && s.cfg.PhysicalDisplays != "keep" {
-		if c := byUUID[uuids[0]]; c != nil {
-			if changes := physicalDisplayChanges(c, s.cfg.PhysicalDisplays); len(changes) > 0 {
-				if err := s.vibepollo.UpdateClient(c, changes); err != nil {
-					problems = append(problems, err.Error())
-				}
+	// This installation's devices in Vibepollo: no frame cap on any of them,
+	// and stream 1 (device 0, the normal stream) decides with its virtual
+	// display layout whether the host's monitors stay on. Remote Monitor
+	// streams extend it. One update per device, as each sends every field.
+	for i, uuid := range uuids {
+		c := byUUID[uuid]
+		if c == nil {
+			continue
+		}
+		changes := map[string]any{}
+		if s.cfg.GameFrameCap == "off" {
+			if overrides, changed := uncappedOverrides(c); changed {
+				changes["config_overrides"] = overrides
+			}
+		}
+		if i == 0 && s.cfg.PhysicalDisplays != "keep" {
+			for key, value := range physicalDisplayChanges(c, s.cfg.PhysicalDisplays) {
+				changes[key] = value
+			}
+		}
+		if len(changes) > 0 {
+			if err := s.vibepollo.UpdateClient(c, changes); err != nil {
+				problems = append(problems, err.Error())
 			}
 		}
 	}
@@ -262,4 +276,31 @@ func physicalDisplayChanges(device map[string]any, mode string) map[string]any {
 		}
 	}
 	return changes
+}
+
+// Per-device Vibepollo settings that leave games uncapped: the frame limiter
+// (NVIDIA control panel or RTSS limit) off, and the virtual display at the
+// stream rate without its matching game cap.
+var uncappedSettings = map[string]string{
+	"frame_limiter_enable":                "false",
+	"frame_limiter_auto_virtual_framegen": "disabled",
+}
+
+// uncappedOverrides is the device's config_overrides with uncappedSettings
+// added, and whether that changes anything. Other overrides stay.
+func uncappedOverrides(device map[string]any) (map[string]any, bool) {
+	overrides := map[string]any{}
+	if current, ok := device["config_overrides"].(map[string]any); ok {
+		for key, value := range current {
+			overrides[key] = value
+		}
+	}
+	changed := false
+	for key, want := range uncappedSettings {
+		if current, _ := overrides[key].(string); current != want {
+			overrides[key] = want
+			changed = true
+		}
+	}
+	return overrides, changed
 }

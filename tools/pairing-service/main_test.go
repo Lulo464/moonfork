@@ -65,7 +65,7 @@ func (f *fakeVibepollo) handler(t *testing.T) http.Handler {
 			if enabled, ok := body["enabled"].(bool); ok {
 				c["enabled"] = enabled
 			}
-			for _, key := range []string{"virtual_display_layout", "always_use_virtual_display"} {
+			for _, key := range []string{"virtual_display_layout", "always_use_virtual_display", "config_overrides"} {
 				if value, ok := body[key]; ok {
 					c[key] = value
 				}
@@ -894,5 +894,59 @@ func TestPhysicalDisplayChanges(t *testing.T) {
 	cfg.Vibepollo.Token = "t"
 	if err := cfg.validate(); err == nil || !strings.Contains(err.Error(), "physical_displays") {
 		t.Fatalf("bad value accepted: %v", err)
+	}
+}
+
+func TestCheckinUncapsGames(t *testing.T) {
+	vp := &fakeVibepollo{clients: []map[string]any{
+		{"uuid": "d1", "name": "desk", "enabled": true, "config_overrides": map[string]any{"nvenc_preset": "p4"}},
+		{"uuid": "d2", "name": "desk screen 2", "enabled": true},
+		{"uuid": "phone", "name": "Pixel", "enabled": true},
+	}}
+	base, stop := newTestServer(t, vp, []string{"streaming"})
+	defer stop()
+	session := signIn(t, base.URL).Get("token")
+	desk := "00112233445566778899aabbccddeeff"
+	token := deviceTokenFor(t, base.URL, session, desk, "DESK")
+	checkin := func() {
+		code, answer := post(t, base.URL, "/api/checkin", token, map[string]any{
+			"installation_id": desk, "devices": []map[string]string{{"name": "desk"}, {"name": "desk screen 2"}},
+		})
+		if code != 200 || answer["warnings"] != nil {
+			t.Fatalf("check-in: %d %v", code, answer)
+		}
+	}
+	checkin()
+	overrides := func(uuid string) map[string]any {
+		for _, c := range vp.clients {
+			if c["uuid"] == uuid {
+				o, _ := c["config_overrides"].(map[string]any)
+				return o
+			}
+		}
+		return nil
+	}
+	d1 := overrides("d1")
+	if d1["frame_limiter_enable"] != "false" || d1["frame_limiter_auto_virtual_framegen"] != "disabled" || d1["nvenc_preset"] != "p4" {
+		t.Fatalf("stream 1 overrides: %v", d1)
+	}
+	if d2 := overrides("d2"); d2["frame_limiter_auto_virtual_framegen"] != "disabled" {
+		t.Fatalf("stream 2 overrides: %v", d2)
+	}
+	if overrides("phone") != nil {
+		t.Fatal("a device paired by hand was changed")
+	}
+	// The layout update of stream 1 must not drop the overrides.
+	for _, u := range vp.updates {
+		if u["uuid"] == "d1" {
+			if o, _ := u["config_overrides"].(map[string]any); o["frame_limiter_enable"] != "false" {
+				t.Fatalf("update without the overrides: %v", u)
+			}
+		}
+	}
+	before := len(vp.updates)
+	checkin()
+	if len(vp.updates) != before {
+		t.Fatalf("second check-in updated: %v", vp.updates[before:])
 	}
 }

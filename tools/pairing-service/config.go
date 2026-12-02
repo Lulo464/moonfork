@@ -51,6 +51,14 @@ type Config struct {
 	// device at check-in (Vibepollo: virtual display layout of the device);
 	// Remote Monitor streams extend stream 1's virtual display.
 	PhysicalDisplays string `json:"physical_displays"`
+
+	// Whether Vibepollo caps games to the stream's frame rate for this
+	// service's devices. "off" (default): the service sets per-device
+	// overrides that turn Vibepollo's frame limiter and its virtual-display
+	// game cap off, so the host renders as fast as it can and the stream
+	// sends the frame rate the client asked for. "keep": Vibepollo's own
+	// settings apply.
+	GameFrameCap string `json:"game_frame_cap"`
 }
 
 type OIDCConfig struct {
@@ -145,6 +153,13 @@ func (c *Config) validate() error {
 	case "off", "on", "keep":
 	default:
 		return errors.New(`physical_displays must be "off", "on" or "keep"`)
+	}
+	switch c.GameFrameCap {
+	case "":
+		c.GameFrameCap = "off"
+	case "off", "keep":
+	default:
+		return errors.New(`game_frame_cap must be "off" or "keep"`)
 	}
 	if len(c.Permissions) == 0 {
 		c.Permissions = []string{"list", "view", "launch", "controller", "touch", "pen", "mouse", "keyboard"}

@@ -59,7 +59,8 @@ arrangement. So the device in use wins:
   4. drops the other installations' placements from the display
      arrangement and sets this installation's,
   5. sets stream 1's device so the host's own monitors go off while it
-     streams (`physical_displays`, see below).
+     streams (`physical_displays`, see below),
+  6. turns Vibepollo's game frame cap off for its devices (`game_frame_cap`).
 - Opening the panel on the other computer switches back, without pairing.
 - **Not while another installation streams:** then the check-in is refused
   with `409 {"busy": true, "active_label"}` and nothing changes. Only a
@@ -147,6 +148,7 @@ Moonlight comes from, for example the WireGuard subnet.
 | `vibepollo.token` | A Vibepollo API token (recommended), or `username` and `password` of the web UI. |
 | `vibepollo.cert_sha256` | Optional fingerprint of Vibepollo's web certificate. Empty skips the check, which is only safe for `localhost`. |
 | `physical_displays` | The host's own monitors while the active device streams. `"off"` (default): stream 1's device gets the virtual display layout *exclusive* and always a virtual display, so the monitors go off and come back when the stream ends; Remote Monitor streams (screen 2 and on) extend stream 1's virtual display. Start stream 1 first (**Start all** does). `"on"`: layout *extended*, the monitors stay on. `"keep"`: the service does not touch the devices' display settings. |
+| `game_frame_cap` | `"off"` (default): the service gives this installation's devices the per-device overrides `frame_limiter_enable = false` and `frame_limiter_auto_virtual_framegen = disabled`, so Vibepollo caps no game to the stream rate; the host renders as fast as it can and the stream sends the frame rate the client asked for (the virtual display then refreshes at the stream rate). Other overrides of the device stay. `"keep"`: Vibepollo's own settings apply. |
 | `host_settings` | Vibepollo settings the status page checks and can fix (see above). |
 | `update_repo` | Repository whose releases update the service. Default `Lulo464/moonfork`; `""` turns updates off. |
 | `state_file` | Where installations and device tokens are kept. Default: `pairing-service-state.json` next to the configuration. |
