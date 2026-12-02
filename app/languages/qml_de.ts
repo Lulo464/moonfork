@@ -706,6 +706,21 @@
     <name>SettingsView</name>
     <message>
         <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Ask to update when a new version is found</source>
+        <translation>Bei neuer Version fragen, ob aktualisiert werden soll</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>At start, a new version opens a question: update now, not now, or never ask again.</source>
+        <translation>Beim Start fragt Moonfork bei einer neuen Version: jetzt aktualisieren, diesmal nicht oder nie mehr fragen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Enabled by default. Turn off to receive only stable update notifications.</source>
+        <translation>Standardmäßig an. Ausschalten, um nur über stabile Updates informiert zu werden.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
         <source>Checking for updates…</source>
         <translation>Suche nach Updates …</translation>
     </message>
@@ -1360,6 +1375,31 @@
 </context>
 <context>
     <name>main</name>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Moonfork %1 is available. Update now? Moonfork restarts afterwards.</source>
+        <translation>Neue Version gefunden: Moonfork %1. Jetzt aktualisieren? Moonfork startet danach neu.</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Moonfork %1 is available. Open the download page?</source>
+        <translation>Neue Version gefunden: Moonfork %1. Downloadseite öffnen?</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
     <message>
         <location filename="../gui/main.qml" line="0"/>
         <source>Downloading update…</source>

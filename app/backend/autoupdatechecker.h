@@ -14,9 +14,9 @@ class AutoUpdateChecker : public QObject
     // "" (idle), "downloading", "verifying", "starting" or "failed".
     Q_PROPERTY(QString installState READ installState NOTIFY installStateChanged)
     Q_PROPERTY(QString installError READ installError NOTIFY installStateChanged)
-    // Windows: a stable update found at start is installed right away when
-    // no stream runs. On by default.
-    Q_PROPERTY(bool autoInstall READ autoInstall WRITE setAutoInstall NOTIFY autoInstallChanged)
+    // Ask with a popup whether to update when a check finds a new version.
+    // On by default; "Never" in the popup turns it off.
+    Q_PROPERTY(bool askToUpdate READ askToUpdate WRITE setAskToUpdate NOTIFY askToUpdateChanged)
     // The newest release on GitHub with a build for this platform, from the
     // last check ("" before one).
     Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY checkStateChanged)
@@ -30,17 +30,18 @@ public:
     bool notifyPrereleases() const;
     void setNotifyPrereleases(bool enabled);
     Q_INVOKABLE void dismissUpdate(const QString& version);
-    bool autoInstall() const;
-    void setAutoInstall(bool enabled);
+    bool askToUpdate() const;
+    void setAskToUpdate(bool enabled);
 
     bool canInstall() const { return !m_InstallerUrl.isEmpty(); }
     QString installState() const { return m_InstallState; }
     QString installError() const { return m_InstallError; }
     QString latestVersion() const { return m_LatestVersion; }
     QString checkState() const { return m_CheckState; }
-    // Downloads this fork's installer for the announced update, checks its
-    // SHA-256 against the digest GitHub lists for the asset, starts it
-    // (passive) and quits Moonlight.
+    // Downloads this fork's package for the announced update, checks its
+    // SHA-256 against the digest GitHub lists for the asset, puts it in
+    // place for this kind of install (Windows setup, Windows portable folder,
+    // Linux AppImage) and starts Moonlight again.
     Q_INVOKABLE void installUpdate();
 
     // The repository updates come from.
@@ -50,7 +51,9 @@ public:
 signals:
     void onUpdateAvailable(QString newVersion, QString url);
     void notifyPrereleasesChanged();
-    void autoInstallChanged();
+    void askToUpdateChanged();
+    // A check found a version to offer in the popup.
+    void updatePrompt(QString newVersion);
     void installStateChanged();
     void checkStateChanged();
 
@@ -83,6 +86,17 @@ private:
     void setCheckState(const QString& state);
     // The Windows installer asset of a release: download URL and digest.
     static bool installerAsset(const QJsonObject& release, QString& url, QString& digest, QString& name);
+    // A named asset of a release with an https GitHub URL and a SHA-256 digest.
+    static bool releaseAsset(const QJsonObject& release, const QString& wanted, QString& url, QString& digest);
+    // How this copy was installed: "setup" (Windows installer), "portable"
+    // (Windows folder), "appimage", or "" (no in-app updates).
+    static QString installKind();
+    // The release asset that updates this kind of install, for a version.
+    static QString packageName(const QString& kind, const QString& version);
+    // Where the update goes, if this user may write there.
+    static QString installTarget(const QString& kind);
+    // Puts a verified download in place and starts Moonlight again.
+    bool applyUpdate(const QByteArray& data, QString& error);
     // Whether data matches a GitHub asset digest ("sha256:<hex>").
     static bool digestMatches(const QByteArray& data, const QString& digest);
 
@@ -95,6 +109,8 @@ private:
     QString m_InstallerUrl;
     QString m_InstallerDigest;
     QString m_InstallerName;
+    QString m_InstallKind;
+    QString m_PromptedVersion;
     QString m_InstallState;
     QString m_CheckState;
     QString m_LatestVersion;

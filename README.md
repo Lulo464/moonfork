@@ -25,9 +25,10 @@ erweitert.
   Bildschirme der anderen Moonfork-Geräte schaltet Vibepollo ab; gekoppelt bleiben sie.
   Streamt gerade ein anderes Gerät, passiert das nur, wenn du ausdrücklich auf
   **„Übernehmen“** klickst.
-- **Automatische Updates** (Windows): Beim Start installiert Moonfork ein neues stabiles
-  Release selbst (Prüfsumme geprüft) und startet neu, nicht während ein Stream läuft.
-  Abschaltbar in den Einstellungen; sonst „Update installieren“ von Hand.
+- **Updates**: Beim Start fragt Moonfork bei einer neuen Version „Jetzt aktualisieren?“ mit
+  **Ja**, **Nein** und **Nie**. „Ja“ lädt das passende Paket (Installer, Portable-ZIP oder
+  AppImage), prüft die Prüfsumme, aktualisiert und startet neu. Unter About steht die neueste
+  Version im Web.
 - **Kopplungsdienst mit Statusseite** (auf dem Vibepollo-PC). Die Seite zeigt, wer gerade
   streamt, und prüft die nötigen Vibepollo-Einstellungen. Nach dem Anmelden kannst du dort
   alle Streams beenden und Einstellungen korrigieren. Neue Versionen installiert der Dienst

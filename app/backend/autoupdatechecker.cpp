@@ -11,6 +11,8 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QFileInfo>
+#include <QSaveFile>
 #include <limits>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -40,6 +42,7 @@ AutoUpdateChecker::AutoUpdateChecker(QObject *parent) :
     // can share that label while carrying different Windows product versions.
     if (!m_CurrentVersionQuad.isEmpty()) m_CurrentVersionQuad = installedWindowsVersion();
 #endif
+    m_InstallKind = installKind();
 }
 
 QVector<int> AutoUpdateChecker::installedWindowsVersion()
@@ -127,16 +130,59 @@ void AutoUpdateChecker::setCheckState(const QString& state)
     emit checkStateChanged();
 }
 
-bool AutoUpdateChecker::autoInstall() const
+bool AutoUpdateChecker::askToUpdate() const
 {
-    return QSettings().value("autoInstallUpdates", true).toBool();
+    return QSettings().value("askToUpdate", true).toBool();
 }
 
-void AutoUpdateChecker::setAutoInstall(bool enabled)
+void AutoUpdateChecker::setAskToUpdate(bool enabled)
 {
-    if (autoInstall() == enabled) return;
-    QSettings().setValue("autoInstallUpdates", enabled);
-    emit autoInstallChanged();
+    if (askToUpdate() == enabled) return;
+    QSettings().setValue("askToUpdate", enabled);
+    emit askToUpdateChanged();
+}
+
+QString AutoUpdateChecker::installKind()
+{
+#ifdef Q_OS_WIN
+    // The installer always puts Moonlight in "<Program Files>\Moonlight Game Streaming".
+    const QString dir = QDir::cleanPath(QCoreApplication::applicationDirPath());
+    for (const char* variable : {"ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"}) {
+        const QString programFiles = qEnvironmentVariable(variable);
+        if (!programFiles.isEmpty() &&
+                dir.compare(QDir::cleanPath(QDir(programFiles).filePath("Moonlight Game Streaming")), Qt::CaseInsensitive) == 0) {
+            return QStringLiteral("setup");
+        }
+    }
+    return QStringLiteral("portable");
+#elif defined(APP_IMAGE)
+    return qEnvironmentVariableIsEmpty("APPIMAGE") ? QString() : QStringLiteral("appimage");
+#else
+    return QString();
+#endif
+}
+
+QString AutoUpdateChecker::packageName(const QString& kind, const QString& version)
+{
+    if (kind == "setup") return QStringLiteral("MoonlightSetup-%1.exe").arg(version);
+    if (kind == "portable") return QStringLiteral("MoonlightPortable-x64-%1.zip").arg(version);
+    if (kind == "appimage") return QStringLiteral("Moonlight-%1-%2.AppImage").arg(version, QSysInfo::buildCpuArchitecture());
+    return QString();
+}
+
+QString AutoUpdateChecker::installTarget(const QString& kind)
+{
+    QString target;
+    if (kind == "setup") return QCoreApplication::applicationDirPath(); // the installer asks for rights
+    if (kind == "portable") target = QCoreApplication::applicationDirPath();
+    else if (kind == "appimage") target = QFileInfo(qEnvironmentVariable("APPIMAGE")).absolutePath();
+    else return QString();
+    // Replacing the files needs a folder this user can write to.
+    QFile probe(QDir(target).filePath(QStringLiteral(".moonfork-update-check")));
+    if (!probe.open(QIODevice::WriteOnly)) return QString();
+    probe.close();
+    probe.remove();
+    return target;
 }
 
 bool AutoUpdateChecker::otherMoonlightRunning()
@@ -403,30 +449,25 @@ void AutoUpdateChecker::finishSelection()
     m_LatestVersion = newestTag.startsWith('v') ? newestTag.mid(1) : newestTag;
     if (m_Candidate.isEmpty()) { stopCheck(); setCheckState("current"); return; }
     setCheckState("available");
-#ifdef Q_OS_WIN
-    if (!installerAsset(m_Candidate, m_InstallerUrl, m_InstallerDigest, m_InstallerName)) {
-        m_InstallerUrl.clear();
-    }
-    emit installStateChanged();
-#endif
-    announce(m_Candidate);
-#ifdef Q_OS_WIN
-    // Install a stable update on its own, but never under a running stream.
-    if (autoInstall() && canInstall() && !m_Candidate.value("prerelease").toBool()) {
-        if (otherMoonlightRunning()) {
-            qInfo() << "Update found; not installing it automatically while a stream runs";
+    {
+        const QString tag = m_Candidate.value("tag_name").toString();
+        const QString version = tag.startsWith('v') ? tag.mid(1) : tag;
+        m_InstallerName = packageName(m_InstallKind, version);
+        if (m_InstallerName.isEmpty() || installTarget(m_InstallKind).isEmpty() ||
+                !releaseAsset(m_Candidate, m_InstallerName, m_InstallerUrl, m_InstallerDigest)) {
+            m_InstallerUrl.clear();
         }
-        else if (QSettings().value("autoInstallTried").toString() == m_Candidate.value("tag_name").toString()) {
-            // Tried once already (declined or failed): only offer it.
-            qInfo() << "Update" << m_Candidate.value("tag_name").toString() << "was installed automatically before; not again";
-        }
-        else {
-            qInfo() << "Installing update" << m_Candidate.value("tag_name").toString() << "automatically";
-            QSettings().setValue("autoInstallTried", m_Candidate.value("tag_name").toString());
-            installUpdate();
+        emit installStateChanged();
+        announce(m_Candidate);
+        // Ask once per run and version; never while a stream of this
+        // Moonlight runs, which the update would end.
+        if (askToUpdate() && m_PromptedVersion != version && !otherMoonlightRunning() &&
+                !QSettings().value("dismissedUpdates").toStringList().contains(version) &&
+                (notifyPrereleases() || !m_Candidate.value("prerelease").toBool())) {
+            m_PromptedVersion = version;
+            emit updatePrompt(version);
         }
     }
-#endif
     stopCheck();
 }
 
@@ -457,6 +498,13 @@ bool AutoUpdateChecker::installerAsset(const QJsonObject& release, QString& url,
     const QString tag = release.value("tag_name").toString();
     const QString version = tag.startsWith('v') ? tag.mid(1) : tag;
     const QString wanted = QStringLiteral("MoonlightSetup-%1.exe").arg(version);
+    if (!releaseAsset(release, wanted, url, digest)) return false;
+    name = wanted;
+    return true;
+}
+
+bool AutoUpdateChecker::releaseAsset(const QJsonObject& release, const QString& wanted, QString& url, QString& digest)
+{
     for (const auto& entry : release.value("assets").toArray()) {
         const auto asset = entry.toObject();
         if (asset.value("name").toString() != wanted || asset.value("state").toString() != "uploaded") {
@@ -470,7 +518,6 @@ bool AutoUpdateChecker::installerAsset(const QJsonObject& release, QString& url,
         }
         url = assetUrl;
         digest = assetDigest;
-        name = wanted;
         return true;
     }
     return false;
@@ -494,7 +541,6 @@ void AutoUpdateChecker::setInstallState(const QString& state, const QString& err
 
 void AutoUpdateChecker::installUpdate()
 {
-#ifdef Q_OS_WIN
     if (m_InstallerUrl.isEmpty() || m_InstallState == "downloading" || m_InstallState == "verifying" || m_InstallState == "starting") {
         return;
     }
@@ -521,33 +567,100 @@ void AutoUpdateChecker::installUpdate()
             setInstallState("failed", tr("The download does not match the checksum GitHub lists for it."));
             return;
         }
-        const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath("MoonforkUpdate");
-        QDir().mkpath(dir);
-        const QString path = QDir(dir).filePath(m_InstallerName);
-        QFile file(path);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(data) != data.size()) {
-            setInstallState("failed", tr("Could not save the installer: %1").arg(file.errorString()));
+        QString error;
+        if (!applyUpdate(data, error)) {
+            setInstallState("failed", error);
             return;
         }
-        file.close();
         setInstallState("starting");
-        // Start the installer a moment after Moonlight has quit. Streams run
-        // as their own Moonlight processes: end them too, so no file is in
-        // use (an installer that cannot replace a file leaves it missing
-        // until a reboot). Then start Moonlight again.
-        // cmd /c "ping ... & taskkill ... & "<installer>" /passive & start "" "<moonlight>"":
-        // cmd drops the outer quotes.
-        QProcess installer;
-        installer.setProgram(QStringLiteral("cmd.exe"));
-        installer.setNativeArguments(QStringLiteral("/c \"ping -n 3 127.0.0.1 >nul & taskkill /f /im Moonlight.exe >nul 2>&1 & "
-                                                    "ping -n 2 127.0.0.1 >nul & \"%1\" /passive & start \"\" \"%2\"\"")
-                                         .arg(QDir::toNativeSeparators(path),
-                                              QDir::toNativeSeparators(QCoreApplication::applicationFilePath())));
-        if (!installer.startDetached()) {
-            setInstallState("failed", tr("Could not start the installer."));
-            return;
-        }
         QTimer::singleShot(300, QCoreApplication::instance(), [] { QCoreApplication::quit(); });
     });
+}
+
+bool AutoUpdateChecker::applyUpdate(const QByteArray& data, QString& error)
+{
+    if (m_InstallKind == "appimage") {
+        // Replace the AppImage in one step (the running one stays intact
+        // until it ends) and start the new one.
+        const QString target = qEnvironmentVariable("APPIMAGE");
+        QSaveFile file(target);
+        if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
+            error = tr("Could not replace %1: %2").arg(target, file.errorString());
+            return false;
+        }
+        QFile::setPermissions(target, QFile::permissions(target) | QFileDevice::ExeOwner | QFileDevice::ExeGroup |
+                                          QFileDevice::ExeOther | QFileDevice::ReadOwner);
+        if (!QProcess::startDetached(target, {})) {
+            error = tr("The update is installed; start Moonlight again.");
+            return false;
+        }
+        return true;
+    }
+
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath("MoonforkUpdate");
+    QDir().mkpath(dir);
+    const QString path = QDir(dir).filePath(m_InstallerName);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(data) != data.size()) {
+        error = tr("Could not save the update: %1").arg(file.errorString());
+        return false;
+    }
+    file.close();
+
+    if (m_InstallKind == "portable") {
+        // Once Moonlight (and its streams from this folder) ended, unpack the
+        // package over the folder and start it again. Settings live outside
+        // the program files and stay.
+        const QString script = QDir(dir).filePath(QStringLiteral("update-portable.ps1"));
+        QFile ps1(script);
+        if (!ps1.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            error = tr("Could not save the update: %1").arg(ps1.errorString());
+            return false;
+        }
+        ps1.write(R"PS(param([string]$Zip, [string]$Dir, [string]$Exe)
+Start-Sleep -Seconds 2
+Get-Process -Name Moonlight -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) } |
+    Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 1
+try {
+    Expand-Archive -LiteralPath $Zip -DestinationPath $Dir -Force
+} finally {
+    Start-Process -FilePath $Exe -WorkingDirectory $Dir
+}
+)PS");
+        ps1.close();
+        const QString appDir = QDir::toNativeSeparators(QCoreApplication::applicationDirPath());
+        if (!QProcess::startDetached(QStringLiteral("powershell.exe"),
+                                     {"-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File",
+                                      QDir::toNativeSeparators(script), "-Zip", QDir::toNativeSeparators(path),
+                                      "-Dir", appDir, "-Exe", QDir::toNativeSeparators(QCoreApplication::applicationFilePath())})) {
+            error = tr("Could not start the update.");
+            return false;
+        }
+        return true;
+    }
+
+#ifdef Q_OS_WIN
+    // Start the installer a moment after Moonlight has quit. Streams run
+    // as their own Moonlight processes: end them too, so no file is in
+    // use (an installer that cannot replace a file leaves it missing
+    // until a reboot). Then start Moonlight again.
+    // cmd /c "ping ... & taskkill ... & "<installer>" /passive & start "" "<moonlight>"":
+    // cmd drops the outer quotes.
+    QProcess installer;
+    installer.setProgram(QStringLiteral("cmd.exe"));
+    installer.setNativeArguments(QStringLiteral("/c \"ping -n 3 127.0.0.1 >nul & taskkill /f /im Moonlight.exe >nul 2>&1 & "
+                                                "ping -n 2 127.0.0.1 >nul & \"%1\" /passive & start \"\" \"%2\"\"")
+                                     .arg(QDir::toNativeSeparators(path),
+                                          QDir::toNativeSeparators(QCoreApplication::applicationFilePath())));
+    if (!installer.startDetached()) {
+        error = tr("Could not start the installer.");
+        return false;
+    }
+    return true;
+#else
+    error = tr("Updates cannot be installed here.");
+    return false;
 #endif
 }

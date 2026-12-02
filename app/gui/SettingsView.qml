@@ -2896,18 +2896,18 @@ FocusScope {
                     checked: AutoUpdateChecker.notifyPrereleases
                     onClicked: AutoUpdateChecker.notifyPrereleases = checked
                     ToolTip.visible: !settingsShell.desktopPreferences && hovered
-                    ToolTip.text: qsTr("Enabled by default. Turn off to receive only stable update notifications. Prereleases are never installed automatically.")
+                    ToolTip.text: qsTr("Enabled by default. Turn off to receive only stable update notifications.")
                 }
 
                 ConsoleCheckBox {
                     width: parent.width
-                    visible: Qt.platform.os === "windows"
-                    text: qsTr("Install updates automatically")
+                    visible: AutoUpdateChecker.checkState !== "unsupported"
+                    text: qsTr("Ask to update when a new version is found")
                     font.pixelSize: Style.typeSize("body", settingsShell.Window.window)
-                    checked: AutoUpdateChecker.autoInstall
-                    onClicked: AutoUpdateChecker.autoInstall = checked
+                    checked: AutoUpdateChecker.askToUpdate
+                    onClicked: AutoUpdateChecker.askToUpdate = checked
                     ToolTip.visible: !settingsShell.desktopPreferences && hovered
-                    ToolTip.text: qsTr("At start, Moonfork installs a new stable release and starts again. Not while a stream runs. Windows asks once for administrator rights.")
+                    ToolTip.text: qsTr("At start, a new version opens a question: update now, not now, or never ask again.")
                 }
 
                 ConsoleText {
@@ -3002,11 +3002,11 @@ FocusScope {
         }
         ConsoleCheckBox {
             width: parent.width
-            visible: Qt.platform.os === "windows"
-            text: qsTr("Install updates automatically")
+            visible: AutoUpdateChecker.checkState !== "unsupported"
+            text: qsTr("Ask to update when a new version is found")
             font.pixelSize: Style.typeSize("body", settingsShell.Window.window)
-            checked: AutoUpdateChecker.autoInstall
-            onClicked: AutoUpdateChecker.autoInstall = checked
+            checked: AutoUpdateChecker.askToUpdate
+            onClicked: AutoUpdateChecker.askToUpdate = checked
         }
         ConsoleListRow { text: qsTr("Setup guide"); onClicked: Qt.openUrlExternally("https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"); visible: SystemProperties.hasBrowser }
         ConsoleListRow { text: qsTr("Community"); onClicked: Qt.openUrlExternally("https://moonlight-stream.org/discord"); visible: SystemProperties.hasBrowser }
