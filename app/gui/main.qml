@@ -394,7 +394,7 @@ ApplicationWindow {
             anchors.fill: parent; anchors.leftMargin: Style.px(64, window); anchors.rightMargin: Style.px(64, window)
             spacing: Style.px(24, window)
             Image { source: "qrc:/res/moonlight.svg"; sourceSize.width: Style.px(24, window); sourceSize.height: Style.px(24, window); visible: window.width >= 1100 }
-            ConsoleText { text: qsTr("Moonlight"); font.weight: Font.DemiBold; visible: window.width >= 1100; Layout.rightMargin: Style.px(24, window) }
+            ConsoleText { text: qsTr("Moonfork"); font.weight: Font.DemiBold; visible: window.width >= 1100; Layout.rightMargin: Style.px(24, window) }
             ConsoleButton {
                 id: pcsButton; text: qsTr("PCs"); textOnly: true; selected: stackView.currentItem instanceof PcView || stackView.currentItem instanceof MultiScreenView
                 onClicked: window.showPcs(); KeyNavigation.right: settingsButton
@@ -533,7 +533,7 @@ ApplicationWindow {
         readonly property var page: stackView.currentItem
         readonly property bool contextual: page instanceof SettingsView && page.desktopPreferences
         enabled: contextual ? page.optionsAvailable && !page.searching && !window.popupHasFocus() : SystemProperties.hasBrowser
-        onActivated: { if (contextual) page.optionsAction(); else Qt.openUrlExternally("https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide") }
+        onActivated: { if (contextual) page.optionsAction(); else Qt.openUrlExternally("https://github.com/Lulo464/moonfork#readme") }
     }
 
     ErrorMessageDialog {
@@ -577,7 +577,7 @@ ApplicationWindow {
         text: qsTr("Are you sure you want to quit?")
         // For keyboard/gamepad navigation
         initialFocusButton: Dialog.No
-        acceptText: qsTr("Quit Moonlight")
+        acceptText: qsTr("Quit Moonfork")
         rejectText: qsTr("Keep playing")
         onAccepted: Qt.quit()
     }

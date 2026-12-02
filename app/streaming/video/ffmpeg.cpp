@@ -3175,6 +3175,22 @@ int FFmpegVideoDecoder::submitDecodeUnit(PDECODE_UNIT du)
                     m_Pacer->timingGraphSnapshot() : Overlay::TimingGraphSnapshot{});
         }
 
+        // The last second's figures for the multi-screen panel.
+        if (Session* session = Session::get()) {
+            VIDEO_STATS window = {};
+            addVideoStats(m_ActiveWndVideoStats, window);
+            Session::LiveStats live;
+            live.renderedFps = window.renderedFps;
+            live.receivedFps = window.receivedFps;
+            live.megabitsPerSec = m_BwTracker.GetAverageMbps();
+            live.rttMs = window.lastRtt;
+            live.decodeMs = window.decodedFrames ? window.totalDecodeTimeUs / 1000.0 / window.decodedFrames : 0;
+            const uint32_t dropped = window.networkDroppedFrames + window.pacerDroppedFrames;
+            live.droppedPercent = window.totalFrames ? 100.0 * dropped / window.totalFrames : 0;
+            live.targetFps = m_StreamFps;
+            session->publishLiveStats(live);
+        }
+
         // Accumulate these values into the global stats
         addVideoStats(m_ActiveWndVideoStats, m_GlobalVideoStats);
 

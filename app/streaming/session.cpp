@@ -2546,6 +2546,39 @@ void Session::requestPanelAction(const char* action, int value)
     status.sync();
 }
 
+void Session::reportLiveStats()
+{
+    if (m_Preferences->controlFile.isEmpty() || !m_StreamingReported) {
+        return;
+    }
+    const Uint32 now = SDL_GetTicks();
+    if (now - m_LastLiveStatsReport < 1000) {
+        return;
+    }
+    m_LastLiveStatsReport = now;
+    LiveStats stats;
+    {
+        std::lock_guard<std::mutex> lock(m_LiveStatsLock);
+        stats = m_LiveStats;
+    }
+    if (!stats.valid) {
+        return;
+    }
+    const QString path = QFileInfo(m_Preferences->controlFile).dir().filePath("stream-status.ini");
+    QSettings status(path, QSettings::IniFormat);
+    status.beginGroup("live");
+    status.setValue("fps", qRound(stats.renderedFps * 10) / 10.0);
+    status.setValue("receivedFps", qRound(stats.receivedFps * 10) / 10.0);
+    status.setValue("targetFps", stats.targetFps);
+    status.setValue("mbps", qRound(stats.megabitsPerSec * 10) / 10.0);
+    status.setValue("rttMs", stats.rttMs);
+    status.setValue("decodeMs", qRound(stats.decodeMs * 100) / 100.0);
+    status.setValue("droppedPercent", qRound(stats.droppedPercent * 10) / 10.0);
+    status.setValue("time", QDateTime::currentMSecsSinceEpoch());
+    status.endGroup();
+    status.sync();
+}
+
 void Session::interrupt()
 {
     // Stop any connection in progress
@@ -2771,6 +2804,7 @@ void Session::exec()
             m_StreamingReported = true;
             reportStreamState("streaming");
         }
+        reportLiveStats();
         if (hostWarningVisible && std::chrono::steady_clock::now() >= hostWarningExpiresAt) {
             m_OverlayManager.setStatusMessage(Overlay::StatusSource::HostLaunch, "");
             hostWarningVisible = false;
