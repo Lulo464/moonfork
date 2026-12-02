@@ -4,6 +4,7 @@
 
 #include <functional>
 #include <QObject>
+#include <QHash>
 #include <QVariantList>
 #include <QStringList>
 #include <QVariantMap>
@@ -158,6 +159,10 @@ signals:
     void deviceStatusChanged();
     // error is empty on success.
     void autoPairFinished(const QString& error);
+    // Shortcuts pressed in a stream window (see Session::requestPanelAction).
+    void soundRequested(int slot);
+    void restartRequested(int slot);
+    void panelRequested();
 
 private:
     struct AutoPair {
@@ -217,6 +222,13 @@ private:
     int m_CheckGeneration = 0;
     QList<QProcess*> m_CheckProcesses;
     QList<QProcess*> m_Streams;
+    // Where each running stream's window is (screen index), and its start,
+    // for the shortcut requests the streams write.
+    QHash<int, int> m_StreamScreens;
+    QHash<int, qint64> m_StreamStarted;
+    QHash<int, qint64> m_LastRequest;
+    QTimer* m_RequestTimer = nullptr;
+    void pollRequests();
 
     AutoPair m_AutoPair;
 

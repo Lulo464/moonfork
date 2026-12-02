@@ -161,6 +161,13 @@ private:
         KeyComboQuitAndExit,
         KeyComboToggleKeyboardGrab,
         KeyComboToggleTimingGraph,
+        // Streams started by the multi-screen panel only.
+        KeyComboPanelStopAll,
+        KeyComboPanelSoundHere,
+        KeyComboPanelReconnect,
+        KeyComboPanelShow,
+        KeyComboPanelScreen1,
+        KeyComboPanelScreen9 = KeyComboPanelScreen1 + 8,
         KeyComboMax
     };
 

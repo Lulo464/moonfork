@@ -137,6 +137,28 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     m_SpecialKeyCombos[KeyComboToggleTimingGraph].scanCode = SDL_SCANCODE_F;
     m_SpecialKeyCombos[KeyComboToggleTimingGraph].enabled = true;
 
+    // Multi-screen panel: all streams, sound, reconnect, panel, screen N.
+    const bool panelStream = !prefs.controlFile.isEmpty();
+    const struct { KeyCombo combo; SDL_Keycode key; SDL_Scancode scan; } panelCombos[] = {
+        { KeyComboPanelStopAll, SDLK_a, SDL_SCANCODE_A },
+        { KeyComboPanelSoundHere, SDLK_t, SDL_SCANCODE_T },
+        { KeyComboPanelReconnect, SDLK_r, SDL_SCANCODE_R },
+        { KeyComboPanelShow, SDLK_p, SDL_SCANCODE_P },
+    };
+    for (const auto& c : panelCombos) {
+        m_SpecialKeyCombos[c.combo].keyCombo = c.combo;
+        m_SpecialKeyCombos[c.combo].keyCode = c.key;
+        m_SpecialKeyCombos[c.combo].scanCode = c.scan;
+        m_SpecialKeyCombos[c.combo].enabled = panelStream;
+    }
+    for (int i = 0; i < 9; i++) {
+        const auto combo = static_cast<KeyCombo>(KeyComboPanelScreen1 + i);
+        m_SpecialKeyCombos[combo].keyCombo = combo;
+        m_SpecialKeyCombos[combo].keyCode = SDLK_1 + i;
+        m_SpecialKeyCombos[combo].scanCode = static_cast<SDL_Scancode>(SDL_SCANCODE_1 + i);
+        m_SpecialKeyCombos[combo].enabled = panelStream;
+    }
+
     m_OldIgnoreDevices = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES);
     m_OldIgnoreDevicesExcept = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT);
 

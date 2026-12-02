@@ -35,6 +35,7 @@
 #include "video/ffmpeg.h"
 #include "video/ffmpeg-renderers/pacer/vrr/receivedeadline.h"
 #ifdef Q_OS_WIN
+#include <qt_windows.h>
 #include "video/ffmpeg-renderers/pacer/vrrpacingworker.h"
 #endif
 #endif
@@ -2492,8 +2493,20 @@ void Session::pollControlFile(bool force)
     }
     m_ControlFileStamp = stamp;
 
-    const bool muted = stamp != 0 &&
-            QSettings(m_Preferences->controlFile, QSettings::IniFormat).value("muted", false).toBool();
+    QSettings control(m_Preferences->controlFile, QSettings::IniFormat);
+    // The panel asks this stream to come to the front (another stream's
+    // shortcut for this screen). The first read only notes the value.
+    const qint64 focus = stamp != 0 ? control.value("focus", 0).toLongLong() : 0;
+    if (m_LastFocusRequest >= 0 && focus > m_LastFocusRequest && m_Window != nullptr) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Brought to the front by the multi-screen panel");
+        SDL_RaiseWindow(m_Window);
+        int w = 0, h = 0;
+        SDL_GetWindowSize(m_Window, &w, &h);
+        SDL_WarpMouseInWindow(m_Window, w / 2, h / 2);
+    }
+    m_LastFocusRequest = focus;
+
+    const bool muted = stamp != 0 && control.value("muted", false).toBool();
     if (muted != m_RemoteMuted) {
         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Audio %s by the multi-screen panel",
                     muted ? "muted" : "unmuted");
@@ -2510,6 +2523,26 @@ void Session::reportStreamState(const char* state)
     QSettings status(path, QSettings::IniFormat);
     status.setValue("state", QString::fromLatin1(state));
     status.setValue("time", QDateTime::currentMSecsSinceEpoch());
+    status.sync();
+}
+
+void Session::requestPanelAction(const char* action, int value)
+{
+    if (m_Preferences->controlFile.isEmpty()) {
+        return;
+    }
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Asking the multi-screen panel: %s %d", action, value);
+#ifdef Q_OS_WIN32
+    // This window has the focus; let the panel or another stream take it.
+    AllowSetForegroundWindow(ASFW_ANY);
+#endif
+    const QString path = QFileInfo(m_Preferences->controlFile).dir().filePath("stream-status.ini");
+    QSettings status(path, QSettings::IniFormat);
+    status.beginGroup("request");
+    status.setValue("action", QString::fromLatin1(action));
+    status.setValue("value", value);
+    status.setValue("id", QDateTime::currentMSecsSinceEpoch());
+    status.endGroup();
     status.sync();
 }
 
