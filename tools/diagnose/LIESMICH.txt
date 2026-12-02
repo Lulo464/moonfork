@@ -1,0 +1,30 @@
+Moonfork-Diagnose
+=================
+
+Sammelt alles, was bei der Fehlersuche hilft, in ein ZIP auf dem Desktop:
+von Moonfork (Client), dem Kopplungsdienst und Vibepollo, je nachdem, was
+auf diesem PC installiert ist. Also einmal auf dem Client-PC und einmal auf
+dem PC mit Vibepollo ausfuehren.
+
+1. Diagnose.cmd doppelklicken und die Adminabfrage bestaetigen.
+2. Nach ein paar Sekunden oeffnet sich der Explorer mit
+   Moonfork-Diagnose-<PC>-<Datum>.zip auf dem Desktop.
+3. Diese Datei weitergeben.
+
+Enthalten:
+  - Windows-Version, Grafikkarten und Treiber, Bildschirme und Anordnung,
+    IP-Adressen, lauschende Ports, laufende Prozesse, Dienste, geplante
+    Aufgaben und Firewall-Regeln von Moonfork und Vibepollo
+  - Moonfork: Version, fehlende DLLs, Einstellungen, die letzten Logs,
+    die Multi-Screen-Slots
+  - Kopplungsdienst: Version, Status, Log, Konfiguration, bekannte Geraete
+  - Vibepollo: Version, Logs, Konfiguration, apps.json und eine Pruefung der
+    Statusdateien (gueltiges JSON? nur Nullbytes?)
+
+Entfernt werden Passwoerter, Tokens, das Client-Secret, die Passphrase,
+Zertifikate und Schluessel. Die Statusdateien von Vibepollo (gekoppelte
+Geraete, API-Tokens) kommen nicht ins ZIP, nur ihre Pruefung. Im ZIP steht
+eine LIESMICH.txt mit allem, was gesammelt wurde. Bitte vor dem
+Weitergeben kurz hineinschauen.
+
+Das Skript aendert nichts am System.

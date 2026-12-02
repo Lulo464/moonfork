@@ -46,6 +46,7 @@ Alle Dateien gibt es unter **[Releases](https://github.com/Lulo464/moonfork/rele
 | `MoonlightPortable-x64-<version>.zip` | Moonfork für Windows ohne Installation |
 | `Moonlight-<version>-x86_64.AppImage` | Moonfork für Linux |
 | `MoonlightPairingService-<version>.zip` | Kopplungsdienst für den PC, auf dem Vibepollo läuft |
+| `MoonforkDiagnose-<version>.zip` | Diagnose: sammelt Logs und Einstellungen (ohne Passwörter, Tokens, Schlüssel) in ein ZIP zum Weitergeben |
 
 ## Schnellstart
 
@@ -82,8 +83,8 @@ Gebaut wird nur, wenn du es startest. Es läuft kein Workflow automatisch.
 1. **Actions → Release → Run workflow**.
 2. Bei **Version** z. B. `6.3.0` eintragen. Die Version muss die Form `x.y.z` haben und
    höher sein als die letzte. Daran erkennt die Update-Prüfung neue Versionen.
-3. Anhaken, was gebaut werden soll: **Windows**, **Linux**, **Kopplungsdienst**
-   (standardmäßig alles).
+3. Anhaken, was gebaut werden soll: **Windows**, **Linux**, **Kopplungsdienst**,
+   **Diagnose** (standardmäßig alles).
 
 Alles Gebaute landet im Release `v<version>`. Startest du dieselbe Version noch einmal,
 werden Dateien ergänzt oder ersetzt.
