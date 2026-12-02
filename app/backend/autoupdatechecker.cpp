@@ -14,6 +14,7 @@
 #include <limits>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
+#include <tlhelp32.h>
 #include <QLibrary>
 #include <QCoreApplication>
 #endif
@@ -110,6 +111,37 @@ void AutoUpdateChecker::start()
     m_Releases = {};
     m_Candidate = {};
     requestPage();
+#endif
+}
+
+bool AutoUpdateChecker::autoInstall() const
+{
+    return QSettings().value("autoInstallUpdates", true).toBool();
+}
+
+void AutoUpdateChecker::setAutoInstall(bool enabled)
+{
+    if (autoInstall() == enabled) return;
+    QSettings().setValue("autoInstallUpdates", enabled);
+    emit autoInstallChanged();
+}
+
+bool AutoUpdateChecker::otherMoonlightRunning()
+{
+#ifdef Q_OS_WIN
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) return true;
+    const DWORD self = GetCurrentProcessId();
+    PROCESSENTRY32W entry {};
+    entry.dwSize = sizeof(entry);
+    bool found = false;
+    for (BOOL more = Process32FirstW(snapshot, &entry); more && !found; more = Process32NextW(snapshot, &entry)) {
+        found = entry.th32ProcessID != self && _wcsicmp(entry.szExeFile, L"Moonlight.exe") == 0;
+    }
+    CloseHandle(snapshot);
+    return found;
+#else
+    return false;
 #endif
 }
 
@@ -359,6 +391,23 @@ void AutoUpdateChecker::finishSelection()
     emit installStateChanged();
 #endif
     announce(m_Candidate);
+#ifdef Q_OS_WIN
+    // Install a stable update on its own, but never under a running stream.
+    if (autoInstall() && canInstall() && !m_Candidate.value("prerelease").toBool()) {
+        if (otherMoonlightRunning()) {
+            qInfo() << "Update found; not installing it automatically while a stream runs";
+        }
+        else if (QSettings().value("autoInstallTried").toString() == m_Candidate.value("tag_name").toString()) {
+            // Tried once already (declined or failed): only offer it.
+            qInfo() << "Update" << m_Candidate.value("tag_name").toString() << "was installed automatically before; not again";
+        }
+        else {
+            qInfo() << "Installing update" << m_Candidate.value("tag_name").toString() << "automatically";
+            QSettings().setValue("autoInstallTried", m_Candidate.value("tag_name").toString());
+            installUpdate();
+        }
+    }
+#endif
     stopCheck();
 }
 
@@ -462,13 +511,18 @@ void AutoUpdateChecker::installUpdate()
         }
         file.close();
         setInstallState("starting");
-        // Start the installer a moment after Moonlight has quit, so no file
-        // is in use.
-        // cmd /c "ping ... & "<installer>" /passive": cmd drops the outer quotes.
+        // Start the installer a moment after Moonlight has quit. Streams run
+        // as their own Moonlight processes: end them too, so no file is in
+        // use (an installer that cannot replace a file leaves it missing
+        // until a reboot). Then start Moonlight again.
+        // cmd /c "ping ... & taskkill ... & "<installer>" /passive & start "" "<moonlight>"":
+        // cmd drops the outer quotes.
         QProcess installer;
         installer.setProgram(QStringLiteral("cmd.exe"));
-        installer.setNativeArguments(QStringLiteral("/c \"ping -n 3 127.0.0.1 >nul & \"%1\" /passive\"")
-                                         .arg(QDir::toNativeSeparators(path)));
+        installer.setNativeArguments(QStringLiteral("/c \"ping -n 3 127.0.0.1 >nul & taskkill /f /im Moonlight.exe >nul 2>&1 & "
+                                                    "ping -n 2 127.0.0.1 >nul & \"%1\" /passive & start \"\" \"%2\"\"")
+                                         .arg(QDir::toNativeSeparators(path),
+                                              QDir::toNativeSeparators(QCoreApplication::applicationFilePath())));
         if (!installer.startDetached()) {
             setInstallState("failed", tr("Could not start the installer."));
             return;

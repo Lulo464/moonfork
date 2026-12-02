@@ -39,6 +39,10 @@ type Config struct {
 	// Lulo464/moonfork; "" turns update checks off.
 	UpdateRepo *string `json:"update_repo"`
 
+	// Install a newer release on its own (at start and every 6 hours) and
+	// restart. Default true; false only shows it on the status page.
+	AutoUpdate *bool `json:"auto_update"`
+
 	// Permissions a newly paired device gets. Names: list, view, launch,
 	// controller, touch, pen, mouse, keyboard, clipboard_set, clipboard_read,
 	// file_upload, file_download, server_cmd.

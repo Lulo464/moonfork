@@ -7,6 +7,7 @@ QtObject {
     function installUpdate() {}
     property bool notifyPrereleases: false
     property bool canInstall: false
+    property bool autoInstall: true
     property string installState: ""
     property string installError: ""
 }

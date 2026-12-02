@@ -118,6 +118,13 @@ GitHub lists for the file, quits and runs the installer. Elsewhere the button
 opens the release page. **Settings → About** has the same action and
 **Dismiss update**.
 
+**Automatic updates** (Windows, on by default; *Settings → Install updates
+automatically*): at start, a new stable release is installed without a
+click. Moonlight quits, ends its stream processes, runs the installer
+(passive) and starts again. Windows asks for administrator rights. Not while
+a stream runs, never prereleases, and each version only once: a declined or
+failed install is then only offered.
+
 ## Building a release
 
 Release versions are `x.y.z` and must grow, starting above 6.2.0 (for

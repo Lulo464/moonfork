@@ -146,6 +146,7 @@ Moonlight comes from, for example the WireGuard subnet.
 | `vibepollo.token` | A Vibepollo API token (recommended), or `username` and `password` of the web UI. |
 | `vibepollo.cert_sha256` | Optional fingerprint of Vibepollo's web certificate. Empty skips the check, which is only safe for `localhost`. |
 | `host_settings` | Vibepollo settings the status page checks and can fix (see above). |
+| `auto_update` | Install a newer release on its own, at start and every 6 hours, and restart (Windows, released builds). Default `true`; `false` only shows it on the status page. |
 | `update_repo` | Repository whose releases update the service. Default `Lulo464/moonfork`; `""` turns updates off. |
 | `state_file` | Where installations and device tokens are kept. Default: `pairing-service-state.json` next to the configuration. |
 | `permissions` | What a newly paired device may do: `list`, `view`, `launch`, `controller`, `touch`, `pen`, `mouse`, `keyboard`, `clipboard_set`, `clipboard_read`, `file_upload`, `file_download`, `server_cmd`. |

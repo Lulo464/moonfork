@@ -82,6 +82,8 @@ func (s *server) watchUpdates() {
 	for {
 		if err := s.checkUpdate(); err != nil {
 			log.Printf("update check: %v", err)
+		} else if release := s.availableUpdate(); release != nil && s.autoUpdate() {
+			s.autoInstall(release)
 		}
 		time.Sleep(updateCheckInterval)
 	}
@@ -257,4 +259,31 @@ func (s *server) cleanupUpdate() {
 	if current, err := os.Executable(); err == nil {
 		os.Remove(current + ".old")
 	}
+}
+
+func (s *server) autoUpdate() bool {
+	return s.cfg.AutoUpdate == nil || *s.cfg.AutoUpdate
+}
+
+// autoInstall installs a release without anyone asking and restarts the
+// service. Streams are not affected: they do not pass through the service.
+func (s *server) autoInstall(release *releaseInfo) {
+	// Each version is tried once on its own: a release that fails or does
+	// not start would otherwise be installed again after every restart.
+	marker := s.cfg.StateFile + ".auto-update"
+	if tried, err := os.ReadFile(marker); err == nil && strings.TrimSpace(string(tried)) == release.Version {
+		return
+	}
+	if err := os.WriteFile(marker, []byte(release.Version), 0o600); err != nil {
+		log.Printf("automatic update: %v", err)
+		return
+	}
+	if err := s.installUpdate(release); err != nil {
+		s.event(eventError, "Automatisches Update fehlgeschlagen", "Automatic update failed", err.Error())
+		return
+	}
+	s.event(eventOK, "Automatisches Update auf "+release.Version+" – Neustart",
+		"Updated automatically to "+release.Version+" – restarting", "")
+	time.Sleep(500 * time.Millisecond)
+	s.restartAfterUpdate()
 }

@@ -706,6 +706,21 @@
     <name>SettingsView</name>
     <message>
         <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Install updates automatically</source>
+        <translation>Updates automatisch installieren</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>At start, Moonfork installs a new stable release and starts again. Not while a stream runs. Windows asks once for administrator rights.</source>
+        <translation>Beim Start installiert Moonfork ein neues stabiles Release und startet neu. Nicht, während ein Stream läuft. Windows fragt dabei nach Administratorrechten.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Enabled by default. Turn off to receive only stable update notifications. Prereleases are never installed automatically.</source>
+        <translation>Standardmäßig an. Ausschalten, um nur über stabile Updates informiert zu werden. Vorabversionen werden nie automatisch installiert.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
         <source>Install update %1</source>
         <translation>Update %1 installieren</translation>
     </message>

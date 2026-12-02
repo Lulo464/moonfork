@@ -38,8 +38,11 @@ Konfiguration spaeter aendern: pairing-service.json in DIESEM Ordner
 bearbeiten und Installieren.cmd erneut ausfuehren.
 
 Statusseite: Mit "Anmelden" (Pocket ID) lassen sich dort alle Streams
-beenden, abweichende Vibepollo-Einstellungen korrigieren und Updates des
-Dienstes installieren. Das Update holt die neue Version aus dem Release,
-prueft die Pruefsumme und startet den Dienst neu; die Konfiguration bleibt.
+beenden und abweichende Vibepollo-Einstellungen korrigieren.
+
+Updates: Der Dienst sucht beim Start und alle 6 Stunden nach einer neuen
+Version, installiert sie selbst (Pruefsumme geprueft) und startet neu; die
+Konfiguration bleibt. Mit "auto_update": false nur auf der Statusseite
+anzeigen und dort per Klick installieren.
 
 Entfernen: Doppelklick auf "Deinstallieren.cmd".

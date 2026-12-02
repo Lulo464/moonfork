@@ -824,3 +824,21 @@ func TestCheckinDropsStalePlacements(t *testing.T) {
 		t.Fatalf("layout: %v", placements)
 	}
 }
+
+func TestAutoInstallTriesAVersionOnce(t *testing.T) {
+	dir := t.TempDir()
+	s := &server{cfg: &Config{StateFile: dir + "/state.json"}}
+	release := &releaseInfo{Version: "9.9.9", AssetURL: "http://127.0.0.1:1/none.zip", Digest: "sha256:00"}
+	s.autoInstall(release) // the download fails
+	data, err := os.ReadFile(dir + "/state.json.auto-update")
+	if err != nil || string(data) != "9.9.9" {
+		t.Fatalf("marker: %q %v", data, err)
+	}
+	if len(s.events) != 1 {
+		t.Fatalf("events after a failed try: %v", s.events)
+	}
+	s.autoInstall(release)
+	if len(s.events) != 1 {
+		t.Fatalf("tried the same version again: %v", s.events)
+	}
+}
