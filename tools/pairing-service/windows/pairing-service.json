@@ -23,5 +23,6 @@
 
   "physical_displays": "off",
   "game_frame_cap": "off",
+  "tray": true,
   "permissions": ["list", "view", "launch", "controller", "touch", "pen", "mouse", "keyboard"]
 }

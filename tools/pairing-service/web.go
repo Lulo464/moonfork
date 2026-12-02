@@ -187,7 +187,10 @@ func (s *server) running(clients []map[string]any) []runningStream {
 // handleStatusJSON feeds the status page's live view.
 func (s *server) handleStatusJSON(w http.ResponseWriter, r *http.Request) {
 	clients, err := s.vibepollo.Clients()
-	answer := map[string]any{"vibepollo": err == nil}
+	answer := map[string]any{"vibepollo": err == nil, "version": version}
+	if release := s.availableUpdate(); release != nil {
+		answer["update"] = release.Version
+	}
 	if err == nil {
 		answer["running"] = s.running(clients)
 	}

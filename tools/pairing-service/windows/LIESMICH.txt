@@ -58,4 +58,9 @@ Der Dienst setzt dafuer bei den Moonfork-Geraeten in Vibepollo eigene
 Einstellungen (frame_limiter_enable und frame_limiter_auto_virtual_framegen).
 "keep" laesst Vibepollos Einstellungen gelten.
 
+Tray-Symbol: Bei jeder Anmeldung erscheint unten rechts ein Mond-Symbol.
+Der Punkt zeigt den Zustand: gruen = laeuft, gelb = Update verfuegbar,
+rot = Dienst oder Vibepollo antwortet nicht. Klick: Statusseite oeffnen.
+Rechtsklick: Version, Zustand, Log. Abschalten mit "tray": false.
+
 Entfernen: Doppelklick auf "Deinstallieren.cmd".

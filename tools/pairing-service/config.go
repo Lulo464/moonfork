@@ -44,6 +44,10 @@ type Config struct {
 	// restart. Default true; false only shows it on the status page.
 	AutoUpdate *bool `json:"auto_update"`
 
+	// Windows: a tray icon for every signed-in user (pairing-tray.exe, from
+	// a sign-in task the service registers). Default true.
+	Tray *bool `json:"tray"`
+
 	// Permissions a newly paired device gets. Names: list, view, launch,
 	// controller, touch, pen, mouse, keyboard, clipboard_set, clipboard_read,
 	// file_upload, file_download, server_cmd.
