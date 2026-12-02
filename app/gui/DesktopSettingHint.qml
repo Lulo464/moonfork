@@ -1,5 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.5
+import QtQuick.Window 2.2
+import "ConsoleStyle.js" as Style
 
 Item {
     id: hint
@@ -19,7 +21,7 @@ Item {
         text: hint.unavailable && (!hint.fullText || hint.explicitOnly) ? qsTr("Unavailable with the current settings or device.") :
               (hint.unavailable ? qsTr("Unavailable") + " · " : "") + (hint.explicitOnly ? "" : hint.fullText.split("\n\n")[0])
         font.family: "Inter"
-        font.pixelSize: 14
+        font.pixelSize: Style.dpx(14, hint.Window.window)
         color: "#bac1cb"
         wrapMode: Text.Wrap
         maximumLineCount: 2
@@ -31,13 +33,13 @@ Item {
         visible: hint.hasMore
         anchors.left: parent.left
         anchors.top: summary.bottom
-        height: 28
-        leftPadding: 6
-        rightPadding: 6
+        height: Style.dpx(28, hint.Window.window)
+        leftPadding: Style.dpx(6, hint.Window.window)
+        rightPadding: Style.dpx(6, hint.Window.window)
         topPadding: 0
         bottomPadding: 0
         text: qsTr("More help")
-        font.pixelSize: 14
+        font.pixelSize: Style.dpx(14, hint.Window.window)
         activeFocusOnTab: true
         Keys.onTabPressed: function(event) { hint.row.settingsNavigation.tabInForm(more, !!(event.modifiers & Qt.ShiftModifier)) }
         Keys.onBacktabPressed: hint.row.settingsNavigation.tabInForm(more, true)

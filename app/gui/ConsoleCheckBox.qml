@@ -17,9 +17,9 @@ CheckBox {
     Keys.onPressed: function(event) { event.accepted = settingsNavigation ? settingsNavigation.handleRowKey(control, event) : false }
     onActiveFocusChanged: if (activeFocus && settingsNavigation) settingsNavigation.rowFocused(control)
     property string description: ToolTip.text
-    implicitHeight: Math.max(desktop ? 48 : Style.px(64, Window.window), labels.implicitHeight + topPadding + bottomPadding)
+    implicitHeight: Math.max(desktop ? Style.dpx(48, Window.window) : Style.px(64, Window.window), labels.implicitHeight + topPadding + bottomPadding)
     leftPadding: Style.px(16, Window.window); rightPadding: Style.px(64, Window.window)
-    topPadding: desktop ? 11 : Style.px(16, Window.window); bottomPadding: topPadding
+    topPadding: desktop ? Style.dpx(11, Window.window) : Style.px(16, Window.window); bottomPadding: topPadding
     background: Rectangle {
         color: control.activeFocus ? Style.control : control.desktop && control.settingsNavigation.hoverRow === control ? "#232a32" : "transparent"; radius: Style.px(6, control.Window.window)
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Style.outline }
@@ -27,7 +27,7 @@ CheckBox {
     }
     indicator: Rectangle {
         x: control.width - width - Style.px(16, control.Window.window); y: (control.height-height)/2
-        width: control.desktop ? 20 : Style.px(24, control.Window.window); height: width; radius: Style.px(4, control.Window.window)
+        width: control.desktop ? Style.dpx(20, control.Window.window) : Style.px(24, control.Window.window); height: width; radius: Style.px(4, control.Window.window)
         color: control.checked ? (control.desktop ? "#9bcfff" : Style.text) : "transparent"; border.color: control.enabled ? Style.muted : Style.disabled; border.width: 1
         Canvas {
             anchors.fill: parent; visible: control.checked
@@ -39,7 +39,7 @@ CheckBox {
         implicitHeight: labels.implicitHeight
         Column {
         id: labels; width: parent.width; anchors.verticalCenter: parent.verticalCenter; spacing: control.desktop ? 4 : Style.px(8, control.Window.window)
-        ConsoleText { width: parent.width; font.pixelSize: control.desktop ? 16 : Style.typeSize("body", control.Window.window); text: control.text; wrapMode: Text.Wrap; color: control.enabled ? Style.text : Style.disabled }
+        ConsoleText { width: parent.width; font.pixelSize: control.desktop ? Style.dpx(16, control.Window.window) : Style.typeSize("body", control.Window.window); text: control.text; wrapMode: Text.Wrap; color: control.enabled ? Style.text : Style.disabled }
         DesktopSettingHint {
             id: checkHint
             row: control

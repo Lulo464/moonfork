@@ -22,7 +22,7 @@ Item {
     Accessible.onPressAction: activateSetting()
     activeFocusOnTab: !editor || editor.enabled
     width: parent ? parent.width : 600
-    implicitHeight: desktop ? Math.max(54, labelHolder.height + 20, editorHolder.height + 12) : Math.max(Style.px(64, Window.window), labelItem ? labelItem.implicitHeight + Style.px(24, Window.window) : 0)
+    implicitHeight: desktop ? Math.max(Style.dpx(54, Window.window), labelHolder.height + Style.dpx(20, Window.window), editorHolder.height + Style.dpx(12, Window.window)) : Math.max(Style.px(64, Window.window), labelItem ? labelItem.implicitHeight + Style.px(24, Window.window) : 0)
     height: implicitHeight
     onLabelItemChanged: if (labelItem) { labelItem.parent = labelHolder; labelItem.width = Qt.binding(function() { return labelHolder.width }); labelItem.wrapMode = Text.Wrap }
     onEditorChanged: if (editor) {
@@ -39,7 +39,7 @@ Item {
         target: row.labelItem
         property: "font.pixelSize"
         when: !!row.labelItem && row.desktop
-        value: 16
+        value: Style.dpx(16, row.Window.window)
     }
     Rectangle { anchors.fill: parent; color: row.rowFocused ? Style.control : row.desktop && row.settingsNavigation && row.settingsNavigation.hoverRow === row ? "#232a32" : "transparent"; radius: Style.px(6, row.Window.window) }
     Item { id: labelHolder; x: Style.px(16, row.Window.window); y: (row.height - height) / 2; width: editorHolder.x - x - Style.px(24, row.Window.window); height: (row.labelItem ? row.labelItem.implicitHeight : 0) + (inlineHint.visible ? inlineHint.implicitHeight + 4 : 0); opacity: !row.editor || row.editor.enabled ? 1 : 0.5 }
@@ -53,7 +53,7 @@ Item {
         height: implicitHeight
         z: 2
     }
-    Item { id: editorHolder; width: row.desktop ? Math.min(250, row.width * 0.38) : Math.min(Style.px(280, row.Window.window), Math.round(row.width * 0.43)); x: row.width - width - Style.px(16, row.Window.window); y: (row.height - (row.editor ? row.editor.implicitHeight : 0)) / 2; height: row.editor ? row.editor.implicitHeight : 0 }
+    Item { id: editorHolder; width: row.desktop ? Math.min(Style.dpx(250, row.Window.window), row.width * 0.38) : Math.min(Style.px(280, row.Window.window), Math.round(row.width * 0.43)); x: row.width - width - Style.px(16, row.Window.window); y: (row.height - (row.editor ? row.editor.implicitHeight : 0)) / 2; height: row.editor ? row.editor.implicitHeight : 0 }
     MouseArea { width: editorHolder.x; height: row.desktop ? (row.labelItem ? row.labelItem.implicitHeight + 8 : 24) : parent.height; enabled: !row.editor || row.editor.enabled; onClicked: { row.forceActiveFocus(); row.activateSetting() } }
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Style.outline }
     ConsoleFocus { focused: row.rowFocused; radius: Style.px(6, row.Window.window) }

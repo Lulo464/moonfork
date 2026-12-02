@@ -1,5 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.5
+import QtQuick.Window 2.2
+import "ConsoleStyle.js" as Style
 
 ListView {
     id: list
@@ -31,25 +33,25 @@ ListView {
     function choose() { if (model && currentIndex >= 0 && currentIndex < count) picked(model[currentIndex]) }
     header: Label {
         width: list.width
-        height: 40
+        height: Style.dpx(40, list.Window.window)
         text: qsTr("Search results")
-        font.pixelSize: 22; font.weight: Font.DemiBold
+        font.pixelSize: Style.dpx(22, list.Window.window); font.weight: Font.DemiBold
     }
     delegate: ItemDelegate {
         width: list.width
-        height: 58
+        height: Style.dpx(58, list.Window.window)
         text: modelData.label
         highlighted: ListView.isCurrentItem
         Accessible.name: modelData.group + ", " + text
         contentItem: Column {
             spacing: 2
-            Text { width: parent.width; text: modelData.label; font.pixelSize: 16; color: "#f2f4f7"; elide: Text.ElideRight }
-            Text { width: parent.width; text: modelData.group; font.pixelSize: 13; color: "#b8c1cb"; elide: Text.ElideRight }
+            Text { width: parent.width; text: modelData.label; font.pixelSize: Style.dpx(16, list.Window.window); color: "#f2f4f7"; elide: Text.ElideRight }
+            Text { width: parent.width; text: modelData.group; font.pixelSize: Style.dpx(13, list.Window.window); color: "#b8c1cb"; elide: Text.ElideRight }
         }
         onClicked: list.picked(modelData)
     }
     Label {
-        y: 48
+        y: Style.dpx(48, list.Window.window)
         visible: !list.count
         width: parent.width
         wrapMode: Text.Wrap
