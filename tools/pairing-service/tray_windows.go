@@ -66,6 +66,7 @@ const (
 	wmApp         = 0x8000
 	wmTray        = wmApp + 1
 	wmTrayStatus  = wmApp + 2
+	wmTrayBalloon = wmApp + 3
 
 	nimAdd    = 0
 	nimModify = 1
@@ -73,6 +74,8 @@ const (
 	nifMsg    = 0x1
 	nifIcon   = 0x2
 	nifTip    = 0x4
+	nifInfo   = 0x10
+	niifInfo  = 0x1
 
 	mfString    = 0x0
 	mfGrayed    = 0x1
@@ -83,9 +86,10 @@ const (
 
 	errorAlreadyExists = 183
 
-	cmdOpen = 1
-	cmdLog  = 2
-	cmdQuit = 3
+	cmdOpen  = 1
+	cmdLog   = 2
+	cmdQuit  = 3
+	cmdCheck = 4
 )
 
 type wndClassEx struct {
@@ -153,6 +157,9 @@ type tray struct {
 	added     bool
 	program   string
 	startedAt time.Time
+	// Text of the next notification (title, message).
+	balloon  [2]string
+	checking bool
 }
 
 var theTray *tray
@@ -238,6 +245,17 @@ func trayWndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 	case message == wmTrayStatus:
 		t.show(nimModify)
 		return 0
+	case message == wmTrayBalloon:
+		t.mu.Lock()
+		title, text := t.balloon[0], t.balloon[1]
+		t.mu.Unlock()
+		data := t.iconData()
+		data.flags = nifInfo
+		data.infoFlags = niifInfo
+		copyUTF16(data.infoTitle[:], title)
+		copyUTF16(data.info[:], text)
+		procShellNotifyIconW.Call(nimModify, uintptr(unsafe.Pointer(&data)))
+		return 0
 	case message == uintptr(t.taskbar) && t.taskbar != 0:
 		// Explorer restarted: the icon is gone.
 		t.show(nimAdd)
@@ -246,6 +264,8 @@ func trayWndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 		switch wParam & 0xffff {
 		case cmdOpen:
 			t.open(t.url + "/")
+		case cmdCheck:
+			t.checkForUpdates()
 		case cmdLog:
 			t.open(filepath.Join(filepath.Dir(t.program), "pairing-service.log"))
 		case cmdQuit:
@@ -348,6 +368,11 @@ func (t *tray) menu() {
 	}
 	procAppendMenuW.Call(menu, mfSeparator, 0, 0)
 	add(mfString, cmdOpen, t.text("Statusseite öffnen", "Open status page"))
+	if t.isChecking() {
+		add(mfString|mfGrayed, 0, t.text("Suche nach Updates …", "Checking for updates…"))
+	} else {
+		add(mfString, cmdCheck, t.text("Nach Updates suchen", "Check for updates"))
+	}
 	add(mfString, cmdLog, t.text("Log anzeigen", "Show log"))
 	procAppendMenuW.Call(menu, mfSeparator, 0, 0)
 	add(mfString, cmdQuit, t.text("Tray-Symbol schließen", "Close tray icon"))
@@ -490,4 +515,67 @@ func makeTrayIcon(state string) uintptr {
 	data := append(append(header, pixels...), mask...)
 	icon, _, _ := procCreateIconFromResourceEx.Call(uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)), 1, 0x00030000, size, size, 0)
 	return icon
+}
+
+func (t *tray) isChecking() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.checking
+}
+
+func (t *tray) notify(title, text string) {
+	t.mu.Lock()
+	t.balloon = [2]string{title, text}
+	t.mu.Unlock()
+	procPostMessageW.Call(t.hwnd, wmTrayBalloon, 0, 0)
+}
+
+// checkForUpdates asks the service to look for a newer release now and
+// tells the result in a notification.
+func (t *tray) checkForUpdates() {
+	t.mu.Lock()
+	if t.checking {
+		t.mu.Unlock()
+		return
+	}
+	t.checking = true
+	t.mu.Unlock()
+	go func() {
+		defer func() {
+			t.mu.Lock()
+			t.checking = false
+			t.mu.Unlock()
+		}()
+		title := t.text("Moonlight-Kopplungsdienst", "Moonlight pairing service")
+		req, _ := http.NewRequest(http.MethodPost, t.url+"/tray/update-check", nil)
+		req.Header.Set("X-Moonfork-Tray", "1")
+		resp, err := (&http.Client{Timeout: 60 * time.Second}).Do(req)
+		if err != nil {
+			t.notify(title, t.text("Dienst nicht erreichbar.", "The service does not answer."))
+			return
+		}
+		defer resp.Body.Close()
+		var answer struct {
+			Current    string `json:"current"`
+			Possible   bool   `json:"possible"`
+			Update     string `json:"update"`
+			Installing bool   `json:"installing"`
+			Error      string `json:"error"`
+		}
+		json.NewDecoder(resp.Body).Decode(&answer)
+		switch {
+		case resp.StatusCode != http.StatusOK:
+			t.notify(title, t.text("Prüfung fehlgeschlagen: ", "Check failed: ")+answer.Error)
+		case !answer.Possible:
+			t.notify(title, t.text("Diese Version sucht nicht nach Updates.", "This version does not look for updates."))
+		case answer.Update == "":
+			t.notify(title, t.text("Du hast die neueste Version ("+answer.Current+").", "You have the newest version ("+answer.Current+")."))
+		case answer.Installing:
+			t.notify(title, t.text("Version "+answer.Update+" gefunden. Sie wird installiert, der Dienst startet gleich neu.",
+				"Found version "+answer.Update+". Installing it; the service restarts in a moment."))
+		default:
+			t.notify(title, t.text("Version "+answer.Update+" ist verfügbar. Installieren auf der Statusseite.",
+				"Version "+answer.Update+" is available. Install it on the status page."))
+		}
+	}()
 }

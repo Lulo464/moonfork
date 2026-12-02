@@ -270,11 +270,17 @@ func (s *server) autoUpdate() bool {
 func (s *server) autoInstall(release *releaseInfo) {
 	// Each version is tried once on its own: a release that fails or does
 	// not start would otherwise be installed again after every restart.
-	marker := s.cfg.StateFile + ".auto-update"
-	if tried, err := os.ReadFile(marker); err == nil && strings.TrimSpace(string(tried)) == release.Version {
+	if tried, err := os.ReadFile(s.autoUpdateMarker()); err == nil && strings.TrimSpace(string(tried)) == release.Version {
 		return
 	}
-	if err := os.WriteFile(marker, []byte(release.Version), 0o600); err != nil {
+	s.installNow(release)
+}
+
+func (s *server) autoUpdateMarker() string { return s.cfg.StateFile + ".auto-update" }
+
+// installNow installs a release and restarts; it notes the version as tried.
+func (s *server) installNow(release *releaseInfo) {
+	if err := os.WriteFile(s.autoUpdateMarker(), []byte(release.Version), 0o600); err != nil {
 		log.Printf("automatic update: %v", err)
 		return
 	}
@@ -286,4 +292,44 @@ func (s *server) autoInstall(release *releaseInfo) {
 		"Updated automatically to "+release.Version+" – restarting", "")
 	time.Sleep(500 * time.Millisecond)
 	s.restartAfterUpdate()
+}
+
+// handleTrayUpdateCheck checks for a newer release now, for the tray icon's
+// "Check for updates". With auto_update on, a release found is installed (the
+// user asked, so even one tried before). Only a check and a verified release
+// from update_repo can result, so it needs no sign-in; the custom header keeps
+// web pages from sending it, and checks are at most one per 30 seconds.
+func (s *server) handleTrayUpdateCheck(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("X-Moonfork-Tray") != "1" {
+		apiError(w, http.StatusForbidden, "not allowed")
+		return
+	}
+	answer := map[string]any{"current": version, "possible": s.updatesPossible()}
+	if !s.updatesPossible() {
+		writeJSON(w, http.StatusOK, answer)
+		return
+	}
+	s.mu.Lock()
+	recent := time.Since(s.lastTrayCheck) < 30*time.Second
+	if !recent {
+		s.lastTrayCheck = time.Now()
+	}
+	s.mu.Unlock()
+	if !recent {
+		if err := s.checkUpdate(); err != nil {
+			apiError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+	}
+	release := s.availableUpdate()
+	answer["update"] = ""
+	answer["installing"] = false
+	if release != nil {
+		answer["update"] = release.Version
+		if s.autoUpdate() {
+			answer["installing"] = true
+			go s.installNow(release)
+		}
+	}
+	writeJSON(w, http.StatusOK, answer)
 }

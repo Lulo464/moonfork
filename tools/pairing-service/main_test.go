@@ -1053,3 +1053,30 @@ func TestTrayTaskXMLRoundTrip(t *testing.T) {
 		t.Fatal("quoted program not recognised")
 	}
 }
+
+func TestTrayUpdateCheck(t *testing.T) {
+	base, stop := newTestServer(t, &fakeVibepollo{}, []string{"streaming"})
+	defer stop()
+	// Without the tray's header (for example from a web page): refused.
+	resp, err := http.Post(base.URL+"/tray/update-check", "application/json", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("without header: %d", resp.StatusCode)
+	}
+	req, _ := http.NewRequest(http.MethodPost, base.URL+"/tray/update-check", nil)
+	req.Header.Set("X-Moonfork-Tray", "1")
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var answer map[string]any
+	json.NewDecoder(resp.Body).Decode(&answer)
+	// A development build does not update itself.
+	if resp.StatusCode != http.StatusOK || answer["possible"] != false || answer["current"] != version {
+		t.Fatalf("check: %d %v", resp.StatusCode, answer)
+	}
+}

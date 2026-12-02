@@ -81,6 +81,8 @@ type server struct {
 	state   *State
 	// A newer release of the service, if any.
 	update *releaseInfo
+	// When the tray icon last asked for an update check.
+	lastTrayCheck time.Time
 }
 
 func main() {
@@ -208,6 +210,7 @@ func (s *server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /web/stop-all", s.withWeb(s.handleWebStopAll))
 	mux.HandleFunc("POST /web/fix-settings", s.withWeb(s.handleWebFixSettings))
 	mux.HandleFunc("POST /web/update", s.withWeb(s.handleWebUpdate))
+	mux.HandleFunc("POST /tray/update-check", s.handleTrayUpdateCheck)
 	return mux
 }
 
