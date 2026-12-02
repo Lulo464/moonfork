@@ -378,6 +378,111 @@
         <source>Enter the new name for this PC:</source>
         <translation>Geben Sie den neuen Namen für diesen PC ein:</translation>
     </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>%1 is unavailable. Use Options to wake it, or choose another PC.</source>
+        <translation>%1 ist nicht erreichbar. Wecke ihn über die Optionen oder wähle einen anderen PC.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Add PC</source>
+        <translation>PC hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Wake</source>
+        <translation>Wecken</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Pair</source>
+        <translation>Koppeln</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Add a PC</source>
+        <translation>PC hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>PCs</source>
+        <translation>PCs</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>PCs on your network will appear here. You can also enter an address.</source>
+        <translation>PCs in deinem Netzwerk erscheinen hier. Du kannst auch eine Adresse eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Enter the address of your gaming PC.</source>
+        <translation>Gib die Adresse deines Host-PCs ein.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Ready to connect</source>
+        <translation>Bereit zum Verbinden</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Wake your PC, or choose another host.</source>
+        <translation>Wecke deinen PC oder wähle einen anderen Host.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>+ Add PC</source>
+        <translation>+ PC hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Connecting to your PC…</source>
+        <translation>Verbinde mit deinem PC …</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Checking…</source>
+        <translation>Prüfe …</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Pairing required</source>
+        <translation>Kopplung nötig</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Pair PC</source>
+        <translation>PC koppeln</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Enter this PIN on your host PC.</source>
+        <translation>Gib diese PIN auf deinem Host-PC ein.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>For Sunshine, open the PIN page in its web interface.</source>
+        <translation>Bei Sunshine/Vibepollo: Öffne die PIN-Seite in der Weboberfläche.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Waiting for host…</source>
+        <translation>Warte auf den Host …</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Remove PC</source>
+        <translation>PC entfernen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PcView.qml" line="0"/>
+        <source>Keep PC</source>
+        <translation>PC behalten</translation>
+    </message>
 </context>
 <context>
     <name>PendingPairingTask</name>
@@ -486,6 +591,11 @@
         <location filename="../gui/QuitSegue.qml" line="13"/>
         <source>Quitting %1...</source>
         <translation>Beende %1 ...</translation>
+    </message>
+    <message>
+        <location filename="../gui/QuitSegue.qml" line="0"/>
+        <source>Quitting…</source>
+        <translation>Beende …</translation>
     </message>
 </context>
 <context>
@@ -904,7 +1014,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="814"/>
         <source>Borderless windowed mode is required for active VRR streaming. Your saved display mode will be restored for non-VRR sessions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Für aktives VRR-Streaming ist der randlose Fenstermodus nötig. Dein gespeicherter Anzeigemodus wird für Sitzungen ohne VRR wiederhergestellt.</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="826"/>
@@ -939,7 +1049,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="874"/>
         <source>VRR requires V-Sync. Enable V-Sync to change this setting.</source>
-        <translation type="unfinished"></translation>
+        <translation>VRR braucht V-Sync. Aktiviere V-Sync, um diese Einstellung zu ändern.</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="971"/>
@@ -1014,7 +1124,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="1357"/>
         <source>Show configuration warnings</source>
-        <translation type="unfinished"></translation>
+        <translation>Konfigurationswarnungen anzeigen</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1413"/>
@@ -1323,6 +1433,616 @@
         <source>Automatically detect blocked connections (Recommended)</source>
         <translation>Erkenne automatisch geblockte Verbindungen (empfohlen)</translation>
     </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Help</source>
+        <translation>Hilfe</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Select</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Input &amp; Controllers</source>
+        <translation>Eingabe &amp; Controller</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Host</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Interface</source>
+        <translation>Oberfläche</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Diagnostics</source>
+        <translation>Diagnose</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Advanced</source>
+        <translation>Erweitert</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>About</source>
+        <translation>Über</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Unavailable with the current settings or device.</source>
+        <translation>Mit den aktuellen Einstellungen oder diesem Gerät nicht verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Find a setting…</source>
+        <translation>Einstellung suchen …</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Find a setting</source>
+        <translation>Einstellung suchen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Choose the image size requested from the host.</source>
+        <translation>Die Bildgröße, die vom Host angefordert wird.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Choose how many frames per second the host should send.</source>
+        <translation>Wie viele Bilder pro Sekunde der Host senden soll.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Frame rate</source>
+        <translation>Bildrate</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>%1 FPS (Low-latency VRR)</source>
+        <translation>%1 FPS (VRR mit niedriger Latenz)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Automatic selects a compatible codec for the host and client.</source>
+        <translation>Automatisch wählt einen Codec, den Host und Client beide können.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>PyroWave (wired LAN, experimental)</source>
+        <translation>PyroWave (kabelgebundenes LAN, experimentell)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>PyroWave is a GPU wavelet codec. It needs a wired connection with hundreds of Mbps to spare and a host with PyroWave support; other hosts fall back to H.264. On Linux, GPU readback and upload may limit frame rate.</source>
+        <translation>PyroWave ist ein GPU-Wavelet-Codec. Er braucht eine Kabelverbindung mit Hunderten Mbit/s Reserve und einen Host mit PyroWave-Unterstützung; andere Hosts fallen auf H.264 zurück. Unter Linux können GPU-Rücklesen und -Hochladen die Bildrate begrenzen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Video bitrate</source>
+        <translation>Video-Bitrate</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Lower the bitrate on slower connections. Raise it to increase image quality. Changes apply to the next stream.</source>
+        <translation>Bei langsamen Verbindungen die Bitrate senken, für mehr Bildqualität erhöhen. Gilt ab dem nächsten Stream.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Fix it</source>
+        <translation>Beheben</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Copy command</source>
+        <translation>Befehl kopieren</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Calibrate PyroWave…</source>
+        <translation>PyroWave kalibrieren …</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Display &amp; pacing</source>
+        <translation>Anzeige &amp; Taktung</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Enable V-Sync to change frame pacing.</source>
+        <translation>Aktiviere V-Sync, um die Taktung zu ändern.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>VRR</source>
+        <translation>VRR</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>VRR uses adaptive presentation in borderless fullscreen.</source>
+        <translation>VRR nutzt adaptive Darstellung im randlosen Vollbild.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Restart BenQ dock to restore VRR</source>
+        <translation>BenQ-Dock neu starten, um VRR wiederherzustellen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>When Moonlight detects a lost VRR range on the display connected through a supported BenQ GR10, it can restart the dock before streaming. USB and Ethernet briefly disconnect.</source>
+        <translation>Erkennt Moonfork am Bildschirm hinter einem unterstützten BenQ GR10 einen verlorenen VRR-Bereich, kann es das Dock vor dem Streamen neu starten. USB und Ethernet trennen dabei kurz.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Install or update the SteamOS GR10 recovery helper to use this setting.</source>
+        <translation>Installiere oder aktualisiere den SteamOS-GR10-Wiederherstellungshelfer, um diese Einstellung zu nutzen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Ultra Low Latency VRR</source>
+        <translation>Ultra Low Latency VRR</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Ultra Low Latency uses scheduled presentation on supported systems. Latency savings depend on the display, frame rate, and adaptive buffer.</source>
+        <translation>Ultra Low Latency nutzt auf unterstützten Systemen geplante Darstellung. Die Ersparnis hängt von Bildschirm, Bildrate und adaptivem Puffer ab.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Uses low-latency presentation on supported Windows 11 systems, external Mac VRR displays in native Metal fullscreen, SteamOS 3.10 or later, and Linux Wayland displays that support scheduled Vulkan presentation. SteamOS Desktop Mode also requires compositor commit timing. Your VRR timing profile still controls Moonlight&apos;s adaptive buffer.</source>
+        <translation>Nutzt Darstellung mit niedriger Latenz auf unterstützten Windows-11-Systemen, externen Mac-VRR-Bildschirmen im nativen Metal-Vollbild, SteamOS 3.10 oder neuer und Linux-Wayland-Bildschirmen mit geplanter Vulkan-Darstellung. Der SteamOS-Desktopmodus braucht außerdem Compositor-Commit-Timing. Dein VRR-Timing-Profil steuert weiterhin den adaptiven Puffer.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Recommends 116 FPS on a 120 Hz display while preserving custom frame rates. If low-latency presentation is unavailable, standard VRR and the configured buffer are used.</source>
+        <translation>Empfiehlt 116 FPS auf einem 120-Hz-Bildschirm und behält eigene Bildraten bei. Ist Darstellung mit niedriger Latenz nicht verfügbar, gelten normales VRR und der eingestellte Puffer.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Warn when the Steam Performance Overlay is off</source>
+        <translation>Warnen, wenn das Steam-Leistungsoverlay aus ist</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Gamescope bugs can prevent VRR from working with the Steam Performance Overlay off. The warning recommends setting the overlay to level 1 or higher.</source>
+        <translation>Wegen Gamescope-Fehlern kann VRR bei ausgeschaltetem Steam-Leistungsoverlay nicht funktionieren. Die Warnung empfiehlt Stufe 1 oder höher.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Reduce judder</source>
+        <translation>Ruckeln verringern</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Adjusts when frames are shown to smooth small variations in frame timing. This can add a small amount of delay.</source>
+        <translation>Verschiebt den Anzeigezeitpunkt von Frames, um kleine Schwankungen auszugleichen. Kann etwas Verzögerung hinzufügen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Reconnect the stream after changing this setting.</source>
+        <translation>Verbinde den Stream nach dem Ändern dieser Einstellung neu.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>High-performance GPU power while streaming</source>
+        <translation>Hohe GPU-Leistung beim Streamen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Holds an AMD GPU at its high-performance clocks for the whole stream so it cannot drop its clocks between frames, which can delay when the display shows a frame that was ready on time. Uses more power and reduces battery life. Has no effect if GPU clocks are already set manually.</source>
+        <translation>Hält eine AMD-GPU den ganzen Stream über auf hohen Takten, damit sie zwischen Frames nicht heruntertaktet und ein rechtzeitig fertiger Frame verspätet angezeigt wird. Braucht mehr Strom und verkürzt die Akkulaufzeit. Ohne Wirkung, wenn die GPU-Takte schon von Hand eingestellt sind.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Takes effect at the start of the next stream.</source>
+        <translation>Gilt ab dem Start des nächsten Streams.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>VRR diagnostics</source>
+        <translation>VRR-Diagnose</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Trace VRR frames for debugging</source>
+        <translation>VRR-Frames zur Fehlersuche aufzeichnen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Saves frame traces and session logs to the vrr-diagnostics folder on your Desktop, with a separate folder for each stream. Does not change your VRR timing settings.</source>
+        <translation>Speichert Frame-Aufzeichnungen und Sitzungslogs im Ordner vrr-diagnostics auf deinem Desktop, mit einem Ordner pro Stream. Ändert deine VRR-Timing-Einstellungen nicht.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Enable VRR and reconnect the stream to start recording. Tracing can use substantial disk space and add diagnostic overhead. Uncheck this after debugging.</source>
+        <translation>Aktiviere VRR und verbinde den Stream neu, um die Aufzeichnung zu starten. Sie kann viel Speicher belegen und etwas Last erzeugen. Nach der Fehlersuche wieder ausschalten.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Exporting...</source>
+        <translation>Exportiere …</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Export latest recording (ZIP)</source>
+        <translation>Letzte Aufzeichnung exportieren (ZIP)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Open diagnostics folder</source>
+        <translation>Diagnoseordner öffnen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Disconnect before exporting. Logs contain hardware and connection details; review them before sharing. Nothing is uploaded automatically.</source>
+        <translation>Vor dem Export trennen. Logs enthalten Hardware- und Verbindungsdetails; prüfe sie vor dem Weitergeben. Es wird nichts automatisch hochgeladen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Exit fullscreen</source>
+        <translation>Vollbild verlassen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Enter fullscreen</source>
+        <translation>Vollbild</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Reduce interface motion</source>
+        <translation>Animationen reduzieren</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Fullscreen with a controller</source>
+        <translation>Vollbild mit Controller</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Enter fullscreen when a controller is connected, and stay there until you choose Exit fullscreen or press F11. Mouse and keyboard use do not change the window mode.</source>
+        <translation>Wechselt ins Vollbild, wenn ein Controller verbunden ist, und bleibt dort, bis du „Vollbild verlassen“ wählst oder F11 drückst. Maus und Tastatur ändern den Fenstermodus nicht.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Hide VRR buffer limit warnings</source>
+        <translation>Warnungen zum VRR-Puffer ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Mouse &amp; keyboard</source>
+        <translation>Maus &amp; Tastatur</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Capture shortcuts such as Alt+Tab while streaming. Ctrl+Alt+Del is handled by Windows and cannot be captured.</source>
+        <translation>Tastenkürzel wie Alt+Tab während des Streams abfangen. Strg+Alt+Entf behandelt Windows selbst und lässt sich nicht abfangen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>In fullscreen</source>
+        <translation>Im Vollbild</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Always</source>
+        <translation>Immer</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Controllers</source>
+        <translation>Controller</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Drive a USB or puck-connected Steam Controller (2026) directly</source>
+        <translation>Steam Controller (2026) über USB oder Funk-Puck direkt ansteuern</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Announces a Steam Controller (2026) on a USB cable or the wireless puck to the host as a Steam Controller with both trackpads, gyro, grip sensors, battery and Steam haptics, and relays its firmware attributes.</source>
+        <translation>Meldet einen Steam Controller (2026) an USB-Kabel oder Funk-Puck dem Host als Steam Controller mit beiden Trackpads, Gyro, Griffsensoren, Akku und Steam-Haptik und reicht seine Firmware-Attribute weiter.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>A client PC running Steam owns the controller first; close Steam or stop Steam Input for it.</source>
+        <translation>Läuft Steam auf dem Client-PC, hat Steam den Controller zuerst; beende Steam oder Steam Input für ihn.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>NEVER start a controller firmware update from Steam while streaming. The update would target the virtual controller on the host, not the real controller; it cannot succeed and may leave Steam confused. Update firmware with the controller connected directly to a PC running Steam.</source>
+        <translation>Starte NIE ein Controller-Firmware-Update aus Steam während des Streams. Das Update würde den virtuellen Controller auf dem Host treffen, nicht den echten; es kann nicht gelingen und Steam durcheinanderbringen. Aktualisiere die Firmware, wenn der Controller direkt an einem PC mit Steam hängt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller: gyro and accelerometer</source>
+        <translation>Steam Controller: Gyro und Beschleunigungssensor</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Asks the firmware for the raw IMU and advertises motion to the host; the host decides when it wants the reports.</source>
+        <translation>Fragt die Firmware nach den rohen IMU-Daten und meldet Bewegung an den Host; der Host entscheidet, wann er die Daten will.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller: trackpads as DualShock touchpad halves</source>
+        <translation>Steam Controller: Trackpads als DualShock-Touchpad-Hälften</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Sends the left pad as finger 0 in the left half and the right pad as finger 1 in the right half of one touchpad, which a DualShock 4 emulation splits back.</source>
+        <translation>Sendet das linke Pad als Finger 0 in der linken und das rechte Pad als Finger 1 in der rechten Hälfte eines Touchpads, das eine DualShock-4-Emulation wieder aufteilt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Turn it off only for a host that understands two touchpads.</source>
+        <translation>Nur für einen Host ausschalten, der zwei Touchpads versteht.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller: grip buttons</source>
+        <translation>Steam Controller: Griffknöpfe</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Paddles 1-4 (Xbox Elite style)</source>
+        <translation>Paddles 1–4 (wie Xbox Elite)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>DualShock extras (Share, touchpad click, L3, R3)</source>
+        <translation>DualShock-Extras (Share, Touchpad-Klick, L3, R3)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller: hold host rumble for</source>
+        <translation>Steam Controller: Vibration vom Host halten für</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>250 ms</source>
+        <translation>250 ms</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>500 ms (default)</source>
+        <translation>500 ms (Standard)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>1 second</source>
+        <translation>1 Sekunde</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>2 seconds</source>
+        <translation>2 Sekunden</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Unlimited (the host sends the stop)</source>
+        <translation>Unbegrenzt (der Host sendet das Stopp)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>A rumble from the host is refreshed on the controller every 40 ms until this time passes, then the motors stop; choose Unlimited only when the host reliably sends a stop.</source>
+        <translation>Eine Vibration vom Host wird alle 40 ms am Controller aufgefrischt, bis diese Zeit um ist, dann stoppen die Motoren. Wähle Unbegrenzt nur, wenn der Host zuverlässig ein Stopp sendet.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller: stretch the sticks to the rim</source>
+        <translation>Steam Controller: Sticks bis zum Rand strecken</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Divides each stick axis by the largest deflection seen this session and clamps to the unit circle. Off by default: Steam&apos;s own calibration expects the controller&apos;s native range.</source>
+        <translation>Teilt jede Stick-Achse durch den größten in dieser Sitzung gesehenen Ausschlag und begrenzt auf den Einheitskreis. Standardmäßig aus: Steams eigene Kalibrierung erwartet den nativen Bereich.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller over Bluetooth LE: pad click boost</source>
+        <translation>Steam Controller über Bluetooth LE: Verstärkung Pad-Klick</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Off (as Steam sends it)</source>
+        <translation>Aus (wie Steam es sendet)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>+6 dB</source>
+        <translation>+6 dB</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>+12 dB</source>
+        <translation>+12 dB</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>+20 dB (everything at the ceiling)</source>
+        <translation>+20 dB (alles am Anschlag)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Bluetooth LE only: added to the gain of Steam&apos;s trackpad tick and click commands, clamped to the firmware&apos;s +6 dB ceiling. USB and puck links are not affected.</source>
+        <translation>Nur Bluetooth LE: wird zur Verstärkung von Steams Trackpad-Tick- und -Klickbefehlen addiert, begrenzt auf die +6-dB-Obergrenze der Firmware. USB und Puck sind nicht betroffen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller over Bluetooth LE: pad slide pulse length</source>
+        <translation>Steam Controller über Bluetooth LE: Pulslänge beim Pad-Wischen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>100% (as Steam sends it)</source>
+        <translation>100 % (wie Steam es sendet)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>150%</source>
+        <translation>150 %</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>200%</source>
+        <translation>200 %</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>300%</source>
+        <translation>300 %</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Bluetooth LE only: Steam&apos;s slide texture is 400 us pulses with no gain field, so this lengthens their on-time instead. Stops are untouched.</source>
+        <translation>Nur Bluetooth LE: Steams Wisch-Textur besteht aus 400-µs-Pulsen ohne Verstärkungsfeld, daher wird stattdessen ihre Einschaltzeit verlängert. Stopps bleiben unverändert.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Steam Controller over Bluetooth LE: haptic master gain</source>
+        <translation>Steam Controller über Bluetooth LE: Haptik-Gesamtverstärkung</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Off (not written)</source>
+        <translation>Aus (nicht geschrieben)</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Bluetooth LE only: written as the firmware&apos;s haptic master gain setting (76) with the link&apos;s own settings and cleared at stream end. Steam never writes it; if the firmware honours it, everything gets stronger and the two knobs above are unnecessary.</source>
+        <translation>Nur Bluetooth LE: wird als Haptik-Gesamtverstärkung der Firmware (76) mit den eigenen Einstellungen der Verbindung geschrieben und am Streamende gelöscht. Steam schreibt sie nie; beachtet die Firmware sie, wird alles stärker und die beiden Regler darüber sind unnötig.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Renderer</source>
+        <translation>Renderer</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Notify me about prerelease and nightly updates</source>
+        <translation>Über Vorabversionen und Nightly-Updates informieren</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Show frametime graph while streaming</source>
+        <translation>Frametime-Diagramm beim Streamen anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Shows planned, submitted and displayed frame intervals in separate lanes during VRR streaming, so you can see where a stutter starts. Variation under 1 ms is drawn flat.</source>
+        <translation>Zeigt beim VRR-Streaming geplante, übergebene und angezeigte Frame-Intervalle in getrennten Spuren, damit du siehst, wo ein Ruckler beginnt. Schwankungen unter 1 ms werden flach gezeichnet.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>You can toggle it at any time while streaming using Ctrl+Alt+Shift+F or Select+L1+R1+Y (Triangle).</source>
+        <translation>Du kannst es beim Streamen jederzeit mit Strg+Alt+Shift+F oder Select+L1+R1+Y (Dreieck) umschalten.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>About Moonfork</source>
+        <translation>Über Moonfork</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Guide</source>
+        <translation>Anleitung</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Report a problem</source>
+        <translation>Problem melden</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>All versions</source>
+        <translation>Alle Versionen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Download update %1</source>
+        <translation>Update %1 herunterladen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Check for updates</source>
+        <translation>Nach Updates suchen</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Dismiss update</source>
+        <translation>Update ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Quit Moonfork</source>
+        <translation>Moonfork beenden</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Choose a category. Press Right or Confirm to open its settings.</source>
+        <translation>Wähle eine Kategorie. Rechts oder Bestätigen öffnet ihre Einstellungen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Confirm to select this action. Press Left to return to categories.</source>
+        <translation>Bestätigen führt diese Aktion aus. Links führt zurück zu den Kategorien.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>Confirm to change this setting. Press Left to return to categories.</source>
+        <translation>Bestätigen ändert diese Einstellung. Links führt zurück zu den Kategorien.</translation>
+    </message>
+    <message>
+        <location filename="../gui/SettingsView.qml" line="0"/>
+        <source>More help…</source>
+        <translation>Mehr Hilfe …</translation>
+    </message>
 </context>
 <context>
     <name>StreamSegue</name>
@@ -1371,6 +2091,36 @@
         <location filename="../gui/StreamSegue.qml" line="169"/>
         <source>Ctrl+Alt+Shift+Q</source>
         <translation>Strg+Alt+Shift+Q</translation>
+    </message>
+    <message>
+        <location filename="../gui/StreamSegue.qml" line="0"/>
+        <source>Steam Performance Overlay is off. VRR may not work because of Gamescope bugs. Set the overlay to level 1 or higher.</source>
+        <translation>Das Steam-Leistungsoverlay ist aus. VRR funktioniert wegen Gamescope-Fehlern womöglich nicht. Stelle das Overlay auf Stufe 1 oder höher.</translation>
+    </message>
+    <message>
+        <location filename="../gui/StreamSegue.qml" line="0"/>
+        <source>Quitting %1...</source>
+        <translation>Beende %1 …</translation>
+    </message>
+    <message>
+        <location filename="../gui/StreamSegue.qml" line="0"/>
+        <source>Checking dock VRR…</source>
+        <translation>Prüfe VRR des Docks …</translation>
+    </message>
+    <message>
+        <location filename="../gui/StreamSegue.qml" line="0"/>
+        <source>Resuming…</source>
+        <translation>Setze fort …</translation>
+    </message>
+    <message>
+        <location filename="../gui/StreamSegue.qml" line="0"/>
+        <source>Starting…</source>
+        <translation>Starte …</translation>
+    </message>
+    <message>
+        <location filename="../gui/StreamSegue.qml" line="0"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 <context>
@@ -1509,6 +2259,81 @@
         <location filename="../gui/main.qml" line="517"/>
         <source>Enter the IP address of your host PC:</source>
         <translation>Geben Sie die IP-Adresse Ihres Host-PCs ein:</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Moonfork</source>
+        <translation>Moonfork</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>PCs</source>
+        <translation>PCs</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Details</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Options</source>
+        <translation>Optionen</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Rows</source>
+        <translation>Reihen</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Select</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>◀  Categories</source>
+        <translation>◀  Kategorien</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Sections</source>
+        <translation>Bereiche</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>No functioning hardware accelerated video decoder was detected by Moonlight. </source>
+        <translation>Moonfork hat keinen funktionierenden hardwarebeschleunigten Videodecoder gefunden. </translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Hardware acceleration doesn&apos;t work on XWayland. Continuing on XWayland may result in poor streaming performance. </source>
+        <translation>Hardwarebeschleunigung funktioniert unter XWayland nicht. Mit XWayland kann die Streaming-Leistung schlecht sein. </translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Quit Moonfork</source>
+        <translation>Moonfork beenden</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Keep playing</source>
+        <translation>Weiterspielen</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>Stream error</source>
+        <translation>Stream-Fehler</translation>
+    </message>
+    <message>
+        <location filename="../gui/main.qml" line="0"/>
+        <source>PC address</source>
+        <translation>PC-Adresse</translation>
     </message>
 </context>
 <context>
@@ -2259,6 +3084,495 @@
         <location filename="../gui/MultiScreenView.qml" line="0"/>
         <source>Scaling: per device in Vibepollo under Devices (dd_virtual_display_scale), or in Windows display settings while it streams. Arrange the displays under Devices → Arrange client displays.</source>
         <translation>Skalierung: pro Gerät in Vibepollo unter Devices (dd_virtual_display_scale) oder während des Streams in den Windows-Anzeigeeinstellungen. Die Anordnung legst du unter Devices → Arrange client displays fest.</translation>
+    </message>
+</context>
+<context>
+    <name>ConsoleKeyboard</name>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Enter PC address</source>
+        <translation>PC-Adresse eingeben</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Enter a value</source>
+        <translation>Wert eingeben</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Keyboard</source>
+        <translation>Tastatur</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Backspace</source>
+        <translation>Rücktaste</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>ABC</source>
+        <translation>ABC</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>123 / #</source>
+        <translation>123 / #</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Shift</source>
+        <translation>Umschalt</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Space</source>
+        <translation>Leertaste</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Cursor</source>
+        <translation>Cursor</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleKeyboard.qml" line="0"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>ConsoleSlider</name>
+    <message>
+        <location filename="../gui/ConsoleSlider.qml" line="0"/>
+        <source>%1 Mbps</source>
+        <translation>%1 Mbit/s</translation>
+    </message>
+</context>
+<context>
+    <name>ConsoleValueEditor</name>
+    <message>
+        <location filename="../gui/ConsoleValueEditor.qml" line="0"/>
+        <source>%1 Mbps</source>
+        <translation>%1 Mbit/s</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleValueEditor.qml" line="0"/>
+        <source>◀ ▶  %1</source>
+        <translation>◀ ▶  %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleValueEditor.qml" line="0"/>
+        <source>◀ ▶  Adjust</source>
+        <translation>◀ ▶  Ändern</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleValueEditor.qml" line="0"/>
+        <source>%1  %2</source>
+        <translation>%1  %2</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleValueEditor.qml" line="0"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <location filename="../gui/ConsoleValueEditor.qml" line="0"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>DesktopSettingHint</name>
+    <message>
+        <location filename="../gui/DesktopSettingHint.qml" line="0"/>
+        <source>Unavailable with the current settings or device.</source>
+        <translation>Mit den aktuellen Einstellungen oder diesem Gerät nicht verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../gui/DesktopSettingHint.qml" line="0"/>
+        <source>Unavailable</source>
+        <translation>Nicht verfügbar</translation>
+    </message>
+    <message>
+        <location filename="../gui/DesktopSettingHint.qml" line="0"/>
+        <source>More help</source>
+        <translation>Mehr Hilfe</translation>
+    </message>
+    <message>
+        <location filename="../gui/DesktopSettingHint.qml" line="0"/>
+        <source>More help for %1</source>
+        <translation>Mehr Hilfe zu %1</translation>
+    </message>
+</context>
+<context>
+    <name>DesktopSettingsResults</name>
+    <message>
+        <location filename="../gui/DesktopSettingsResults.qml" line="0"/>
+        <source>Search results</source>
+        <translation>Suchergebnisse</translation>
+    </message>
+    <message>
+        <location filename="../gui/DesktopSettingsResults.qml" line="0"/>
+        <source>No settings match “%1”.</source>
+        <translation>Keine Einstellung passt zu „%1“.</translation>
+    </message>
+</context>
+<context>
+    <name>PyroWaveCalibrationDialog</name>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Calibrate PyroWave</source>
+        <translation>PyroWave kalibrieren</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Use half the recommended image bitrate.</source>
+        <translation>Die Hälfte der empfohlenen Bild-Bitrate verwenden.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Test the codec developer’s recommended image bitrate for each format.</source>
+        <translation>Für jedes Format die vom Codec-Entwickler empfohlene Bild-Bitrate testen.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Aim for 60% of link speed, with the recommended bitrate as a floor when the connection allows.</source>
+        <translation>60 % der Leitungsgeschwindigkeit anpeilen, mit der empfohlenen Bitrate als Untergrenze, wenn die Verbindung es zulässt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Find the highest bitrate the connection and decoder sustain with network headroom.</source>
+        <translation>Die höchste Bitrate finden, die Verbindung und Decoder mit Netzwerkreserve halten.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>%1p · %2 · %3</source>
+        <translation>%1p · %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>No HDR display</source>
+        <translation>Kein HDR-Bildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Decoder too slow</source>
+        <translation>Decoder zu langsam</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Needs Smooth VRR</source>
+        <translation>Braucht Smooth VRR</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Needs VRR</source>
+        <translation>Braucht VRR</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Any display</source>
+        <translation>Jeder Bildschirm</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>%1 Mbps of image data, against a recommended %2 Mbps. The applied rate includes FEC and packet overhead.</source>
+        <translation>%1 Mbit/s Bilddaten, empfohlen sind %2 Mbit/s. Die angewendete Rate enthält FEC und Paket-Overhead.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>99% of frames decoded and drew within %1 ms, or %2% of the frame interval.</source>
+        <translation>99 % der Frames wurden innerhalb von %1 ms dekodiert und gezeichnet, also in %2 % des Frame-Intervalls.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>The decoder limited the tested bitrate.</source>
+        <translation>Der Decoder hat die getestete Bitrate begrenzt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>The connection limited the tested bitrate.</source>
+        <translation>Die Verbindung hat die getestete Bitrate begrenzt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>2 of 2 · Decoder at %1 FPS</source>
+        <translation>2 von 2 · Decoder bei %1 FPS</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>1 of 2 · Connection at %1 FPS</source>
+        <translation>1 von 2 · Verbindung bei %1 FPS</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Host</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>No eligible hosts</source>
+        <translation>Keine passenden Hosts</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Quality target</source>
+        <translation>Qualitätsziel</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Minimum</source>
+        <translation>Minimum</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Recommended</source>
+        <translation>Empfohlen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Moderate</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Maximum</source>
+        <translation>Maximum</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>The tested host is no longer available. Test the connection again.</source>
+        <translation>Der getestete Host ist nicht mehr erreichbar. Teste die Verbindung erneut.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>PyroWave streaming is available on %1. To calibrate, use a host version that supports UDP bandwidth testing.</source>
+        <translation>PyroWave-Streaming ist auf %1 verfügbar. Zum Kalibrieren brauchst du eine Host-Version, die UDP-Bandbreitentests unterstützt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Waiting for an online, paired, idle host with PyroWave calibration support.</source>
+        <translation>Warte auf einen erreichbaren, gekoppelten, freien Host mit PyroWave-Kalibrierung.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Test bandwidth to measure how much video this connection can carry.</source>
+        <translation>Teste die Bandbreite, um zu messen, wie viel Video diese Verbindung trägt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Selection changed. Test bandwidth again to continue.</source>
+        <translation>Auswahl geändert. Teste die Bandbreite erneut, um fortzufahren.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Measured %1 Mbps · Target %2 Mbps including overhead</source>
+        <translation>Gemessen %1 Mbit/s · Ziel %2 Mbit/s inklusive Overhead</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>%1 Mbps · %2</source>
+        <translation>%1 Mbit/s · %2</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>%1 · %2 Mbps · %3 ms at the 99th percentile · %4</source>
+        <translation>%1 · %2 Mbit/s · %3 ms beim 99. Perzentil · %4</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Full quality</source>
+        <translation>Volle Qualität</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Reduced quality</source>
+        <translation>Reduzierte Qualität</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Low quality</source>
+        <translation>Niedrige Qualität</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Measurement details</source>
+        <translation>Messdetails</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Details</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Stopping…</source>
+        <translation>Stoppe …</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Stop test</source>
+        <translation>Test stoppen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Retest decoder</source>
+        <translation>Decoder erneut testen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Test bandwidth</source>
+        <translation>Bandbreite testen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Test decoder</source>
+        <translation>Decoder testen</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Use anyway</source>
+        <translation>Trotzdem verwenden</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWaveCalibrationDialog.qml" line="0"/>
+        <source>Apply format</source>
+        <translation>Format übernehmen</translation>
+    </message>
+</context>
+<context>
+    <name>PyroWavePacketSpeedSettings</name>
+    <message>
+        <location filename="../gui/PyroWavePacketSpeedSettings.qml" line="0"/>
+        <source>Packet speed (Mbps)</source>
+        <translation>Paketgeschwindigkeit (Mbit/s)</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWavePacketSpeedSettings.qml" line="0"/>
+        <source>Controls how fast each PyroWave frame is sent. Lower it to reduce packet loss. Zero lets the host choose. Calibration replaces this value when you apply a result. Changes apply to the next stream.</source>
+        <translation>Legt fest, wie schnell jeder PyroWave-Frame gesendet wird. Niedriger senkt Paketverluste. Null überlässt die Wahl dem Host. Eine übernommene Kalibrierung ersetzt diesen Wert. Gilt ab dem nächsten Stream.</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWavePacketSpeedSettings.qml" line="0"/>
+        <source>PyroWave packet speed in Mbps; zero is Automatic</source>
+        <translation>PyroWave-Paketgeschwindigkeit in Mbit/s; null ist automatisch</translation>
+    </message>
+    <message>
+        <location filename="../gui/PyroWavePacketSpeedSettings.qml" line="0"/>
+        <source>Use automatic packet speed</source>
+        <translation>Automatische Paketgeschwindigkeit</translation>
+    </message>
+</context>
+<context>
+    <name>VrrTimingSettings</name>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>VRR timing</source>
+        <translation>VRR-Timing</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Presets fill in these four values. Confirm to open an editor. Larger buffers and higher targets favor steadier timing over lower delay. Reconnect the stream after changing these settings.</source>
+        <translation>Voreinstellungen füllen diese vier Werte aus. Bestätigen öffnet einen Editor. Größere Puffer und höhere Ziele bevorzugen gleichmäßiges Timing vor geringer Verzögerung. Verbinde den Stream nach dem Ändern neu.</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Preset</source>
+        <translation>Voreinstellung</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Low Latency</source>
+        <translation>Niedrige Latenz</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Balanced</source>
+        <translation>Ausgewogen</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Smooth</source>
+        <translation>Gleichmäßig</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Custom</source>
+        <translation>Eigene</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>The maximum buffering allowance, measured in source frames. Actual delay can be below this allowance. Reconnect the stream after changing this setting.</source>
+        <translation>Die maximale Puffererlaubnis in Quell-Frames. Die tatsächliche Verzögerung kann darunter liegen. Verbinde den Stream nach dem Ändern neu.</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Buffer allowance (source frames)</source>
+        <translation>Puffererlaubnis (Quell-Frames)</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Buffer allowance in source frames</source>
+        <translation>Puffererlaubnis in Quell-Frames</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>The timing target is a goal, not a guarantee. Higher targets favor steadier timing over lower delay. Reconnect the stream after changing this setting.</source>
+        <translation>Das Timing-Ziel ist ein Ziel, keine Garantie. Höhere Ziele bevorzugen gleichmäßiges Timing vor geringer Verzögerung. Verbinde den Stream nach dem Ändern neu.</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Timing target (%)</source>
+        <translation>Timing-Ziel (%)</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Timing target percent</source>
+        <translation>Timing-Ziel in Prozent</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>How much recent timing is considered when adjusting buffering. Reconnect the stream after changing this setting.</source>
+        <translation>Wie viel jüngeres Timing beim Anpassen des Puffers berücksichtigt wird. Verbinde den Stream nach dem Ändern neu.</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>History window (seconds)</source>
+        <translation>Verlaufsfenster (Sekunden)</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>History window in seconds</source>
+        <translation>Verlaufsfenster in Sekunden</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Interval variation allowed before timing counts as a miss. A larger tolerance can reduce buffering, but accepts more uneven timing. Reconnect the stream after changing this setting.</source>
+        <translation>Erlaubte Intervallschwankung, bevor ein Frame als verpasst zählt. Eine größere Toleranz kann den Puffer verkleinern, nimmt aber ungleichmäßigeres Timing hin. Verbinde den Stream nach dem Ändern neu.</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Frame interval tolerance (ms)</source>
+        <translation>Frame-Intervall-Toleranz (ms)</translation>
+    </message>
+    <message>
+        <location filename="../gui/VrrTimingSettings.qml" line="0"/>
+        <source>Interval tolerance in milliseconds</source>
+        <translation>Intervalltoleranz in Millisekunden</translation>
     </message>
 </context>
 </TS>
