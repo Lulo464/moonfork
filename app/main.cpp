@@ -877,6 +877,17 @@ int main(int argc, char *argv[])
             !qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "xcb");
     }
+
+    // In a Wayland session, use Qt's Wayland backend; hardware decoding does
+    // not work through XWayland. Which one Qt picks by itself depends on the
+    // desktop, so ask for it, with X11 only as the fallback when Wayland does
+    // not start. A QT_QPA_PLATFORM set by the user, and Gamescope, win.
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM") &&
+            qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY") &&
+            !qgetenv("XDG_CURRENT_DESKTOP").toLower().split(':').contains("gamescope") &&
+            WMUtils::isRunningWayland()) {
+        qputenv("QT_QPA_PLATFORM", "wayland;xcb");
+    }
 #endif
     QGuiApplication app(argc, argv);
     // The multi-screen panel starts stream 1 with this process's settings.
